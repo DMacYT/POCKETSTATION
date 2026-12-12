@@ -114,12 +114,12 @@ struct ContentView: View {
                                 Button { selected = game } label: { GameRow(game: game, accent: accent) }.buttonStyle(.plain)
                                     .contextMenu {
                                         Button(game.isFavorite ? "Убрать из избранного" : "В избранное", systemImage: "star") { library.toggleFavorite(game) }
-                                        Button("Удалить", systemImage: "trash", role: .destructive) { pendingDelete = game }
+                                        Button("Удалить", systemImage: "trash", role: .destructive) { if confirmDelete { pendingDelete = game } else { library.delete(game) } }
                                     }
                             }
                         }
                     }
-                }.padding(.horizontal, 22).padding(.bottom, 20) }
+                }.padding(.horizontal, 22).padding(.bottom, 20)
             }
         }.padding(.top, 4)
     }
