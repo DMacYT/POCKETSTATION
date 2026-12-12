@@ -101,7 +101,7 @@ final class MGBAEmulator: ObservableObject {
               let setPoll = symbol("retro_set_input_poll", as: (@convention(c) (RetroInputPoll?) -> Void).self),
               let setInput = symbol("retro_set_input_state", as: (@convention(c) (RetroInputState?) -> Void).self),
               let initialize = symbol("retro_init", as: (@convention(c) () -> Void).self),
-              let load = symbol("retro_load_game", as: (@convention(c) (UnsafePointer<RetroGameInfo>) -> Bool).self),
+              let load = symbol("retro_load_game", as: (@convention(c) (UnsafeRawPointer?) -> Bool).self),
               let run = symbol("retro_run", as: (@convention(c) () -> Void).self),
               let unload = symbol("retro_unload_game", as: (@convention(c) () -> Void).self),
               let deinitialize = symbol("retro_deinit", as: (@convention(c) () -> Void).self) else {
@@ -121,7 +121,7 @@ final class MGBAEmulator: ObservableObject {
         gamePath = UnsafePointer(path)
         let loaded = data.withUnsafeBytes { bytes -> Bool in
             var game = RetroGameInfo(path: gamePath, data: bytes.baseAddress, size: data.count, meta: nil)
-            return withUnsafePointer(to: &game) { load($0) }
+            return withUnsafePointer(to: &game) { load(UnsafeRawPointer($0)) }
         }
         guard loaded else {
             deinitialize(); free(path); gamePath = nil; dlclose(handle); self.handle = nil
