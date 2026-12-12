@@ -85,7 +85,7 @@ final class GameLibrary: ObservableObject {
             }
             return
         }
-        for source in urls {
+        for source in filesToImport {
             let access = source.startAccessingSecurityScopedResource()
             defer { if access { source.stopAccessingSecurityScopedResource() } }
             let stored = UUID().uuidString + "_" + source.lastPathComponent
