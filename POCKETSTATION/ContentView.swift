@@ -314,13 +314,17 @@ struct SettingsPanel: View {
      }
      toggleRow("Автоопределение системы", "По расширению файла", $autoImport)
     }
+    section("Режим без JIT", icon: "lock.shield") {
+     Text("POCKETSTATION не должен требовать JIT, StikDebug или постоянное подключение к компьютеру. Для PS1 Dynamic Recompiler отключён; используется интерпретатор. PSP и остальные новые платформы будут добавляться только после проверки режима без JIT.")
+      .font(.system(size: 11)).foregroundStyle(.secondary)
+    }
     section("Системы", icon: "cpu") {
      ForEach(["PlayStation", "PSP", "Game Boy", "Game Boy Color", "Game Boy Advance", "Nintendo DS", "Nintendo 64", "SNES", "NES", "Sega Mega Drive", "Xbox (2001)"], id: \.self) { system in
       HStack {
        Image(systemName: "gamecontroller").foregroundStyle(accent).frame(width: 28)
        Text(system).font(.system(size: 13, weight: .semibold))
        Spacer()
-       Text(system == "PlayStation" ? "PCSX-ReARMed • подключено" : (["Game Boy", "Game Boy Color", "Game Boy Advance"].contains(system) ? "mGBA • frontend подключён" : (system == "NES" ? "FCEUmm • ядро встроено" : (system == "SNES" ? "Snes9x • ядро встроено" : (system == "Sega Mega Drive" ? "Genesis Plus GX • ядро встроено" : (system == "Xbox (2001)" ? "xemu • экспериментально" : "Ядро не подключено")))))).font(.system(size: 10)).foregroundStyle(.secondary)
+       Text(system == "PlayStation" ? "PCSX-ReARMed • подключено" : (["Game Boy", "Game Boy Color", "Game Boy Advance"].contains(system) ? "mGBA • frontend подключён" : (system == "NES" ? "FCEUmm • ядро встроено" : (system == "SNES" ? "Snes9x • ядро встроено" : (system == "Sega Mega Drive" ? "Genesis Plus GX • ядро встроено" : (system == "Xbox (2001)" ? "Xbox • не подключено (JIT)" : "Ядро не подключено")))))).font(.system(size: 10)).foregroundStyle(.secondary)
       }.padding(.vertical, 5)
      }
     }
