@@ -172,7 +172,7 @@ final class MGBAEmulator: ObservableObject {
         default: status = "Формат ROM пока не поддерживается"; return
         }
         guard let coreURL = Bundle.main.url(forResource: coreName, withExtension: "dylib", subdirectory: "Frameworks") else {
-            status = "Ядро \\(coreName) не найдено в приложении"; return
+            status = "Ядро \(coreName) не найдено в приложении"; return
         }
         do { gameData = try Data(contentsOf: romURL, options: .mappedIfSafe) }
         catch { status = "Не удалось прочитать ROM: \(error.localizedDescription)"; return }
@@ -284,25 +284,29 @@ final class MGBAEmulator: ObservableObject {
         pad.buttonMenu.valueChangedHandler = { [weak self] _, _, pressed in Task { @MainActor in self?.setButton(2, pressed: pressed) } }
     }
 
-    func saveGameState() {
+    private func stateURL(slot: Int) -> URL? {
+        guard let base = saveStateURL else { return nil }
+        return base.deletingPathExtension().appendingPathExtension("slot\(slot)").appendingPathExtension("state")
+    }
+
+    func saveGameState(slot: Int = 1) {
         guard isLoaded, let size = serializeSize?(), size > 0, size <= 64 * 1024 * 1024,
-              let serialize, let saveStateURL else { status = "Сохранение состояния недоступно"; return }
+              let serialize, let url = stateURL(slot: slot) else { status = "Сохранение состояния недоступно"; return }
         var data = Data(count: size)
         let success = data.withUnsafeMutableBytes { bytes in serialize(bytes.baseAddress, size) }
         guard success else { status = "Не удалось сохранить состояние"; return }
-        do { try data.write(to: saveStateURL, options: .atomic); status = "Состояние сохранено" }
+        do { try data.write(to: url, options: .atomic); status = "Слот \(slot) сохранён" }
         catch { status = "Ошибка сохранения: \(error.localizedDescription)" }
     }
 
-    func loadGameState() {
-        guard isLoaded, let unserialize, let saveStateURL,
-              let data = try? Data(contentsOf: saveStateURL), !data.isEmpty else {
-            status = "Файл сохранения состояния не найден"; return
+    func loadGameState(slot: Int = 1) {
+        guard isLoaded, let unserialize, let url = stateURL(slot: slot),
+              let data = try? Data(contentsOf: url), !data.isEmpty else {
+            status = "Слот \(slot) пуст"; return
         }
         let success = data.withUnsafeBytes { bytes in unserialize(bytes.baseAddress, data.count) }
-        status = success ? "Состояние загружено" : "Не удалось загрузить состояние"
+        status = success ? "Загружен слот \(slot)" : "Не удалось загрузить состояние"
     }
-
     func stop() {
         displayLink?.invalidate(); displayLink = nil
         audioOutput.stop()
