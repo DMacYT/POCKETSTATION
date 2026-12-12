@@ -1,5 +1,6 @@
 import Foundation
 import SwiftUI
+import Darwin
 
 enum EmulatorCoreStatus: String {
     case notIntegrated = "Ядро не подключено"
@@ -41,5 +42,44 @@ enum EmulatorCoreCatalog {
         let ext = URL(fileURLWithPath: filename).pathExtension.lowercased()
         let matches = systems.filter { $0.extensions.contains(ext) }
         return matches.count == 1 ? matches[0].id : nil
+    }
+}
+
+
+struct LibretroProbeResult {
+    let loadable: Bool
+    let summary: String
+}
+
+enum LibretroCoreInspector {
+    static func inspect(at url: URL) -> LibretroProbeResult {
+        guard let handle = dlopen(url.path, RTLD_NOW | RTLD_LOCAL) else {
+            let reason = dlerror().map { String(cString: $0) } ?? "Неизвестная ошибка загрузчика"
+            return LibretroProbeResult(loadable: false, summary: "Не удалось загрузить: \\(reason)")
+        }
+        defer { dlclose(handle) }
+
+        let requiredSymbols = [
+            "retro_api_version",
+            "retro_set_environment",
+            "retro_set_video_refresh",
+            "retro_set_audio_sample",
+            "retro_set_audio_sample_batch",
+            "retro_set_input_poll",
+            "retro_set_input_state",
+            "retro_init",
+            "retro_deinit",
+            "retro_load_game",
+            "retro_unload_game",
+            "retro_run"
+        ]
+
+        for symbol in requiredSymbols {
+            let found = symbol.withCString { dlsym(handle, $0) }
+            if found == nil {
+                return LibretroProbeResult(loadable: false, summary: "Не найден символ \\(symbol)")
+            }
+        }
+        return LibretroProbeResult(loadable: true, summary: "Библиотека загружается, Libretro API найден. Игровой frontend ещё не подключён.")
     }
 }
