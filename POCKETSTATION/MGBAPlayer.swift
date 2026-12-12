@@ -360,7 +360,8 @@ final class MGBAEmulator: ObservableObject {
             geometry: RetroGeometry(baseWidth: 0, baseHeight: 0, maxWidth: 0, maxHeight: 0, aspectRatio: 0),
             timing: RetroTiming(fps: 60, sampleRate: isPlayStation ? 44100 : 32768)
         )
-        if let getAVInfo = symbol("retro_get_system_av_info", as: (@convention(c) (UnsafeMutableRawPointer?) -> Void).self) {
+        let getAVInfo = symbol("retro_get_system_av_info", as: (@convention(c) (UnsafeMutableRawPointer?) -> Void).self)
+        if let getAVInfo {
             withUnsafeMutablePointer(to: &avInfo) { pointer in
                 getAVInfo(UnsafeMutableRawPointer(pointer))
             }
@@ -383,6 +384,15 @@ final class MGBAEmulator: ObservableObject {
             deinitialize(); free(path); gamePath = nil; dlclose(handle); self.handle = nil
             status = isPlayStation ? "PCSX-ReARMed не смог открыть образ. Для диска импортируй CUE и связанные BIN-файлы." : "Ядро не смогло загрузить этот ROM"; return
         }
+        // Refresh region timing after content load; some cores only know the
+        // selected PAL/NTSC mode once the disc or ROM has been opened.
+        if let getAVInfo {
+            withUnsafeMutablePointer(to: &avInfo) { pointer in
+                getAVInfo(UnsafeMutableRawPointer(pointer))
+            }
+        }
+        coreFPS = (avInfo.timing.fps.isFinite && avInfo.timing.fps >= 20 && avInfo.timing.fps <= 120) ? avInfo.timing.fps : 60
+
         runCore = run; unloadCore = unload; deinitCore = deinitialize
         serializeSize = getSerializeSize; serialize = serializeState; unserialize = unserializeState
         let states = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("SaveStates", isDirectory: true)
