@@ -15,16 +15,20 @@ PlayStation, PSP, Game Boy, Game Boy Color, Game Boy Advance, Nintendo DS, Ninte
 
 ## Статус эмуляции
 - **Game Boy / Game Boy Color / Game Boy Advance:** mGBA arm64 iOS core встроен. Подключён Libretro frontend: загрузка ROM, игровой цикл, вывод кадров, стереозвук, экранное управление, физические геймпады и save states. Нужна проверка совместимости и стабильности на реальном iPhone.
-- **NES:** FCEUmm arm64 iOS core добавлен в CI-сборку и включается в IPA. Универсальный игровой frontend для этого ядра ещё не подключён.
-- **SNES:** Snes9x arm64 iOS core добавлен в CI-сборку и включается в IPA. Универсальный игровой frontend для этого ядра ещё не подключён.
-- **Sega Mega Drive:** Genesis Plus GX arm64 iOS core добавлен в CI-сборку и включается в IPA. Универсальный игровой frontend для этого ядра ещё не подключён.
-- Остальные платформы находятся на стадии подготовки или исследования. Наличие бинарника ядра само по себе не означает, что игра уже запускается.
+- **NES:** FCEUmm arm64 iOS core собирается в CI, включается в IPA и подключён к общему Libretro frontend. Требуется проверка игр на устройстве.
+- **SNES:** Snes9x arm64 iOS core собирается в CI, включается в IPA и подключён к общему Libretro frontend. Требуется проверка игр на устройстве.
+- **Sega Mega Drive:** Genesis Plus GX arm64 iOS core собирается в CI, включается в IPA и подключён к общему Libretro frontend. Требуется проверка игр на устройстве.
+- Остальные платформы находятся на стадии подготовки или исследования. Наличие бинарника и подключение frontend ещё не подтверждают совместимость каждого ROM: необходимы тесты на реальном iPhone.
 
-### План интеграции
-- Game Boy / Game Boy Color / Game Boy Advance — один mGBA libretro core (CI собирает arm64 iOS-бинарник; до запуска ещё нужен Libretro frontend).
-- NES — FCEUmm (ядро собирается для arm64 iOS; frontend ещё предстоит подключить).
-- SNES — Snes9x (ядро собирается для arm64 iOS; frontend ещё предстоит подключить).
-- Mega Drive — Genesis Plus GX (ядро собирается для arm64 iOS; frontend ещё предстоит подключить).
+### Уже подключённый общий frontend
+Для GB/GBC/GBA, NES, SNES и Mega Drive используется общий Libretro frontend с динамическим выбором встроенного ядра по расширению ROM. Есть игровой цикл, видеокадры, стереоаудиовывод, экранные кнопки, поддержка геймпадов и пять слотов save states. Автосохранение при выходе включено по умолчанию. Совместимость и производительность всё ещё требуют тестирования на устройстве.
+
+## План интеграции
+- Nintendo 64 — Mupen64Plus.
+- Nintendo DS — melonDS.
+- PlayStation — PCSX-ReARMed или SwanStation.
+- PSP — PPSSPP.
+- Xbox (2001) — xemu, экспериментальная и наиболее сложная цель.
 - Nintendo 64 — Mupen64Plus.
 - Nintendo DS — melonDS.
 - PlayStation — PCSX-ReARMed или SwanStation.
@@ -44,7 +48,7 @@ Workflow `.github/workflows/ios-ipa.yml` запускается после push 
 
 
 ## Сборка ядра mGBA
-GitHub Actions клонирует официальный libretro/mGBA и собирает цель `mgba_libretro` под arm64 iOS через CMake. Бинарник помещается в `POCKETSTATION/Cores`, переносится в `POCKETSTATION.app/Frameworks` и включается в IPA. Диагностика проверяет загрузку динамической библиотеки и наличие обязательных символов Libretro API. Это проверка совместимости бинарника, а не запуск игры. Следующий этап — написать и протестировать Libretro frontend.
+GitHub Actions клонирует официальный libretro/mGBA и собирает цель `mgba_libretro` под arm64 iOS через CMake. Бинарник помещается в `POCKETSTATION/Cores`, переносится в `POCKETSTATION.app/Frameworks` и включается в IPA. Диагностика проверяет загрузку динамической библиотеки и наличие обязательных символов Libretro API. Это проверка совместимости бинарника, а не запуск игры. Следующий этап — расширить набор Libretro-платформ и провести тесты на реальном устройстве.
 
 
 ## Сторонние компоненты
