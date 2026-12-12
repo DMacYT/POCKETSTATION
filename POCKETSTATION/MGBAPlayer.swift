@@ -198,22 +198,30 @@ final class MGBAEmulator: ObservableObject {
     private var gameData: Data?
     private var gamePath: UnsafePointer<CChar>?
 
-    func start(romURL: URL) {
+    func start(romURL: URL, system: String) {
         stop()
         let ext = romURL.pathExtension.lowercased()
         let coreName: String
-        switch ext {
-        case "gba", "gb", "gbc": coreName = "mgba_libretro_ios"
-        case "cue", "bin", "iso", "chd", "pbp": coreName = "pcsx_rearmed_libretro_ios"
-        case "nes": coreName = "fceumm_libretro_ios"
-        case "smc", "sfc": coreName = "snes9x_libretro_ios"
-        case "md", "gen": coreName = "genesis_plus_gx_libretro_ios"
-        default: status = "Формат ROM пока не поддерживается"; return
+        switch system {
+        case "PlayStation": coreName = "pcsx_rearmed_libretro_ios"
+        case "Game Boy", "Game Boy Color", "Game Boy Advance": coreName = "mgba_libretro_ios"
+        case "NES": coreName = "fceumm_libretro_ios"
+        case "SNES": coreName = "snes9x_libretro_ios"
+        case "Sega Mega Drive": coreName = "genesis_plus_gx_libretro_ios"
+        default:
+            switch ext {
+            case "gba", "gb", "gbc": coreName = "mgba_libretro_ios"
+            case "cue", "iso", "chd", "pbp": coreName = "pcsx_rearmed_libretro_ios"
+            case "nes": coreName = "fceumm_libretro_ios"
+            case "smc", "sfc": coreName = "snes9x_libretro_ios"
+            case "md", "gen", "bin": coreName = "genesis_plus_gx_libretro_ios"
+            default: status = "Для этой системы ядро пока не подключено"; return
+            }
         }
         guard let coreURL = Bundle.main.url(forResource: coreName, withExtension: "dylib", subdirectory: "Frameworks") else {
             status = "Ядро \(coreName) не найдено в приложении"; return
         }
-        let isPlayStation = ["cue", "bin", "iso", "chd", "pbp"].contains(ext)
+        let isPlayStation = system == "PlayStation"
         if !isPlayStation {
             do { gameData = try Data(contentsOf: romURL, options: .mappedIfSafe) }
             catch { status = "Не удалось прочитать ROM: \(error.localizedDescription)"; return }
@@ -275,7 +283,7 @@ final class MGBAEmulator: ObservableObject {
         serializeSize = getSerializeSize; serialize = serializeState; unserialize = unserializeState
         let states = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("SaveStates", isDirectory: true)
         try? FileManager.default.createDirectory(at: states, withIntermediateDirectories: true)
-        let gameIdentity = "\(gameSystemFolder(romURL))_\(romURL.deletingLastPathComponent().lastPathComponent)_\(romURL.lastPathComponent)"
+        let gameIdentity = "\(system)_\(romURL.deletingLastPathComponent().lastPathComponent)_\(romURL.lastPathComponent)"
         let safeIdentity = gameIdentity.replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: " ", with: "_")
         saveStateURL = states.appendingPathComponent(safeIdentity + ".state")
         isLoaded = true
@@ -286,17 +294,6 @@ final class MGBAEmulator: ObservableObject {
         link.preferredFramesPerSecond = 60
         link.add(to: .main, forMode: .common)
         displayLink = link
-    }
-
-    private func gameSystemFolder(_ url: URL) -> String {
-        switch url.pathExtension.lowercased() {
-        case "cue", "bin", "iso", "chd", "pbp": return "PS1"
-        case "gba", "gb", "gbc": return "GB"
-        case "nes": return "NES"
-        case "smc", "sfc": return "SNES"
-        case "md", "gen": return "MD"
-        default: return "GAME"
-        }
     }
 
     @objc private func step() {
@@ -479,7 +476,7 @@ struct MGBAPlayerView: View {
             }
         }
         .statusBarHidden()
-        .onAppear { emulator.start(romURL: romURL) }
+        .onAppear { emulator.start(romURL: romURL, system: game.system) }
         .onDisappear { emulator.stop() }
     }
 
