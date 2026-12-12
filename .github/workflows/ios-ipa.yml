@@ -52,6 +52,12 @@ jobs:
             -derivedDataPath build/DerivedData \
             CODE_SIGNING_ALLOWED=NO \
             build
+      - name: Verify embedded mGBA binary
+        run: |
+          APP="build/DerivedData/Build/Products/Release-iphoneos/POCKETSTATION.app"
+          test -f "$APP/mgba_libretro_ios.dylib"
+          lipo -verify_arch arm64 "$APP/mgba_libretro_ios.dylib"
+          file "$APP/mgba_libretro_ios.dylib"
       - name: Package unsigned IPA
         run: |
           mkdir -p build/Payload
