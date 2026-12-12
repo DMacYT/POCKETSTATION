@@ -57,7 +57,7 @@ jobs:
           APP="build/DerivedData/Build/Products/Release-iphoneos/POCKETSTATION.app"
           mkdir -p "$APP/Frameworks"
           mv "$APP/mgba_libretro_ios.dylib" "$APP/Frameworks/mgba_libretro_ios.dylib"
-          lipo -verify_arch arm64 "$APP/Frameworks/mgba_libretro_ios.dylib"
+          lipo "$APP/Frameworks/mgba_libretro_ios.dylib" -verify_arch arm64
           file "$APP/Frameworks/mgba_libretro_ios.dylib"
       - name: Package unsigned IPA
         run: |
