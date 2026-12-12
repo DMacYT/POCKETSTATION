@@ -81,6 +81,6 @@ enum LibretroCoreInspector {
                 return LibretroProbeResult(loadable: false, summary: "Не найден символ \\(symbol)")
             }
         }
-        return LibretroProbeResult(loadable: true, summary: "Библиотека загружается, Libretro API найден. Игровой frontend ещё не подключён.")
+        return LibretroProbeResult(loadable: true, summary: "Библиотека загружается, Libretro API найден. Проверка запуска ROM выполняется отдельно.")
     }
 }
