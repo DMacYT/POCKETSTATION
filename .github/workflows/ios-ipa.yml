@@ -20,7 +20,8 @@ jobs:
         run: brew install xcodegen
       - name: Build mGBA libretro core for iOS arm64
         run: |
-          git clone --depth 1 https://github.com/libretro/mgba.git build/mgba
+          git clone https://github.com/libretro/mgba.git build/mgba
+          git -C build/mgba checkout 0756cfb071bf1031b60777cfa02efa360a015c32
           cmake -S build/mgba -B build/mgba-ios \
             -DCMAKE_SYSTEM_NAME=iOS \
             -DCMAKE_OSX_SYSROOT=iphoneos \
