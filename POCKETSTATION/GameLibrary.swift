@@ -12,7 +12,7 @@ struct PocketGame: Identifiable, Codable, Equatable {
 @MainActor
 final class GameLibrary: ObservableObject {
     @Published var games: [PocketGame] = [] { didSet { save() } }
-    let systems = ["Все системы", "PlayStation", "PSP", "Game Boy Advance", "Nintendo DS", "Nintendo 64", "SNES", "NES", "Sega Mega Drive"]
+    let systems = ["Все системы", "PlayStation", "PSP", "Game Boy Advance", "Nintendo DS", "Nintendo 64", "SNES", "NES", "Sega Mega Drive", "Xbox"]
     private let folder: URL
     private let metadata: URL
 
