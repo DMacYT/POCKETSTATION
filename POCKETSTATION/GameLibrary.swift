@@ -45,9 +45,28 @@ final class GameLibrary: ObservableObject {
                 let cueFiles = copiedNames.filter { URL(fileURLWithPath: $0).pathExtension.lowercased() == "cue" }
                 let standaloneImages = copiedNames.filter { ["chd", "iso", "pbp"].contains(URL(fileURLWithPath: $0).pathExtension.lowercased()) }
                 let playlists = copiedNames.filter { URL(fileURLWithPath: $0).pathExtension.lowercased() == "m3u" }
+                // Imported files are stored together. Normalize M3U entries to local
+                // filenames and reject playlists whose referenced discs were omitted.
+                let validPlaylists = playlists.filter { name in
+                    let playlistURL = destination.appendingPathComponent(name)
+                    guard let sourceText = try? String(contentsOf: playlistURL, encoding: .utf8) else { return false }
+                    var referenced: [String] = []
+                    let normalizedLines = sourceText.components(separatedBy: .newlines).map { line -> String in
+                        let trimmed = line.trimmingCharacters(in: .whitespacesAndNewlines)
+                        guard !trimmed.isEmpty, !trimmed.hasPrefix("#") else { return line }
+                        let localName = URL(fileURLWithPath: trimmed).lastPathComponent
+                        referenced.append(localName)
+                        return localName
+                    }
+                    guard !referenced.isEmpty, referenced.allSatisfy({ copiedNames.contains($0) }) else { return false }
+                    do {
+                        try normalizedLines.joined(separator: "\n").write(to: playlistURL, atomically: true, encoding: .utf8)
+                        return true
+                    } catch { return false }
+                }
                 let primaryFiles = cueFiles.isEmpty ? standaloneImages : cueFiles
-                // A playlist represents the complete multi-disc game; do not add its individual discs as separate games.
-                let entries = !playlists.isEmpty ? playlists : (primaryFiles.isEmpty ? copiedNames.filter { URL(fileURLWithPath: $0).pathExtension.lowercased() == "bin" }.prefix(1).map { $0 } : primaryFiles)
+                // A valid playlist represents the complete multi-disc game; do not add its discs separately.
+                let entries = !validPlaylists.isEmpty ? validPlaylists : (primaryFiles.isEmpty ? copiedNames.filter { URL(fileURLWithPath: $0).pathExtension.lowercased() == "bin" }.prefix(1).map { $0 } : primaryFiles)
                 let imported = entries.map { name in
                     PocketGame(title: URL(fileURLWithPath: name).deletingPathExtension().lastPathComponent, system: system, filename: name, storedFilename: batchFolder + "/" + name)
                 }
