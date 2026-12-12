@@ -201,6 +201,8 @@ struct GameDetail: View {
 
 struct SettingsPanel: View {
  let accent: Color
+ @State private var importingPS1BIOS = false
+ @State private var biosMessage = "Проверка BIOS…"
  @AppStorage("ps_theme") private var theme = "OLED"
  @AppStorage("ps_accent") private var accentName = "Красный"
  @AppStorage("ps_language") private var language = "Русский"
