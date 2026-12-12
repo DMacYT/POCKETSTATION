@@ -43,6 +43,14 @@ struct ContentView: View {
         .fileImporter(isPresented: $importing, allowedContentTypes: [.item], allowsMultipleSelection: true) { result in
             if case .success(let urls) = result { library.importFiles(urls, system: importSystem) }
         }
+        .alert("Импорт игр", isPresented: Binding(
+            get: { library.importFeedback != nil },
+            set: { if !$0 { library.importFeedback = nil } }
+        )) {
+            Button("OK", role: .cancel) { library.importFeedback = nil }
+        } message: {
+            Text(library.importFeedback ?? "")
+        }
         .confirmationDialog("Удалить игру?", isPresented: Binding(
             get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }
         ), titleVisibility: .visible) {
