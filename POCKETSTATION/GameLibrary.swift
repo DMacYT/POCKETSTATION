@@ -44,8 +44,10 @@ final class GameLibrary: ObservableObject {
                 // A CUE is the disc entry; its BIN tracks remain beside it as supporting files.
                 let cueFiles = copiedNames.filter { URL(fileURLWithPath: $0).pathExtension.lowercased() == "cue" }
                 let standaloneImages = copiedNames.filter { ["chd", "iso", "pbp"].contains(URL(fileURLWithPath: $0).pathExtension.lowercased()) }
+                let playlists = copiedNames.filter { URL(fileURLWithPath: $0).pathExtension.lowercased() == "m3u" }
                 let primaryFiles = cueFiles.isEmpty ? standaloneImages : cueFiles
-                let entries = primaryFiles.isEmpty ? copiedNames.filter { URL(fileURLWithPath: $0).pathExtension.lowercased() == "bin" }.prefix(1).map { $0 } : primaryFiles
+                // A playlist represents the complete multi-disc game; do not add its individual discs as separate games.
+                let entries = !playlists.isEmpty ? playlists : (primaryFiles.isEmpty ? copiedNames.filter { URL(fileURLWithPath: $0).pathExtension.lowercased() == "bin" }.prefix(1).map { $0 } : primaryFiles)
                 let imported = entries.map { name in
                     PocketGame(title: URL(fileURLWithPath: name).deletingPathExtension().lastPathComponent, system: system, filename: name, storedFilename: batchFolder + "/" + name)
                 }
