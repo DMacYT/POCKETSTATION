@@ -85,9 +85,12 @@ final class GameLibrary: ObservableObject {
                     PocketGame(title: URL(fileURLWithPath: name).deletingPathExtension().lastPathComponent, system: system, filename: name, storedFilename: batchFolder + "/" + name)
                 }
                 games.insert(contentsOf: imported.reversed(), at: 0)
+                let added = games.count - initialCount
+                importFeedback = added > 0 ? "Добавлено игр PlayStation: \\(added)" : "Не удалось найти подходящие файлы PlayStation."
             } catch {
                 try? FileManager.default.removeItem(at: destination)
                 print("PS1 import error: \\(error)")
+                importFeedback = "Ошибка импорта PlayStation: \\(error.localizedDescription)"
             }
             return
         }
