@@ -48,6 +48,7 @@ jobs:
           git clone https://github.com/libretro/libretro-super.git build/libretro-super
           cd build/libretro-super
           ./libretro-fetch.sh fceumm snes9x genesis_plus_gx pcsx_rearmed melondsds
+          git -C libretro-melondsds checkout v1.4.0
           # Apple arm64 does not support legacy 32-bit ARM compiler flags.
           # libretro-super currently injects the obsolete -marm flag even for arm64.
           sed -i '' -e 's/ -marm//g' -e 's/ -mno-thumb//g' libretro-config.sh
