@@ -308,6 +308,10 @@ final class MGBAEmulator: ObservableObject {
         status = success ? "Загружен слот \(slot)" : "Не удалось загрузить состояние"
     }
     func stop() {
+        if isLoaded {
+            let autoSave = UserDefaults.standard.object(forKey: "ps_autoSave") as? Bool ?? true
+            if autoSave { saveGameState(slot: 1) }
+        }
         displayLink?.invalidate(); displayLink = nil
         audioOutput.stop()
         controllerObservers.forEach { NotificationCenter.default.removeObserver($0) }
@@ -342,14 +346,22 @@ struct MGBAPlayerView: View {
                     Spacer()
                     Text(game.title).font(.system(size: 14, weight: .bold)).lineLimit(1)
                     Spacer()
-                    Button { emulator.saveGameState() } label: { Image(systemName: "square.and.arrow.down").font(.system(size: 16)) }
-                    Button { emulator.loadGameState() } label: { Image(systemName: "arrow.down.to.line").font(.system(size: 16)) }
+                    Menu {
+                        ForEach(1...5, id: \.self) { slot in
+                            Button("Сохранить в слот \\(slot)") { emulator.saveGameState(slot: slot) }
+                        }
+                    } label: { Image(systemName: "square.and.arrow.down").font(.system(size: 16)) }
+                    Menu {
+                        ForEach(1...5, id: \.self) { slot in
+                            Button("Загрузить слот \\(slot)") { emulator.loadGameState(slot: slot) }
+                        }
+                    } label: { Image(systemName: "arrow.down.to.line").font(.system(size: 16)) }
                     Button { showControls.toggle() } label: { Image(systemName: "gamecontroller").font(.system(size: 17)) }
                 }.foregroundStyle(.white).padding(.horizontal, 16).padding(.top, 10)
                 ZStack {
                     Color(red: 0.04, green: 0.04, blue: 0.05)
                     if let frame = emulator.frame {
-                        Image(decorative: frame, scale: 1).resizable().interpolation(.none).aspectRatio(3/2, contentMode: .fit)
+                        Image(decorative: frame, scale: 1).resizable().interpolation(.none).aspectRatio(["gba", "gb", "gbc"].contains(romURL.pathExtension.lowercased()) ? 3/2 : 4/3, contentMode: .fit)
                     } else {
                         VStack(spacing: 8) { Image(systemName: "gameboy").font(.system(size: 42)); Text(emulator.status).font(.system(size: 12)).multilineTextAlignment(.center) }
                             .foregroundStyle(.white.opacity(0.65)).padding()
