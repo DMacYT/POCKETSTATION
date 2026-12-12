@@ -73,9 +73,9 @@ private enum MGBAAudio {
 final class MGBAAudioOutput {
     private let engine = AVAudioEngine()
     private var source: AVAudioSourceNode?
-    func start() {
+    func start(sampleRate: Double = 32768) {
         guard source == nil else { return }
-        guard let format = AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: 32768, channels: 2, interleaved: false) else { return }
+        guard let format = AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: sampleRate, channels: 2, interleaved: false) else { return }
         let node = AVAudioSourceNode(format: format) { _, _, frameCount, audioBufferList -> OSStatus in
             let buffers = UnsafeMutableAudioBufferListPointer(audioBufferList)
             guard buffers.count >= 2, let l = buffers[0].mData, let r = buffers[1].mData else { return noErr }
@@ -240,7 +240,7 @@ final class MGBAEmulator: ObservableObject {
         try? FileManager.default.createDirectory(at: states, withIntermediateDirectories: true)
         saveStateURL = states.appendingPathComponent(romURL.deletingPathExtension().lastPathComponent + ".state")
         isLoaded = true
-        audioOutput.start()
+        audioOutput.start(sampleRate: isPlayStation ? 44100 : 32768)
         connectControllers()
         status = "Игра запущена"
         let link = CADisplayLink(target: self, selector: #selector(step))
@@ -422,7 +422,14 @@ struct MGBAPlayerView: View {
 
     private func padRow(_ items: [(String, UInt16)]) -> some View { HStack { ForEach(items, id: \.1) { item in padButton(item.0, item.1) } } }
     private func padButton(_ symbol: String, _ id: UInt16) -> some View {
-        Button {} label: { Text(symbol.count == 1 ? symbol.uppercased() : "").overlay(Image(systemName: symbol.count == 1 ? "" : symbol)).font(.system(size: 15, weight: .bold)).foregroundStyle(.white).frame(width: 48 * buttonScale, height: 48 * buttonScale).background(.white.opacity(0.13), in: Circle()) }
-            .simultaneousGesture(DragGesture(minimumDistance: 0).onChanged { _ in emulator.setButton(id, pressed: true) }.onEnded { _ in emulator.setButton(id, pressed: false) })
+        let isShoulder = ["l1", "l2", "r1", "r2"].contains(symbol)
+        let title = isShoulder || symbol.count == 1 ? symbol.uppercased() : ""
+        let imageName = isShoulder || symbol.count == 1 ? "" : symbol
+        return Button {} label: {
+            Text(title).overlay(Image(systemName: imageName))
+                .font(.system(size: 15, weight: .bold)).foregroundStyle(.white)
+                .frame(width: 48 * buttonScale, height: 48 * buttonScale)
+                .background(.white.opacity(0.13), in: Circle())
+        }.simultaneousGesture(DragGesture(minimumDistance: 0).onChanged { _ in emulator.setButton(id, pressed: true) }.onEnded { _ in emulator.setButton(id, pressed: false) })
     }
 }
