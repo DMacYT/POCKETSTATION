@@ -541,6 +541,13 @@ final class MGBAEmulator: ObservableObject {
         controllerObservers.append(center.addObserver(forName: .GCControllerDidDisconnect, object: nil, queue: .main) { [weak self] _ in
             Task { @MainActor in self?.bindController() }
         })
+        controllerObservers.append(center.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { [weak self] _ in
+            Task { @MainActor in
+                guard let self, self.isLoaded,
+                      UserDefaults.standard.object(forKey: "ps_autoSave") as? Bool ?? true else { return }
+                self.saveGameState(slot: 1, updateStatus: false)
+            }
+        })
         bindController()
     }
 
@@ -622,12 +629,19 @@ final class MGBAEmulator: ObservableObject {
     }
 
     func loadGameState(slot: Int = 1) {
-        guard isLoaded, let unserialize, let url = stateURL(slot: slot),
+        guard (1...5).contains(slot), isLoaded, let unserialize,
+              let expectedSize = serializeSize?(), expectedSize > 0,
+              expectedSize <= 64 * 1024 * 1024,
+              let url = stateURL(slot: slot),
               let data = try? Data(contentsOf: url), !data.isEmpty else {
-            status = "Слот \(slot) пуст"; return
+            status = "Слот \(slot) пуст или недоступен"; return
+        }
+        guard data.count == expectedSize else {
+            status = "Слот \(slot) несовместим с текущей версией ядра"
+            return
         }
         let success = data.withUnsafeBytes { bytes in unserialize(bytes.baseAddress, data.count) }
-        status = success ? "Загружен слот \(slot)" : "Не удалось загрузить состояние"
+        status = success ? "Загружен слот \(slot)" : "Файл сохранения повреждён или несовместим"
     }
     func stop() {
         autoSaveTimer?.invalidate(); autoSaveTimer = nil
