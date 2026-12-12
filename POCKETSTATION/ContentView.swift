@@ -337,7 +337,7 @@ struct EmulatorLaunchView: View {
                             if game.system == "Xbox (2001)" || game.system == "Xbox" {
                                 VStack(alignment: .leading, spacing: 8) {
                                     Label("Временный вариант для Xbox", systemImage: "info.circle").font(.system(size: 13, weight: .bold))
-                                    Text("Есть отдельный экспериментальный iOS-порт DukeX на базе xemu. Это самостоятельное приложение, не встроенное в POCKETSTATION. Для запуска требуются JIT и собственные системные файлы Xbox.")
+                                    Text("Есть отдельный экспериментальный iOS-порт DukeX на базе xemu. Это самостоятельное приложение, не встроенное в POCKETSTATION. Для запуска нужны устройство с A14 или новее, JIT (на iOS 26+ — StikDebug с Universal.js для DukeX) и собственные системные файлы Xbox.")
                                         .font(.system(size: 11)).foregroundStyle(.secondary)
                                     Link(destination: URL(string: "https://github.com/MaftyManicEMU/DukeX/releases")!) {
                                         Label("Открыть релизы DukeX", systemImage: "arrow.up.right.square")
