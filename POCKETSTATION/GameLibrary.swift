@@ -36,7 +36,11 @@ final class GameLibrary: ObservableObject {
             } catch { print("Import error: \\(error)") }
         }
     }
-    func fileURL(for game: PocketGame) -> URL {\n        folder.appendingPathComponent(game.storedFilename)\n    }\n\n    func toggleFavorite(_ game: PocketGame) {
+    func fileURL(for game: PocketGame) -> URL {
+        folder.appendingPathComponent(game.storedFilename)
+    }
+
+    func toggleFavorite(_ game: PocketGame) {
         guard let i = games.firstIndex(where: { $0.id == game.id }) else { return }
         games[i].isFavorite.toggle()
     }
