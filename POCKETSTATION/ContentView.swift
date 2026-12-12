@@ -298,10 +298,10 @@ struct EmulatorLaunchView: View {
     private var fileURL: URL { library.fileURL(for: game) }
     private var fileExists: Bool { FileManager.default.fileExists(atPath: fileURL.path) }
     private var fileSize: String {
-        guard let values = try? fileURL.resourceValues(forKeys: [.fileSize]), let bytes = values.fileSize else { return "Неизвестно" }
+        guard let attributes = try? FileManager.default.attributesOfItem(atPath: fileURL.path), let bytes = attributes[.size] as? NSNumber else { return "Неизвестно" }
         let formatter = ByteCountFormatter()
         formatter.countStyle = .file
-        return formatter.string(fromByteCount: Int64(bytes))
+        return formatter.string(fromByteCount: bytes.int64Value)
     }
     private var core: EmulatorSystemInfo? { EmulatorCoreCatalog.info(for: game.system) }
     private var detected: String? { EmulatorCoreCatalog.detectedSystem(for: game.filename) }
