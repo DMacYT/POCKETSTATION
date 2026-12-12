@@ -49,6 +49,8 @@ jobs:
           cd build/libretro-super
           ./libretro-fetch.sh fceumm snes9x genesis_plus_gx
           # Apple arm64 does not support legacy 32-bit ARM compiler flags.
+          # libretro-super currently injects the obsolete -marm flag even for arm64.
+          sed -i '' -e 's/ -marm//g' -e 's/ -mno-thumb//g' libretro-config.sh
           find . -type f \( -name 'Makefile' -o -name 'Makefile.libretro' \) -print0 | xargs -0 sed -i '' -e 's/-mno-thumb//g' -e 's/-marm//g'
           ./libretro-build-ios-arm64.sh fceumm snes9x genesis_plus_gx
           cd ../..
