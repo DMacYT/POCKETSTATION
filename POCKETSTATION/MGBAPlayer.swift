@@ -407,6 +407,8 @@ struct MGBAPlayerView: View {
     @Environment(\.dismiss) private var dismiss
     @StateObject private var emulator = MGBAEmulator()
     @State private var showControls = true
+    @State private var useAnalogTouch = false
+    @State private var analogTouchPosition = CGSize.zero
     @AppStorage("ps_virtualPad") private var virtualPad = true
     @AppStorage("ps_opacity") private var padOpacity = 0.75
     @AppStorage("ps_buttonScale") private var buttonScale = 1.0
@@ -447,9 +449,16 @@ struct MGBAPlayerView: View {
                 if showControls && virtualPad {
                     HStack(alignment: .center) {
                         VStack(spacing: 7) {
-                            padRow([("arrow.up", 4)])
-                            HStack(spacing: 22) { padButton("arrow.left", 6); padButton("arrow.right", 7) }
-                            padRow([("arrow.down", 5)])
+                            if useAnalogTouch {
+                                virtualAnalogStick
+                            } else {
+                                padRow([("arrow.up", 4)])
+                                HStack(spacing: 22) { padButton("arrow.left", 6); padButton("arrow.right", 7) }
+                                padRow([("arrow.down", 5)])
+                            }
+                            Button { useAnalogTouch.toggle(); analogTouchPosition = .zero; MGBAInput.setAnalog(stick: 0, x: 0, y: 0) } label: {
+                                Label(useAnalogTouch ? "ANALOG" : "D-PAD", systemImage: "arrow.left.arrow.right").font(.system(size: 9, weight: .bold))
+                            }.foregroundStyle(.white.opacity(0.75))
                         }
                         Spacer()
                         HStack(spacing: 12) { padButton("minus", 2); padButton("plus", 3) }
@@ -472,6 +481,35 @@ struct MGBAPlayerView: View {
         .statusBarHidden()
         .onAppear { emulator.start(romURL: romURL) }
         .onDisappear { emulator.stop() }
+    }
+
+    private var virtualAnalogStick: some View {
+        GeometryReader { geometry in
+            let diameter = min(geometry.size.width, geometry.size.height)
+            let radius = diameter * 0.34
+            ZStack {
+                Circle().fill(.white.opacity(0.10)).overlay(Circle().stroke(.white.opacity(0.22), lineWidth: 1))
+                Circle().fill(.white.opacity(0.32)).frame(width: diameter * 0.42, height: diameter * 0.42)
+                    .overlay(Circle().stroke(.white.opacity(0.45), lineWidth: 1))
+                    .offset(analogTouchPosition)
+            }
+            .frame(width: diameter, height: diameter)
+            .contentShape(Circle())
+            .gesture(DragGesture(minimumDistance: 0)
+                .onChanged { value in
+                    let vector = CGVector(dx: value.translation.width, dy: value.translation.height)
+                    let length = hypot(vector.dx, vector.dy)
+                    let scale = length > radius ? radius / length : 1
+                    let point = CGSize(width: vector.dx * scale, height: vector.dy * scale)
+                    analogTouchPosition = point
+                    MGBAInput.setAnalog(stick: 0, x: Float(point.width / radius), y: Float(-point.height / radius))
+                }
+                .onEnded { _ in
+                    analogTouchPosition = .zero
+                    MGBAInput.setAnalog(stick: 0, x: 0, y: 0)
+                })
+        }
+        .frame(width: 92 * buttonScale, height: 92 * buttonScale)
     }
 
     private func padRow(_ items: [(String, UInt16)]) -> some View { HStack { ForEach(items, id: \.1) { item in padButton(item.0, item.1) } } }
