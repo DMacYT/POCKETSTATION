@@ -334,6 +334,18 @@ struct EmulatorLaunchView: View {
                                 ("Бинарник mGBA в приложении", game.system == "Game Boy Advance" ? (packagedMGBA ? "Встроен" : "Не найден") : "Не относится к этой системе")
                             ])
                             Text(core.note).font(.system(size: 12)).foregroundStyle(.secondary).padding(14).frame(maxWidth: .infinity, alignment: .leading).background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 13))
+                            if game.system == "Xbox (2001)" || game.system == "Xbox" {
+                                VStack(alignment: .leading, spacing: 8) {
+                                    Label("Временный вариант для Xbox", systemImage: "info.circle").font(.system(size: 13, weight: .bold))
+                                    Text("Есть отдельный экспериментальный iOS-порт DukeX на базе xemu. Это самостоятельное приложение, не встроенное в POCKETSTATION. Для запуска требуются JIT и собственные системные файлы Xbox.")
+                                        .font(.system(size: 11)).foregroundStyle(.secondary)
+                                    Link(destination: URL(string: "https://github.com/MaftyManicEMU/DukeX/releases")!) {
+                                        Label("Открыть релизы DukeX", systemImage: "arrow.up.right.square")
+                                            .font(.system(size: 12, weight: .semibold))
+                                            .foregroundStyle(accent)
+                                    }
+                                }.padding(14).frame(maxWidth: .infinity, alignment: .leading).background(accent.opacity(0.08), in: RoundedRectangle(cornerRadius: 13))
+                            }
                         }
                         VStack(alignment: .leading, spacing: 8) {
                             Label("Что дальше", systemImage: "hammer").font(.system(size: 14, weight: .bold))
