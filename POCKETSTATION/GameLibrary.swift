@@ -1,4 +1,5 @@
 import SwiftUI
+import ZIPFoundation
 
 struct PocketGame: Identifiable, Codable, Equatable {
     var id = UUID()
@@ -26,6 +27,13 @@ final class GameLibrary: ObservableObject {
     }
 
     func importFiles(_ urls: [URL], system: String) {
+        // ZIP archives are unpacked into a private per-import folder. Only files
+        // supported by the selected emulator are extracted and indexed.
+        let archives = urls.filter { $0.pathExtension.lowercased() == "zip" }
+        let regularFiles = urls.filter { $0.pathExtension.lowercased() != "zip" }
+        for archive in archives { _ = importArchive(archive, system: system) }
+        if regularFiles.isEmpty { return }
+        let urls = regularFiles
         if system == "PlayStation" {
             let batchFolder = UUID().uuidString
             let destination = folder.appendingPathComponent(batchFolder, isDirectory: true)
