@@ -14,6 +14,36 @@ private typealias RetroAudioBatch = @convention(c) (UnsafePointer<Int16>?, size_
 private typealias RetroInputPoll = @convention(c) () -> Void
 private typealias RetroInputState = @convention(c) (UInt32, UInt32, UInt32, UInt32) -> Int16
 
+private typealias RetroDiskSetEject = @convention(c) (Bool) -> Bool
+private typealias RetroDiskGetEject = @convention(c) () -> Bool
+private typealias RetroDiskGetIndex = @convention(c) () -> UInt32
+private typealias RetroDiskSetIndex = @convention(c) (UInt32) -> Bool
+private typealias RetroDiskGetCount = @convention(c) () -> UInt32
+private typealias RetroDiskReplace = @convention(c) (UInt32, UnsafeRawPointer?) -> Bool
+private typealias RetroDiskAdd = @convention(c) () -> Bool
+
+private struct RetroDiskControlCallbacks {
+    var setEjectState: RetroDiskSetEject?
+    var getEjectState: RetroDiskGetEject?
+    var getImageIndex: RetroDiskGetIndex?
+    var setImageIndex: RetroDiskSetIndex?
+    var getNumImages: RetroDiskGetCount?
+    var replaceImageIndex: RetroDiskReplace?
+    var addImageIndex: RetroDiskAdd?
+}
+private enum RetroDiskControl {
+    static var callbacks = RetroDiskControlCallbacks(
+        setEjectState: nil, getEjectState: nil, getImageIndex: nil,
+        setImageIndex: nil, getNumImages: nil, replaceImageIndex: nil, addImageIndex: nil
+    )
+    static func reset() {
+        callbacks = RetroDiskControlCallbacks(
+            setEjectState: nil, getEjectState: nil, getImageIndex: nil,
+            setImageIndex: nil, getNumImages: nil, replaceImageIndex: nil, addImageIndex: nil
+        )
+    }
+}
+
 private struct RetroVariable {
     var key: UnsafePointer<CChar>?
     var value: UnsafePointer<CChar>?
@@ -219,7 +249,17 @@ private enum RetroCoreDirectories {
     static let savesCString = strdup(saves.path)!
 }
 private let mgbaEnvironmentCallback: RetroEnvironment = { command, data in
-    // Libretro: GET_SYSTEM_DIRECTORY=9, SET_PIXEL_FORMAT=10, GET_VARIABLE=15,
+    // Libretro: SET_DISK_CONTROL_INTERFACE=13, GET_DISK_CONTROL_INTERFACE_VERSION=57,
+    // SET_DISK_CONTROL_EXT_INTERFACE=58.
+    if command == 57, let data {
+        data.assumingMemoryBound(to: UInt32.self).pointee = 1
+        return true
+    }
+    if (command == 13 || command == 58), let data {
+        RetroDiskControl.callbacks = data.assumingMemoryBound(to: RetroDiskControlCallbacks.self).pointee
+        return true
+    }
+    // GET_SYSTEM_DIRECTORY=9, SET_PIXEL_FORMAT=10, GET_VARIABLE=15,
     // SET_VARIABLES=16, GET_VARIABLE_UPDATE=17, GET_SAVE_DIRECTORY=31.
     if command == 16, let data {
         data.assumingMemoryBound(to: UnsafePointer<RetroVariable>?.self).pointee = PCSXPreset.variables.withUnsafeBufferPointer { $0.baseAddress }
@@ -269,6 +309,9 @@ final class MGBAEmulator: ObservableObject {
     @Published var fps = 0
     @Published var frameTimeMs = 0.0
     @Published var isPaused = false
+    @Published var discCount = 0
+    @Published var discIndex = 0
+    @Published var discEjected = false
     private var handle: UnsafeMutableRawPointer?
     private var runCore: (() -> Void)?
     private var unloadCore: (() -> Void)?
@@ -348,6 +391,7 @@ final class MGBAEmulator: ObservableObject {
         guard api() == 1 else { status = "Несовместимая версия Libretro API"; dlclose(handle); self.handle = nil; return }
 
         PCSXPreset.selected = UserDefaults.standard.string(forKey: "ps_ps1Performance") ?? "Баланс"
+        RetroDiskControl.reset()
         setEnv(mgbaEnvironmentCallback)
         setVideo(mgbaVideoCallback)
         setAudio(mgbaAudioCallback)
@@ -401,6 +445,7 @@ final class MGBAEmulator: ObservableObject {
         let safeIdentity = gameIdentity.replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: " ", with: "_")
         saveStateURL = states.appendingPathComponent(safeIdentity + ".state")
         isLoaded = true
+        refreshDiskStatus()
         audioOutput.start(sampleRate: avInfo.timing.sampleRate.isFinite && avInfo.timing.sampleRate >= 8000 && avInfo.timing.sampleRate <= 96000 ? avInfo.timing.sampleRate : (isPlayStation ? 44100 : 32768))
         connectControllers()
         status = "Игра запущена"
@@ -433,6 +478,42 @@ final class MGBAEmulator: ObservableObject {
     }
 
     func setButton(_ id: UInt16, pressed: Bool) { MGBAInput.set(id, pressed) }
+
+    func refreshDiskStatus() {
+        let callbacks = RetroDiskControl.callbacks
+        discCount = Int(callbacks.getNumImages?() ?? 0)
+        discIndex = Int(callbacks.getImageIndex?() ?? 0)
+        discEjected = callbacks.getEjectState?() ?? false
+    }
+
+    func selectDisc(_ index: Int) {
+        let callbacks = RetroDiskControl.callbacks
+        guard index >= 0, index < Int(callbacks.getNumImages?() ?? 0),
+              let eject = callbacks.setEjectState,
+              let setIndex = callbacks.setImageIndex else {
+            status = "Смена диска этим ядром не поддерживается"
+            return
+        }
+        let wasEjected = callbacks.getEjectState?() ?? false
+        guard (wasEjected || eject(true)) else {
+            status = "Не удалось открыть виртуальный привод"
+            refreshDiskStatus()
+            return
+        }
+        guard setIndex(UInt32(index)) else {
+            if !wasEjected { _ = eject(false) }
+            status = "Ядро не смогло выбрать диск"
+            refreshDiskStatus()
+            return
+        }
+        if !wasEjected, !eject(false) {
+            status = "Диск выбран, но привод остался открыт"
+        } else {
+            status = "Выбран диск \(index + 1) из \(discCount)"
+        }
+        refreshDiskStatus()
+    }
+
     func togglePause() { isPaused.toggle(); status = isPaused ? "Пауза" : "Игра запущена" }
 
     private func connectControllers() {
@@ -513,6 +594,8 @@ final class MGBAEmulator: ObservableObject {
         controllerObservers.removeAll()
         MGBAInput.lock.lock(); MGBAInput.buttons = 0; MGBAInput.analog = [0, 0, 0, 0]; MGBAInput.lock.unlock()
         if isLoaded { unloadCore?(); deinitCore?() }
+        RetroDiskControl.reset()
+        discCount = 0; discIndex = 0; discEjected = false
         isLoaded = false; runCore = nil; unloadCore = nil; deinitCore = nil
         serializeSize = nil; serialize = nil; unserialize = nil; saveStateURL = nil
         if let path = gamePath { free(UnsafeMutablePointer(mutating: path)); gamePath = nil }
@@ -557,6 +640,23 @@ struct MGBAPlayerView: View {
                             Button("Загрузить слот \(slot)") { emulator.loadGameState(slot: slot) }
                         }
                     } label: { Image(systemName: "arrow.down.to.line").font(.system(size: 16)) }
+                    if game.system == "PlayStation", emulator.discCount > 1 {
+                        Menu {
+                            ForEach(0..<emulator.discCount, id: \.self) { index in
+                                Button {
+                                    emulator.selectDisc(index)
+                                } label: {
+                                    if index == emulator.discIndex {
+                                        Label("Диск \(index + 1)", systemImage: "checkmark.circle.fill")
+                                    } else {
+                                        Text("Диск \(index + 1)")
+                                    }
+                                }
+                            }
+                        } label: {
+                            Image(systemName: "opticaldiscdrive").font(.system(size: 16))
+                        }
+                    }
                     Button { emulator.togglePause() } label: { Image(systemName: emulator.isPaused ? "play.fill" : "pause.fill").font(.system(size: 16)) }
                     Button { showControls.toggle() } label: { Image(systemName: "gamecontroller").font(.system(size: 17)) }
                 }.foregroundStyle(.white).padding(.horizontal, 16).padding(.top, 10)
