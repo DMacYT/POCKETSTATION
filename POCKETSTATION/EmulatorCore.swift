@@ -27,11 +27,12 @@ enum EmulatorCoreCatalog {
         .init(id: "SNES", title: "SNES", extensions: ["smc", "sfc"], coreName: "Snes9x", status: .notIntegrated, note: "Отдельное ядро и тесты сохранений."),
         .init(id: "NES", title: "NES", extensions: ["nes"], coreName: "FCEUmm / Nestopia", status: .notIntegrated, note: "Отдельное ядро и тесты контроллера."),
         .init(id: "Sega Mega Drive", title: "Sega Mega Drive", extensions: ["md", "gen", "bin"], coreName: "Genesis Plus GX", status: .notIntegrated, note: "Отдельное ядро и тесты звука."),
-        .init(id: "Xbox", title: "Xbox (2001)", extensions: ["iso", "xiso"], coreName: "xemu", status: .experimental, note: "Оригинальная Microsoft Xbox. Найден экспериментальный iOS-порт xemu (DukeX), но его нельзя просто подключить как обычную библиотеку: нужны адаптация рендерера Vulkan/MoltenVK к приложению, JIT/TCG, аудио и ввод. Требуются собственные MCPX boot ROM, Xbox BIOS, HDD-образ и игры в XISO. Ничего из этого приложение не содержит.")
+        .init(id: "Xbox (2001)", title: "Xbox (2001)", extensions: ["iso", "xiso"], coreName: "xemu", status: .experimental, note: "Оригинальная Microsoft Xbox. Найден экспериментальный iOS-порт xemu (DukeX), но его нельзя просто подключить как обычную библиотеку: нужны адаптация рендерера Vulkan/MoltenVK к приложению, JIT/TCG, аудио и ввод. Требуются собственные MCPX boot ROM, Xbox BIOS, HDD-образ и игры в XISO. Ничего из этого приложение не содержит.")
     ]
 
     static func info(for system: String) -> EmulatorSystemInfo? {
-        systems.first { $0.id == system }
+        let normalized = system == "Xbox" ? "Xbox (2001)" : system
+        return systems.first { $0.id == normalized }
     }
 
     static func detectedSystem(for filename: String) -> String? {
