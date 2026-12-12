@@ -16,6 +16,10 @@ targets:
     platform: iOS
     sources:
       - path: POCKETSTATION
+        excludes:
+          - Cores/**
+      - path: POCKETSTATION/Cores
+        buildPhase: resources
     settings:
       base:
         PRODUCT_NAME: POCKETSTATION
