@@ -288,7 +288,7 @@ struct SettingsPanel: View {
        Image(systemName: "gamecontroller").foregroundStyle(accent).frame(width: 28)
        Text(system).font(.system(size: 13, weight: .semibold))
        Spacer()
-       Text(["Game Boy", "Game Boy Color", "Game Boy Advance"].contains(system) ? "mGBA • игровой экран + save states" : (system == "Xbox (2001)" ? "xemu • экспериментально" : "Ядро не подключено")).font(.system(size: 10)).foregroundStyle(.secondary)
+       Text(["Game Boy", "Game Boy Color", "Game Boy Advance"].contains(system) ? "mGBA • frontend подключён" : (system == "NES" ? "FCEUmm • встроено, frontend ожидает" : (system == "SNES" ? "Snes9x • встроено, frontend ожидает" : (system == "Sega Mega Drive" ? "Genesis Plus GX • встроено, frontend ожидает" : (system == "Xbox (2001)" ? "xemu • экспериментально" : "Ядро не подключено"))))).font(.system(size: 10)).foregroundStyle(.secondary)
       }.padding(.vertical, 5)
      }
     }
