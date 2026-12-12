@@ -294,10 +294,10 @@ final class MGBAEmulator: ObservableObject {
         }
         pad.buttonB.valueChangedHandler = { [weak self] _, _, pressed in Task { @MainActor in self?.setButton(0, pressed: pressed) } }
         pad.buttonA.valueChangedHandler = { [weak self] _, _, pressed in Task { @MainActor in self?.setButton(8, pressed: pressed) } }
-        pad.buttonX?.valueChangedHandler = { [weak self] _, _, pressed in Task { @MainActor in self?.setButton(9, pressed: pressed) } }
-        pad.buttonY?.valueChangedHandler = { [weak self] _, _, pressed in Task { @MainActor in self?.setButton(1, pressed: pressed) } }
-        pad.leftShoulder?.valueChangedHandler = { [weak self] _, _, pressed in Task { @MainActor in self?.setButton(10, pressed: pressed) } }
-        pad.rightShoulder?.valueChangedHandler = { [weak self] _, _, pressed in Task { @MainActor in self?.setButton(11, pressed: pressed) } }
+        pad.buttonX.valueChangedHandler = { [weak self] _, _, pressed in Task { @MainActor in self?.setButton(9, pressed: pressed) } }
+        pad.buttonY.valueChangedHandler = { [weak self] _, _, pressed in Task { @MainActor in self?.setButton(1, pressed: pressed) } }
+        pad.leftShoulder.valueChangedHandler = { [weak self] _, _, pressed in Task { @MainActor in self?.setButton(10, pressed: pressed) } }
+        pad.rightShoulder.valueChangedHandler = { [weak self] _, _, pressed in Task { @MainActor in self?.setButton(11, pressed: pressed) } }
         pad.buttonOptions?.valueChangedHandler = { [weak self] _, _, pressed in Task { @MainActor in self?.setButton(3, pressed: pressed) } }
         pad.buttonMenu.valueChangedHandler = { [weak self] _, _, pressed in Task { @MainActor in self?.setButton(2, pressed: pressed) } }
     }
