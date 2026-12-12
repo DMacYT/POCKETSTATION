@@ -10,3 +10,10 @@
 ## xemu / DukeX
 DukeX is not bundled in POCKETSTATION. It is an independent experimental iOS project based on xemu:
 https://github.com/MaftyManicEMU/DukeX
+
+## melonDS DS Libretro core
+- Project: https://github.com/JesseTG/melonds-ds
+- Version: v1.4.0 (pinned release/source tag)
+- License: GNU General Public License v3.0 (GPL-3.0).
+- The iOS core is built for arm64 with JIT explicitly disabled; upstream CMake also defaults JIT off for iOS.
+- Upstream source and license: https://github.com/JesseTG/melonds-ds/tree/v1.4.0
