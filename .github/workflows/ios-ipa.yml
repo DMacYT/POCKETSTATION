@@ -57,7 +57,7 @@ jobs:
           ./libretro-build-ios-arm64.sh fceumm snes9x genesis_plus_gx pcsx_rearmed melondsds
           cd ../..
           mkdir -p POCKETSTATION/Cores
-          for core in fceumm snes9x genesis_plus_gx pcsx_rearmed melondsds; do
+          for core in fceumm snes9x genesis_plus_gx melondsds; do
             CORE_PATH="$(find build/libretro-super/dist/ios-arm64 -type f -name "${core}_libretro_ios.dylib" -print -quit)"
             if [ -z "$CORE_PATH" ]; then
               echo "Missing iOS arm64 core: $core"
@@ -67,6 +67,16 @@ jobs:
             cp "$CORE_PATH" "POCKETSTATION/Cores/${core}_libretro_ios.dylib"
             file "POCKETSTATION/Cores/${core}_libretro_ios.dylib"
           done
+          # Use the dedicated interpreter-only PCSX-ReARMed build, never the
+          # AArch64 Lightrec/Dynarec variant.
+          CORE_PATH="$(find build/libretro-super/dist/ios-arm64 -type f -name 'pcsx_rearmed_interpreter_libretro_ios.dylib' -print -quit)"
+          if [ -z "$CORE_PATH" ]; then
+            echo "Missing interpreter-only PCSX-ReARMed iOS core"
+            find build/libretro-super/dist/ios-arm64 -maxdepth 1 -type f -print
+            exit 1
+          fi
+          cp "$CORE_PATH" POCKETSTATION/Cores/pcsx_rearmed_libretro_ios.dylib
+          file POCKETSTATION/Cores/pcsx_rearmed_libretro_ios.dylib
       - name: Generate Xcode project
         run: xcodegen generate
       - name: Build unsigned app
