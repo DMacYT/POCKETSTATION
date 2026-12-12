@@ -225,12 +225,12 @@ struct SettingsPanel: View {
      toggleRow("Автоопределение системы", "По расширению файла", $autoImport)
     }
     section("Системы", icon: "cpu") {
-     ForEach(["PlayStation", "PSP", "Game Boy Advance", "Nintendo DS", "Nintendo 64", "SNES", "NES", "Sega Mega Drive"], id: \.self) { system in
+     ForEach(["PlayStation", "PSP", "Game Boy Advance", "Nintendo DS", "Nintendo 64", "SNES", "NES", "Sega Mega Drive", "Xbox (2001)"], id: \.self) { system in
       HStack {
        Image(systemName: "gamecontroller").foregroundStyle(accent).frame(width: 28)
        Text(system).font(.system(size: 13, weight: .semibold))
        Spacer()
-       Text("Ядро подключается").font(.system(size: 10)).foregroundStyle(.secondary)
+       Text(system == "Xbox (2001)" ? "xemu • экспериментально" : "Ядро не подключено").font(.system(size: 10)).foregroundStyle(.secondary)
       }.padding(.vertical, 5)
      }
     }
