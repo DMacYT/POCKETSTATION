@@ -10,12 +10,16 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: macos-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
       - name: Select Xcode
-        run: sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
+        run: XCODE_PATH="$(find /Applications -maxdepth 3 -path '*/Xcode.app/Contents/Developer' -type d -print -quit)"
+          if [ -z "$XCODE_PATH" ]; then echo "No Xcode installation found on runner"; ls -la /Applications; exit 1; fi
+          sudo xcode-select -s "$XCODE_PATH"
+          xcodebuild -version
+          xcodegen --version || true
       - name: Install XcodeGen
         run: brew install xcodegen
       - name: Build mGBA libretro core for iOS arm64
