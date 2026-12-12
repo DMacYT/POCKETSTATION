@@ -128,6 +128,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: POCKETSTATION-unsigned-ipa
-          path: build/POCKETSTATION-unsigned.ipa
+          path: |
+            build/POCKETSTATION-unsigned.ipa
+            build/POCKETSTATION-unsigned.ipa.sha256
           if-no-files-found: error
           retention-days: 90
