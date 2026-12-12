@@ -367,6 +367,7 @@ final class MGBAEmulator: ObservableObject {
         case "NES": coreName = "fceumm_libretro_ios"
         case "SNES": coreName = "snes9x_libretro_ios"
         case "Sega Mega Drive": coreName = "genesis_plus_gx_libretro_ios"
+        case "Nintendo DS": coreName = "melondsds_libretro_ios"
         default:
             switch ext {
             case "gba", "gb", "gbc": coreName = "mgba_libretro_ios"
@@ -374,6 +375,7 @@ final class MGBAEmulator: ObservableObject {
             case "nes": coreName = "fceumm_libretro_ios"
             case "smc", "sfc": coreName = "snes9x_libretro_ios"
             case "md", "gen", "bin": coreName = "genesis_plus_gx_libretro_ios"
+            case "nds", "dsi", "ids": coreName = "melondsds_libretro_ios"
             default: status = "Для этой системы ядро пока не подключено"; return
             }
         }
