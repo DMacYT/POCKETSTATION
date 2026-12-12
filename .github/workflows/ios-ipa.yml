@@ -39,6 +39,8 @@ jobs:
           fi
           mkdir -p POCKETSTATION/Cores
           cp "$CORE_PATH" POCKETSTATION/Cores/mgba_libretro_ios.dylib
+          cp build/mgba/LICENSE POCKETSTATION/Cores/mGBA-LICENSE.txt
+          echo "mGBA source revision: $(git -C build/mgba rev-parse HEAD)"
           file POCKETSTATION/Cores/mgba_libretro_ios.dylib
       - name: Generate Xcode project
         run: xcodegen generate
