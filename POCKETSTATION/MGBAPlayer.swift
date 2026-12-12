@@ -328,6 +328,7 @@ final class MGBAEmulator: ObservableObject {
     private let audioOutput = MGBAAudioOutput()
     private var controllerObservers: [NSObjectProtocol] = []
     private var displayLink: CADisplayLink?
+    private var autoSaveTimer: Timer?
     private var frameCounter = 0
     private var lastFPS = CACurrentMediaTime()
     private var lastStepTime = CACurrentMediaTime()
@@ -455,6 +456,7 @@ final class MGBAEmulator: ObservableObject {
         refreshDiskStatus()
         audioOutput.start(sampleRate: avInfo.timing.sampleRate.isFinite && avInfo.timing.sampleRate >= 8000 && avInfo.timing.sampleRate <= 96000 ? avInfo.timing.sampleRate : (isPlayStation ? 44100 : 32768))
         connectControllers()
+        startAutoSaveTimer()
         status = "Игра запущена"
         lastStepTime = CACurrentMediaTime(); frameAccumulator = 0
         let link = CADisplayLink(target: self, selector: #selector(step))
@@ -580,14 +582,39 @@ final class MGBAEmulator: ObservableObject {
         return base.deletingPathExtension().appendingPathExtension("slot\(slot)").appendingPathExtension("state")
     }
 
+    private func startAutoSaveTimer() {
+        autoSaveTimer?.invalidate()
+        guard UserDefaults.standard.object(forKey: "ps_autoSave") as? Bool ?? true else { return }
+        let minutes = UserDefaults.standard.object(forKey: "ps_saveInterval") as? Double ?? 5.0
+        let interval = max(60, min(900, minutes * 60))
+        autoSaveTimer = Timer.scheduledTimer(withTimeInterval: interval, repeats: true) { [weak self] _ in
+            guard let self, self.isLoaded, !self.isPaused else { return }
+            self.saveGameState(slot: 1, updateStatus: false)
+        }
+    }
+
     func saveGameState(slot: Int = 1) {
+        saveGameState(slot: slot, updateStatus: true)
+    }
+
+    private func saveGameState(slot: Int, updateStatus: Bool) {
         guard isLoaded, let size = serializeSize?(), size > 0, size <= 64 * 1024 * 1024,
-              let serialize, let url = stateURL(slot: slot) else { status = "Сохранение состояния недоступно"; return }
+              let serialize, let url = stateURL(slot: slot) else {
+            if updateStatus { status = "Сохранение состояния недоступно" }
+            return
+        }
         var data = Data(count: size)
         let success = data.withUnsafeMutableBytes { bytes in serialize(bytes.baseAddress, size) }
-        guard success else { status = "Не удалось сохранить состояние"; return }
-        do { try data.write(to: url, options: .atomic); status = "Слот \(slot) сохранён" }
-        catch { status = "Ошибка сохранения: \(error.localizedDescription)" }
+        guard success else {
+            if updateStatus { status = "Не удалось сохранить состояние" }
+            return
+        }
+        do {
+            try data.write(to: url, options: .atomic)
+            if updateStatus { status = "Слот \(slot) сохранён" }
+        } catch {
+            if updateStatus { status = "Ошибка сохранения: \(error.localizedDescription)" }
+        }
     }
 
     func loadGameState(slot: Int = 1) {
@@ -599,6 +626,7 @@ final class MGBAEmulator: ObservableObject {
         status = success ? "Загружен слот \(slot)" : "Не удалось загрузить состояние"
     }
     func stop() {
+        autoSaveTimer?.invalidate(); autoSaveTimer = nil
         if isLoaded {
             let autoSave = UserDefaults.standard.object(forKey: "ps_autoSave") as? Bool ?? true
             if autoSave { saveGameState(slot: 1) }
