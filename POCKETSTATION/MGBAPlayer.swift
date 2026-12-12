@@ -460,7 +460,7 @@ struct MGBAPlayerView: View {
                         Spacer()
                         HStack(spacing: 12) { padButton("minus", 2); padButton("plus", 3) }
                         Spacer()
-                        if ["cue", "bin", "iso", "chd", "pbp"].contains(romURL.pathExtension.lowercased()) {
+                        if game.system == "PlayStation" {
                             HStack(spacing: 7) {
                                 VStack(spacing: 8) { padButton("l1", 10); padButton("l2", 12) }
                                 HStack(spacing: 7) { padButton("xmark", 8); padButton("circle", 0) }
