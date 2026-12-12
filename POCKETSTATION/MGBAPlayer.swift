@@ -30,6 +30,76 @@ private struct RetroGeometry {
 private struct RetroTiming { var fps: Double; var sampleRate: Double }
 private struct RetroAVInfo { var geometry: RetroGeometry; var timing: RetroTiming }
 
+
+private enum MGBAAudio {
+    static let lock = NSLock()
+    static let capacity = 131072
+    static var samples = [Int16](repeating: 0, count: capacity * 2)
+    static var readIndex = 0
+    static var writeIndex = 0
+    static var available = 0
+    static func push(_ pointer: UnsafePointer<Int16>?, _ frames: size_t) -> size_t {
+        guard let pointer, frames > 0 else { return 0 }
+        lock.lock(); defer { lock.unlock() }
+        let count = min(Int(frames), capacity - available)
+        for i in 0..<count {
+            let destination = (writeIndex + i) % capacity
+            samples[destination * 2] = pointer[i * 2]
+            samples[destination * 2 + 1] = pointer[i * 2 + 1]
+        }
+        writeIndex = (writeIndex + count) % capacity
+        available += count
+        return size_t(count)
+    }
+    static func pull(_ left: UnsafeMutablePointer<Int16>, _ right: UnsafeMutablePointer<Int16>, _ frames: Int) {
+        lock.lock(); defer { lock.unlock() }
+        for i in 0..<frames {
+            if available > 0 {
+                left[i] = samples[readIndex * 2]
+                right[i] = samples[readIndex * 2 + 1]
+                readIndex = (readIndex + 1) % capacity
+                available -= 1
+            } else {
+                left[i] = 0; right[i] = 0
+            }
+        }
+    }
+    static func reset() {
+        lock.lock(); readIndex = 0; writeIndex = 0; available = 0; lock.unlock()
+    }
+}
+
+@MainActor
+final class MGBAAudioOutput {
+    private let engine = AVAudioEngine()
+    private var source: AVAudioSourceNode?
+    func start() {
+        guard source == nil else { return }
+        guard let format = AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: 32768, channels: 2, interleaved: false) else { return }
+        let node = AVAudioSourceNode(format: format) { _, _, frameCount, audioBufferList -> OSStatus in
+            let buffers = UnsafeMutableAudioBufferListPointer(audioBufferList)
+            guard buffers.count >= 2, let l = buffers[0].mData, let r = buffers[1].mData else { return noErr }
+            MGBAAudio.pull(l.assumingMemoryBound(to: Int16.self), r.assumingMemoryBound(to: Int16.self), Int(frameCount))
+            buffers[0].mDataByteSize = frameCount * 2
+            buffers[1].mDataByteSize = frameCount * 2
+            return noErr
+        }
+        engine.attach(node)
+        engine.connect(node, to: engine.mainMixerNode, format: format)
+        do {
+            try AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, options: [.mixWithOthers])
+            try AVAudioSession.sharedInstance().setActive(true)
+            try engine.start()
+            source = node
+        } catch { engine.detach(node) }
+    }
+    func stop() {
+        engine.stop()
+        if let source { engine.detach(source); self.source = nil }
+        MGBAudio.reset()
+    }
+}
+
 private enum MGBAInput {
     static let lock = NSLock()
     static var buttons: UInt16 = 0
@@ -56,8 +126,11 @@ private let mgbaEnvironmentCallback: RetroEnvironment = { command, data in
     return data.assumingMemoryBound(to: Int32.self).pointee == 1
 }
 private let mgbaVideoCallback: RetroVideo = { data, width, height, pitch in MGBAInput.image(data, width, height, pitch) }
-private let mgbaAudioCallback: RetroAudioSample = { _, _ in }
-private let mgbaAudioBatchCallback: RetroAudioBatch = { _, frames in frames }
+private let mgbaAudioCallback: RetroAudioSample = { left, right in
+    var pair = [left, right]
+    pair.withUnsafeBufferPointer { _ = MGBAAudio.push($0.baseAddress, 1) }
+}
+private let mgbaAudioBatchCallback: RetroAudioBatch = { samples, frames in MGBAAudio.push(samples, frames) }
 private let mgbaInputPollCallback: RetroInputPoll = {}
 private let mgbaInputStateCallback: RetroInputState = { _, device, index, id in
     guard device == 1, index == 0, id < 16 else { return 0 }
@@ -78,6 +151,8 @@ final class MGBAEmulator: ObservableObject {
     private var serialize: ((UnsafeMutableRawPointer?, size_t) -> Bool)?
     private var unserialize: ((UnsafeRawPointer?, size_t) -> Bool)?
     private var saveStateURL: URL?
+    private let audioOutput = MGBAAudioOutput()
+    private var controllerObservers: [NSObjectProtocol] = []
     private var displayLink: CADisplayLink?
     private var frameCounter = 0
     private var lastFPS = CACurrentMediaTime()
@@ -144,6 +219,8 @@ final class MGBAEmulator: ObservableObject {
         try? FileManager.default.createDirectory(at: states, withIntermediateDirectories: true)
         saveStateURL = states.appendingPathComponent(romURL.deletingPathExtension().lastPathComponent + ".state")
         isLoaded = true
+        audioOutput.start()
+        connectControllers()
         status = "Игра запущена"
         let link = CADisplayLink(target: self, selector: #selector(step))
         link.preferredFramesPerSecond = 60
@@ -162,6 +239,29 @@ final class MGBAEmulator: ObservableObject {
     }
 
     func setButton(_ id: UInt16, pressed: Bool) { MGBAInput.set(id, pressed) }
+
+    private func connectControllers() {
+        let center = NotificationCenter.default
+        controllerObservers.append(center.addObserver(forName: .GCControllerDidConnect, object: nil, queue: .main) { [weak self] _ in
+            Task { @MainActor in self?.bindController() }
+        })
+        controllerObservers.append(center.addObserver(forName: .GCControllerDidDisconnect, object: nil, queue: .main) { [weak self] _ in
+            Task { @MainActor in self?.bindController() }
+        })
+        bindController()
+    }
+
+    private func bindController() {
+        guard let pad = GCController.controllers().first?.extendedGamepad else { return }
+        pad.dpad.up.valueChangedHandler = { [weak self] _, value, _ in Task { @MainActor in self?.setButton(4, pressed: value > 0.5) } }
+        pad.dpad.down.valueChangedHandler = { [weak self] _, value, _ in Task { @MainActor in self?.setButton(5, pressed: value > 0.5) } }
+        pad.dpad.left.valueChangedHandler = { [weak self] _, value, _ in Task { @MainActor in self?.setButton(6, pressed: value > 0.5) } }
+        pad.dpad.right.valueChangedHandler = { [weak self] _, value, _ in Task { @MainActor in self?.setButton(7, pressed: value > 0.5) } }
+        pad.buttonB.valueChangedHandler = { [weak self] _, _, pressed in Task { @MainActor in self?.setButton(0, pressed: pressed) } }
+        pad.buttonA.valueChangedHandler = { [weak self] _, _, pressed in Task { @MainActor in self?.setButton(8, pressed: pressed) } }
+        pad.buttonOptions?.valueChangedHandler = { [weak self] _, _, pressed in Task { @MainActor in self?.setButton(3, pressed: pressed) } }
+        pad.buttonMenu?.valueChangedHandler = { [weak self] _, _, pressed in Task { @MainActor in self?.setButton(2, pressed: pressed) } }
+    }
 
     func saveGameState() {
         guard isLoaded, let size = serializeSize?(), size > 0, size <= 64 * 1024 * 1024,
@@ -184,6 +284,10 @@ final class MGBAEmulator: ObservableObject {
 
     func stop() {
         displayLink?.invalidate(); displayLink = nil
+        audioOutput.stop()
+        controllerObservers.forEach { NotificationCenter.default.removeObserver($0) }
+        controllerObservers.removeAll()
+        MGBAInput.lock.lock(); MGBAInput.buttons = 0; MGBAInput.lock.unlock()
         if isLoaded { unloadCore?(); deinitCore?() }
         isLoaded = false; runCore = nil; unloadCore = nil; deinitCore = nil
         serializeSize = nil; serialize = nil; unserialize = nil; saveStateURL = nil
