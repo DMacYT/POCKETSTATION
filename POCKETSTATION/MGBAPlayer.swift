@@ -162,9 +162,17 @@ final class MGBAEmulator: ObservableObject {
 
     func start(romURL: URL) {
         stop()
-        guard ["gba", "gb", "gbc"].contains(romURL.pathExtension.lowercased()) else { status = "Формат ROM не поддерживается"; return }
-        guard let coreURL = Bundle.main.url(forResource: "mgba_libretro_ios", withExtension: "dylib", subdirectory: "Frameworks") else {
-            status = "Ядро mGBA не найдено в приложении"; return
+        let ext = romURL.pathExtension.lowercased()
+        let coreName: String
+        switch ext {
+        case "gba", "gb", "gbc": coreName = "mgba_libretro_ios"
+        case "nes": coreName = "fceumm_libretro_ios"
+        case "smc", "sfc": coreName = "snes9x_libretro_ios"
+        case "md", "gen": coreName = "genesis_plus_gx_libretro_ios"
+        default: status = "Формат ROM пока не поддерживается"; return
+        }
+        guard let coreURL = Bundle.main.url(forResource: coreName, withExtension: "dylib", subdirectory: "Frameworks") else {
+            status = "Ядро \\(coreName) не найдено в приложении"; return
         }
         do { gameData = try Data(contentsOf: romURL, options: .mappedIfSafe) }
         catch { status = "Не удалось прочитать ROM: \(error.localizedDescription)"; return }
