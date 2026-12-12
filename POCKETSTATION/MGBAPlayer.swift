@@ -167,6 +167,7 @@ final class MGBAEmulator: ObservableObject {
         let coreName: String
         switch ext {
         case "gba", "gb", "gbc": coreName = "mgba_libretro_ios"
+        case "cue", "bin", "iso", "chd", "pbp": coreName = "pcsx_rearmed_libretro_ios"
         case "nes": coreName = "fceumm_libretro_ios"
         case "smc", "sfc": coreName = "snes9x_libretro_ios"
         case "md", "gen": coreName = "genesis_plus_gx_libretro_ios"
@@ -175,9 +176,14 @@ final class MGBAEmulator: ObservableObject {
         guard let coreURL = Bundle.main.url(forResource: coreName, withExtension: "dylib", subdirectory: "Frameworks") else {
             status = "Ядро \(coreName) не найдено в приложении"; return
         }
-        do { gameData = try Data(contentsOf: romURL, options: .mappedIfSafe) }
-        catch { status = "Не удалось прочитать ROM: \(error.localizedDescription)"; return }
-        guard let data = gameData, !data.isEmpty else { status = "ROM пустой"; return }
+        let isPlayStation = ["cue", "bin", "iso", "chd", "pbp"].contains(ext)
+        if !isPlayStation {
+            do { gameData = try Data(contentsOf: romURL, options: .mappedIfSafe) }
+            catch { status = "Не удалось прочитать ROM: \(error.localizedDescription)"; return }
+            guard let data = gameData, !data.isEmpty else { status = "ROM пустой"; return }
+        } else {
+            gameData = nil
+        }
         handle = dlopen(coreURL.path, RTLD_NOW | RTLD_LOCAL)
         guard let handle else { status = "Ошибка загрузки ядра: \(dlerror().map { String(cString: $0) } ?? "unknown")"; return }
 
@@ -214,13 +220,19 @@ final class MGBAEmulator: ObservableObject {
 
         let path = strdup(romURL.path)
         gamePath = UnsafePointer(path)
-        let loaded = data.withUnsafeBytes { bytes -> Bool in
-            var game = RetroGameInfo(path: gamePath, data: bytes.baseAddress, size: data.count, meta: nil)
-            return withUnsafePointer(to: &game) { load(UnsafeRawPointer($0)) }
-        }
+        let loaded: Bool
+        if isPlayStation {
+            var game = RetroGameInfo(path: gamePath, data: nil, size: 0, meta: nil)
+            loaded = withUnsafePointer(to: &game) { load(UnsafeRawPointer($0)) }
+        } else if let data = gameData {
+            loaded = data.withUnsafeBytes { bytes -> Bool in
+                var game = RetroGameInfo(path: gamePath, data: bytes.baseAddress, size: data.count, meta: nil)
+                return withUnsafePointer(to: &game) { load(UnsafeRawPointer($0)) }
+            }
+        } else { loaded = false }
         guard loaded else {
             deinitialize(); free(path); gamePath = nil; dlclose(handle); self.handle = nil
-            status = "mGBA не смог загрузить этот ROM"; return
+            status = isPlayStation ? "PCSX-ReARMed не смог открыть образ. Для диска импортируй CUE и связанные BIN-файлы." : "Ядро не смогло загрузить этот ROM"; return
         }
         runCore = run; unloadCore = unload; deinitCore = deinitialize
         serializeSize = getSerializeSize; serialize = serializeState; unserialize = unserializeState
@@ -282,6 +294,10 @@ final class MGBAEmulator: ObservableObject {
         }
         pad.buttonB.valueChangedHandler = { [weak self] _, _, pressed in Task { @MainActor in self?.setButton(0, pressed: pressed) } }
         pad.buttonA.valueChangedHandler = { [weak self] _, _, pressed in Task { @MainActor in self?.setButton(8, pressed: pressed) } }
+        pad.buttonX?.valueChangedHandler = { [weak self] _, _, pressed in Task { @MainActor in self?.setButton(9, pressed: pressed) } }
+        pad.buttonY?.valueChangedHandler = { [weak self] _, _, pressed in Task { @MainActor in self?.setButton(1, pressed: pressed) } }
+        pad.leftShoulder?.valueChangedHandler = { [weak self] _, _, pressed in Task { @MainActor in self?.setButton(10, pressed: pressed) } }
+        pad.rightShoulder?.valueChangedHandler = { [weak self] _, _, pressed in Task { @MainActor in self?.setButton(11, pressed: pressed) } }
         pad.buttonOptions?.valueChangedHandler = { [weak self] _, _, pressed in Task { @MainActor in self?.setButton(3, pressed: pressed) } }
         pad.buttonMenu.valueChangedHandler = { [weak self] _, _, pressed in Task { @MainActor in self?.setButton(2, pressed: pressed) } }
     }
@@ -384,7 +400,16 @@ struct MGBAPlayerView: View {
                         Spacer()
                         HStack(spacing: 12) { padButton("minus", 2); padButton("plus", 3) }
                         Spacer()
-                        HStack(spacing: 12) { padButton("b", 0); padButton("a", 8) }
+                        if ["cue", "bin", "iso", "chd", "pbp"].contains(romURL.pathExtension.lowercased()) {
+                            HStack(spacing: 7) {
+                                VStack(spacing: 8) { padButton("l1", 10); padButton("l2", 12) }
+                                HStack(spacing: 7) { padButton("xmark", 8); padButton("circle", 0) }
+                                HStack(spacing: 7) { padButton("square", 9); padButton("triangle", 1) }
+                                VStack(spacing: 8) { padButton("r1", 11); padButton("r2", 13) }
+                            }
+                        } else {
+                            HStack(spacing: 12) { padButton("b", 0); padButton("a", 8) }
+                        }
                     }.padding(.horizontal, 18).padding(.vertical, 12).opacity(padOpacity)
                 }
                 HStack { Text(emulator.status); Spacer(); if showFPS { Text("\(emulator.fps) FPS") } }.font(.system(size: 10, weight: .medium, design: .monospaced)).foregroundStyle(.white.opacity(0.5)).padding(.horizontal, 16).padding(.bottom, 8)
