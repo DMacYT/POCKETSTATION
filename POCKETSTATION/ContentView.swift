@@ -293,6 +293,7 @@ struct EmulatorLaunchView: View {
     @EnvironmentObject var library: GameLibrary
     @Environment(\.dismiss) private var dismiss
     let game: PocketGame
+    @State private var coreProbe = "Проверка не выполнена"
     private let accent = Color(red: 0.94, green: 0.12, blue: 0.16)
 
     private var fileURL: URL { library.fileURL(for: game) }
@@ -331,7 +332,8 @@ struct EmulatorLaunchView: View {
                             infoCard("Эмуляторное ядро", icon: "cpu", rows: [
                                 ("Кандидат", core.coreName),
                                 ("Состояние", core.status.rawValue),
-                                ("Бинарник mGBA в приложении", ["Game Boy", "Game Boy Color", "Game Boy Advance"].contains(game.system) ? (packagedMGBA ? "Встроен" : "Не найден") : "Не относится к этой системе")
+                                ("Бинарник mGBA в приложении", ["Game Boy", "Game Boy Color", "Game Boy Advance"].contains(game.system) ? (packagedMGBA ? "Встроен" : "Не найден") : "Не относится к этой системе"),
+                                ("Проверка Libretro API", ["Game Boy", "Game Boy Color", "Game Boy Advance"].contains(game.system) ? coreProbe : "Не требуется")
                             ])
                             Text(core.note).font(.system(size: 12)).foregroundStyle(.secondary).padding(14).frame(maxWidth: .infinity, alignment: .leading).background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 13))
                             if game.system == "Xbox (2001)" || game.system == "Xbox" {
@@ -362,6 +364,14 @@ struct EmulatorLaunchView: View {
             .toolbarBackground(.visible, for: .navigationBar)
         }
         .preferredColorScheme(.dark)
+        .onAppear {
+            guard ["Game Boy", "Game Boy Color", "Game Boy Advance"].contains(game.system) else { return }
+            guard let url = Bundle.main.url(forResource: "mgba_libretro_ios", withExtension: "dylib", subdirectory: "Frameworks") else {
+                coreProbe = "Бинарник не найден в Frameworks"
+                return
+            }
+            coreProbe = LibretroCoreInspector.inspect(at: url).summary
+        }
     }
 
     private var statusCard: some View {
