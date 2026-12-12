@@ -18,6 +18,21 @@ jobs:
         run: sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
       - name: Install XcodeGen
         run: brew install xcodegen
+      - name: Build mGBA libretro core for iOS arm64
+        run: |
+          git clone --depth 1 https://github.com/libretro/libretro-super.git build/libretro-super
+          cd build/libretro-super
+          ./libretro-build-ios-arm64.sh mgba
+          cd "$GITHUB_WORKSPACE"
+          CORE_PATH="$(find build/libretro-super/dist/ios-arm64 -type f -iname '*mgba*.dylib' -print -quit)"
+          if [ -z "$CORE_PATH" ]; then
+            echo "mGBA iOS core was not produced"
+            find build/libretro-super/dist -maxdepth 3 -type f -print || true
+            exit 1
+          fi
+          mkdir -p POCKETSTATION/Cores
+          cp "$CORE_PATH" POCKETSTATION/Cores/mgba_libretro_ios.dylib
+          file POCKETSTATION/Cores/mgba_libretro_ios.dylib
       - name: Generate Xcode project
         run: xcodegen generate
       - name: Build unsigned app
