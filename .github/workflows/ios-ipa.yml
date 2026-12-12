@@ -10,16 +10,14 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-latest
+    runs-on: macos-15
     steps:
       - name: Checkout
         uses: actions/checkout@v4
       - name: Select Xcode
-        run: XCODE_PATH="$(find /Applications -maxdepth 3 -path '*/Xcode.app/Contents/Developer' -type d -print -quit)"
-          if [ -z "$XCODE_PATH" ]; then echo "No Xcode installation found on runner"; ls -la /Applications; exit 1; fi
-          sudo xcode-select -s "$XCODE_PATH"
+        run: |
+          sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
           xcodebuild -version
-          xcodegen --version || true
       - name: Install XcodeGen
         run: brew install xcodegen
       - name: Build mGBA libretro core for iOS arm64
@@ -51,45 +49,23 @@ jobs:
         run: |
           git clone https://github.com/libretro/libretro-super.git build/libretro-super
           cd build/libretro-super
-          ./libretro-fetch.sh fceumm snes9x genesis_plus_gx pcsx_rearmed melondsds
-          git -C libretro-melondsds checkout v1.4.0
-          echo 'libretro_melondsds_build_args="-DENABLE_JIT=OFF -DENABLE_OPENGL=OFF -DENABLE_COMPUTE_RENDERER=OFF -DBUILD_AS_SHARED_LIBRARY=ON"' >> build-config.sh
-          cat >> build-config.sh <<'CONFIG'
-# The upstream hook checks for "ios", but this wrapper sets "ios-arm64".
-# Explicitly build only the interpreter binary used by the no-JIT app.
-libretro_pcsx_rearmed_configure() {
-  if [ "$platform" = "ios-arm64" ] || [ "$platform" = "ios" ]; then
-    core_build_cores="pcsx_rearmed_interpreter"
-  fi
-}
-CONFIG
+          ./libretro-fetch.sh fceumm snes9x genesis_plus_gx
           # Apple arm64 does not support legacy 32-bit ARM compiler flags.
-          # libretro-super currently injects the obsolete -marm flag even for arm64.
           sed -i '' -e 's/ -marm//g' -e 's/ -mno-thumb//g' libretro-config.sh
           find . -type f \( -name 'Makefile' -o -name 'Makefile.libretro' \) -print0 | xargs -0 sed -i '' -e 's/-mno-thumb//g' -e 's/-marm//g'
-          ./libretro-build-ios-arm64.sh fceumm snes9x genesis_plus_gx pcsx_rearmed melondsds
+          ./libretro-build-ios-arm64.sh fceumm snes9x genesis_plus_gx
           cd ../..
           mkdir -p POCKETSTATION/Cores
-          for core in fceumm snes9x genesis_plus_gx melondsds; do
+          for core in fceumm snes9x genesis_plus_gx; do
             CORE_PATH="$(find build/libretro-super/dist/ios-arm64 -type f -name "${core}_libretro_ios.dylib" -print -quit)"
             if [ -z "$CORE_PATH" ]; then
               echo "Missing iOS arm64 core: $core"
-              find build/libretro-super/dist/ios-arm64 -maxdepth 1 -type f -print
+              find build/libretro-super/dist/ios-arm64 -maxdepth 2 -type f -print
               exit 1
             fi
             cp "$CORE_PATH" "POCKETSTATION/Cores/${core}_libretro_ios.dylib"
             file "POCKETSTATION/Cores/${core}_libretro_ios.dylib"
           done
-          # Use the dedicated interpreter-only PCSX-ReARMed build, never the
-          # AArch64 Lightrec/Dynarec variant.
-          CORE_PATH="$(find build/libretro-super/dist/ios-arm64 -type f -name 'pcsx_rearmed_interpreter_libretro_ios.dylib' -print -quit)"
-          if [ -z "$CORE_PATH" ]; then
-            echo "Missing interpreter-only PCSX-ReARMed iOS core"
-            find build/libretro-super/dist/ios-arm64 -maxdepth 1 -type f -print
-            exit 1
-          fi
-          cp "$CORE_PATH" POCKETSTATION/Cores/pcsx_rearmed_libretro_ios.dylib
-          file POCKETSTATION/Cores/pcsx_rearmed_libretro_ios.dylib
       - name: Generate Xcode project
         run: xcodegen generate
       - name: Build unsigned app
@@ -106,7 +82,7 @@ CONFIG
         run: |
           APP="build/DerivedData/Build/Products/Release-iphoneos/POCKETSTATION.app"
           mkdir -p "$APP/Frameworks"
-          for CORE in mgba_libretro_ios fceumm_libretro_ios snes9x_libretro_ios genesis_plus_gx_libretro_ios pcsx_rearmed_libretro_ios melondsds_libretro_ios; do
+          for CORE in mgba_libretro_ios fceumm_libretro_ios snes9x_libretro_ios genesis_plus_gx_libretro_ios; do
             # XcodeGen may preserve the Cores resource directory in the app bundle.
             # Find each core regardless of whether it was copied to the bundle root or Cores/.
             CORE_SOURCE="$(find "$APP" -path "$APP/Frameworks" -prune -o -type f -name "$CORE.dylib" -print -quit)"
@@ -131,7 +107,7 @@ CONFIG
           /usr/bin/unzip -t POCKETSTATION-unsigned.ipa
           test -d Payload/POCKETSTATION.app
           test -f Payload/POCKETSTATION.app/Info.plist
-          for CORE in mgba_libretro_ios fceumm_libretro_ios snes9x_libretro_ios genesis_plus_gx_libretro_ios pcsx_rearmed_libretro_ios melondsds_libretro_ios; do
+          for CORE in mgba_libretro_ios fceumm_libretro_ios snes9x_libretro_ios genesis_plus_gx_libretro_ios; do
             test -s "Payload/POCKETSTATION.app/Frameworks/$CORE.dylib"
           done
           /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' Payload/POCKETSTATION.app/Info.plist
