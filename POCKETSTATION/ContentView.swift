@@ -230,7 +230,7 @@ struct SettingsPanel: View {
        Image(systemName: "gamecontroller").foregroundStyle(accent).frame(width: 28)
        Text(system).font(.system(size: 13, weight: .semibold))
        Spacer()
-       Text(system == "Xbox (2001)" ? "xemu • экспериментально" : "Ядро не подключено").font(.system(size: 10)).foregroundStyle(.secondary)
+       Text(["Game Boy", "Game Boy Color", "Game Boy Advance"].contains(system) ? "mGBA • frontend в работе" : (system == "Xbox (2001)" ? "xemu • экспериментально" : "Ядро не подключено")).font(.system(size: 10)).foregroundStyle(.secondary)
       }.padding(.vertical, 5)
      }
     }
