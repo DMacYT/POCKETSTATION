@@ -324,7 +324,7 @@ struct SettingsPanel: View {
        Image(systemName: "gamecontroller").foregroundStyle(accent).frame(width: 28)
        Text(system).font(.system(size: 13, weight: .semibold))
        Spacer()
-       Text(system == "PlayStation" ? "PCSX-ReARMed • подключено" : (["Game Boy", "Game Boy Color", "Game Boy Advance"].contains(system) ? "mGBA • frontend подключён" : (system == "NES" ? "FCEUmm • ядро встроено" : (system == "SNES" ? "Snes9x • ядро встроено" : (system == "Sega Mega Drive" ? "Genesis Plus GX • ядро встроено" : (system == "Nintendo DS" ? "melonDS DS • без JIT" : (system == "Xbox (2001)" ? "Xbox • не подключено (JIT)" : "Ядро не подключено"))))))).font(.system(size: 10)).foregroundStyle(.secondary)
+       Text(system == "PlayStation" ? "PCSX-ReARMed Interpreter • без JIT" : (["Game Boy", "Game Boy Color", "Game Boy Advance"].contains(system) ? "mGBA • frontend подключён" : (system == "NES" ? "FCEUmm • ядро встроено" : (system == "SNES" ? "Snes9x • ядро встроено" : (system == "Sega Mega Drive" ? "Genesis Plus GX • ядро встроено" : (system == "Nintendo DS" ? "melonDS DS • без JIT" : (system == "Xbox (2001)" ? "Xbox • не подключено (JIT)" : "Ядро не подключено"))))))).font(.system(size: 10)).foregroundStyle(.secondary)
       }.padding(.vertical, 5)
      }
     }
