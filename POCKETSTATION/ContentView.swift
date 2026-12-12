@@ -84,15 +84,7 @@ struct ContentView: View {
     }
 
     private var settingsView: some View {
-        ScrollView { VStack(alignment: .leading, spacing: 16) {
-            Text("НАСТРОЙКИ").font(.system(size: 10, weight: .bold)).tracking(2).foregroundStyle(.secondary)
-            Text("Параметры").font(.system(size: 26, weight: .bold))
-            setting("Внешний вид", "Тёмная тема · красный акцент", "paintpalette")
-            setting("Библиотека", "Файлы хранятся локально", "internaldrive")
-            setting("Эмуляторные ядра", "Будут подключены на следующем этапе", "cpu")
-            setting("Версия", "POCKETSTATION 0.1 · Early build", "info.circle")
-            Text("Игры и BIOS не входят в приложение. Используй собственные законно полученные копии.").font(.system(size: 12)).foregroundStyle(.secondary)
-        }.padding(22) }
+        SettingsPanel(accent: accent)
     }
     private func setting(_ title: String, _ detail: String, _ icon: String) -> some View {
         HStack(spacing: 13) {
@@ -146,4 +138,152 @@ struct GameDetail: View {
             }.padding(24)
         }
     }
+}
+
+
+struct SettingsPanel: View {
+ let accent: Color
+ @AppStorage("ps_theme") private var theme = "OLED"
+ @AppStorage("ps_accent") private var accentName = "Красный"
+ @AppStorage("ps_language") private var language = "Русский"
+ @AppStorage("ps_haptics") private var haptics = true
+ @AppStorage("ps_sounds") private var uiSounds = true
+ @AppStorage("ps_autoImport") private var autoImport = false
+ @AppStorage("ps_confirmDelete") private var confirmDelete = true
+ @AppStorage("ps_coverArt") private var coverArt = true
+ @AppStorage("ps_grid") private var grid = false
+ @AppStorage("ps_fps") private var showFPS = true
+ @AppStorage("ps_vsync") private var vsync = true
+ @AppStorage("ps_widescreen") private var widescreen = false
+ @AppStorage("ps_shader") private var shader = "Без фильтра"
+ @AppStorage("ps_resolution") private var resolution = "Авто"
+ @AppStorage("ps_frameskip") private var frameskip = "Авто"
+ @AppStorage("ps_audio") private var audio = "Высокое"
+ @AppStorage("ps_latency") private var lowLatency = true
+ @AppStorage("ps_rewind") private var rewind = false
+ @AppStorage("ps_autoSave") private var autoSave = true
+ @AppStorage("ps_saveInterval") private var saveInterval = 5.0
+ @AppStorage("ps_cloud") private var cloudSync = false
+ @AppStorage("ps_virtualPad") private var virtualPad = true
+ @AppStorage("ps_vibration") private var vibration = true
+ @AppStorage("ps_opacity") private var padOpacity = 0.75
+ @AppStorage("ps_buttonScale") private var buttonScale = 1.0
+ @AppStorage("ps_fastBoot") private var fastBoot = true
+ @AppStorage("ps_backgroundAudio") private var backgroundAudio = false
+ @AppStorage("ps_debug") private var debugInfo = false
+ @AppStorage("ps_biosCheck") private var biosCheck = true
+
+ var body: some View {
+  ScrollView {
+   VStack(alignment: .leading, spacing: 18) {
+    VStack(alignment: .leading, spacing: 5) {
+     Text("ЦЕНТР УПРАВЛЕНИЯ").font(.system(size: 10, weight: .bold)).tracking(2).foregroundStyle(.secondary)
+     Text("Настройки").font(.system(size: 28, weight: .bold))
+     Text("Настрой POCKETSTATION под себя").font(.system(size: 12)).foregroundStyle(.secondary)
+    }
+    section("Внешний вид", icon: "paintpalette") {
+     pickerRow("Тема оформления", selection: $theme, options: ["OLED", "Тёмная", "Системная"])
+     pickerRow("Цвет акцента", selection: $accentName, options: ["Красный", "Синий", "Фиолетовый", "Зелёный"])
+     pickerRow("Язык приложения", selection: $language, options: ["Русский", "English"])
+     toggleRow("Обложки игр", "Показывать artwork в библиотеке", $coverArt)
+     toggleRow("Сетка библиотеки", "Компактные карточки вместо списка", $grid)
+     toggleRow("Звуки интерфейса", "Звуки нажатий и переходов", $uiSounds)
+     toggleRow("Тактильный отклик", "Виброотклик интерфейса", $haptics)
+    }
+    section("Графика", icon: "display") {
+     pickerRow("Разрешение рендера", selection: $resolution, options: ["Авто", "1x", "2x", "3x", "4x"])
+     pickerRow("Фильтр изображения", selection: $shader, options: ["Без фильтра", "Билинейный", "CRT", "Scanlines", "LCD"])
+     toggleRow("Широкий экран", "Widescreen-хак, если доступен", $widescreen)
+     toggleRow("Вертикальная синхронизация", "Уменьшает разрывы изображения", $vsync)
+     toggleRow("Счётчик FPS", "Показывать частоту кадров в игре", $showFPS)
+    }
+    section("Производительность", icon: "speedometer") {
+     pickerRow("Пропуск кадров", selection: $frameskip, options: ["Выкл.", "Авто", "1", "2", "3"])
+     toggleRow("Быстрый запуск", "Пропуск заставок, если поддерживается", $fastBoot)
+     toggleRow("Низкая задержка звука", "Приоритет минимального аудиолатенси", $lowLatency)
+     toggleRow("Фоновый звук", "Звук при сворачивании приложения", $backgroundAudio)
+     toggleRow("Отладочная информация", "Дополнительные показатели", $debugInfo)
+    }
+    section("Звук", icon: "speaker.wave.2") {
+     pickerRow("Качество звука", selection: $audio, options: ["Экономное", "Стандартное", "Высокое"])
+    }
+    section("Управление", icon: "gamecontroller") {
+     toggleRow("Экранный геймпад", "Показывать виртуальные кнопки", $virtualPad)
+     toggleRow("Вибрация в игре", "Если поддерживается устройством и ядром", $vibration)
+     sliderRow("Прозрачность кнопок", value: $padOpacity, range: 0.2...1.0, valueText: "\(Int(padOpacity * 100))%")
+     sliderRow("Размер кнопок", value: $buttonScale, range: 0.7...1.5, valueText: "\(Int(buttonScale * 100))%")
+    }
+    section("Сохранения", icon: "externaldrive") {
+     toggleRow("Автосохранение", "Сохранять прогресс автоматически", $autoSave)
+     sliderRow("Интервал автосохранения", value: $saveInterval, range: 1...15, valueText: "\(Int(saveInterval)) мин")
+     toggleRow("Перемотка назад", "Rewind при поддержке ядра", $rewind)
+     toggleRow("Синхронизация сохранений", "Облачная синхронизация — позже", $cloudSync)
+    }
+    section("Библиотека и файлы", icon: "folder") {
+     toggleRow("Подтверждать удаление", "Спрашивать перед удалением игры", $confirmDelete)
+     toggleRow("Проверять BIOS", "Показывать статус необходимых BIOS", $biosCheck)
+     toggleRow("Автоопределение системы", "По расширению файла", $autoImport)
+    }
+    section("Системы", icon: "cpu") {
+     ForEach(["PlayStation", "PSP", "Game Boy Advance", "Nintendo DS", "Nintendo 64", "SNES", "NES", "Sega Mega Drive"], id: \.self) { system in
+      HStack {
+       Image(systemName: "gamecontroller").foregroundStyle(accent).frame(width: 28)
+       Text(system).font(.system(size: 13, weight: .semibold))
+       Spacer()
+       Text("Ядро подключается").font(.system(size: 10)).foregroundStyle(.secondary)
+      }.padding(.vertical, 5)
+     }
+    }
+    HStack(spacing: 8) {
+     Image(systemName: "info.circle").foregroundStyle(accent)
+     Text("Настройки сохраняются на устройстве. Параметры эмуляции начнут влиять на игру после подключения соответствующих ядер.")
+      .font(.system(size: 11)).foregroundStyle(.secondary)
+    }.padding(14).background(.white.opacity(0.045), in: RoundedRectangle(cornerRadius: 14))
+    Text("POCKETSTATION 0.2 • EARLY BUILD").font(.system(size: 9, weight: .bold)).tracking(1.5).foregroundStyle(.tertiary).frame(maxWidth: .infinity).padding(.bottom, 20)
+   }.padding(.horizontal, 20).padding(.top, 8)
+  }
+ }
+ private func section<Content: View>(_ title: String, icon: String, @ViewBuilder content: () -> Content) -> some View {
+  VStack(alignment: .leading, spacing: 12) {
+   HStack(spacing: 9) {
+    Image(systemName: icon).foregroundStyle(accent)
+    Text(title).font(.system(size: 15, weight: .bold))
+   }
+   content()
+  }.padding(15).background(.white.opacity(0.055), in: RoundedRectangle(cornerRadius: 17))
+ }
+ private func toggleRow(_ title: String, _ detail: String, _ value: Binding<Bool>) -> some View {
+  HStack(spacing: 10) {
+   VStack(alignment: .leading, spacing: 3) {
+    Text(title).font(.system(size: 12, weight: .semibold))
+    Text(detail).font(.system(size: 10)).foregroundStyle(.secondary)
+   }
+   Spacer(minLength: 4)
+   Toggle("", isOn: value).labelsHidden().tint(accent).scaleEffect(0.88, anchor: .trailing)
+  }.padding(.vertical, 3)
+ }
+ private func pickerRow(_ title: String, selection: Binding<String>, options: [String]) -> some View {
+  HStack {
+   Text(title).font(.system(size: 12, weight: .semibold))
+   Spacer()
+   Menu {
+    ForEach(options, id: \.self) { option in Button(option) { selection.wrappedValue = option } }
+   } label: {
+    HStack(spacing: 5) {
+     Text(selection.wrappedValue).foregroundStyle(accent)
+     Image(systemName: "chevron.up.chevron.down").font(.system(size: 9, weight: .bold)).foregroundStyle(.secondary)
+    }.font(.system(size: 11, weight: .semibold))
+   }
+  }.padding(.vertical, 5)
+ }
+ private func sliderRow(_ title: String, value: Binding<Double>, range: ClosedRange<Double>, valueText: String) -> some View {
+  VStack(alignment: .leading, spacing: 5) {
+   HStack {
+    Text(title).font(.system(size: 12, weight: .semibold))
+    Spacer()
+    Text(valueText).font(.system(size: 11, weight: .bold, design: .rounded)).foregroundStyle(accent)
+   }
+   Slider(value: value, in: range).tint(accent)
+  }.padding(.vertical, 3)
+ }
 }
