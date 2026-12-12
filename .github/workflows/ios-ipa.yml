@@ -20,15 +20,21 @@ jobs:
         run: brew install xcodegen
       - name: Build mGBA libretro core for iOS arm64
         run: |
-          git clone --depth 1 https://github.com/libretro/libretro-super.git build/libretro-super
-          cd build/libretro-super
-          ./libretro-fetch.sh mgba
-          ./libretro-build-ios-arm64.sh mgba
-          cd "$GITHUB_WORKSPACE"
-          CORE_PATH="$(find build/libretro-super/dist/ios-arm64 -type f -iname '*mgba*.dylib' -print -quit)"
+          git clone --depth 1 https://github.com/libretro/mgba.git build/mgba
+          cmake -S build/mgba -B build/mgba-ios \
+            -DCMAKE_SYSTEM_NAME=iOS \
+            -DCMAKE_OSX_SYSROOT=iphoneos \
+            -DCMAKE_OSX_ARCHITECTURES=arm64 \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=16.0 \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DLIBMGBA_ONLY=ON \
+            -DBUILD_LIBRETRO=ON \
+            -DLIBRETRO_STATIC=OFF
+          cmake --build build/mgba-ios --target mgba_libretro --config Release --parallel
+          CORE_PATH="$(find build/mgba-ios -type f -name 'mgba_libretro*.dylib' -print -quit)"
           if [ -z "$CORE_PATH" ]; then
-            echo "mGBA iOS core was not produced"
-            find build/libretro-super/dist -maxdepth 3 -type f -print || true
+            echo "mGBA iOS libretro dylib was not produced"
+            find build/mgba-ios -type f -name '*mgba*' -print | head -80
             exit 1
           fi
           mkdir -p POCKETSTATION/Cores
