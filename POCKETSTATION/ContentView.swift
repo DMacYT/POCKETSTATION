@@ -324,7 +324,7 @@ struct SettingsPanel: View {
        Image(systemName: "gamecontroller").foregroundStyle(accent).frame(width: 28)
        Text(system).font(.system(size: 13, weight: .semibold))
        Spacer()
-       Text(system == "PlayStation" ? "PCSX-ReARMed • подключено" : (["Game Boy", "Game Boy Color", "Game Boy Advance"].contains(system) ? "mGBA • frontend подключён" : (system == "NES" ? "FCEUmm • ядро встроено" : (system == "SNES" ? "Snes9x • ядро встроено" : (system == "Sega Mega Drive" ? "Genesis Plus GX • ядро встроено" : (system == "Xbox (2001)" ? "Xbox • не подключено (JIT)" : "Ядро не подключено")))))).font(.system(size: 10)).foregroundStyle(.secondary)
+       Text(system == "PlayStation" ? "PCSX-ReARMed • подключено" : (["Game Boy", "Game Boy Color", "Game Boy Advance"].contains(system) ? "mGBA • frontend подключён" : (system == "NES" ? "FCEUmm • ядро встроено" : (system == "SNES" ? "Snes9x • ядро встроено" : (system == "Sega Mega Drive" ? "Genesis Plus GX • ядро встроено" : (system == "Nintendo DS" ? "melonDS DS • без JIT" : (system == "Xbox (2001)" ? "Xbox • не подключено (JIT)" : "Ядро не подключено"))))))).font(.system(size: 10)).foregroundStyle(.secondary)
       }.padding(.vertical, 5)
      }
     }
@@ -415,6 +415,7 @@ struct EmulatorLaunchView: View {
         case "NES": return "fceumm_libretro_ios"
         case "SNES": return "snes9x_libretro_ios"
         case "Sega Mega Drive": return "genesis_plus_gx_libretro_ios"
+        case "Nintendo DS": return "melondsds_libretro_ios"
         default: return ""
         }
     }
@@ -434,7 +435,7 @@ struct EmulatorLaunchView: View {
                             Text(game.system.uppercased()).font(.system(size: 10, weight: .bold)).tracking(2).foregroundStyle(.secondary)
                         }
                         statusCard
-                        if ["PlayStation", "Game Boy", "Game Boy Color", "Game Boy Advance", "NES", "SNES", "Sega Mega Drive"].contains(game.system), coreBinaryAvailable, fileExists {
+                        if ["PlayStation", "Game Boy", "Game Boy Color", "Game Boy Advance", "NES", "SNES", "Sega Mega Drive", "Nintendo DS"].contains(game.system), coreBinaryAvailable, fileExists {
                             Button { showingPlayer = true } label: {
                                 Label("Запустить игру", systemImage: "play.fill")
                                     .font(.system(size: 15, weight: .bold))
@@ -471,7 +472,7 @@ struct EmulatorLaunchView: View {
                         }
                         VStack(alignment: .leading, spacing: 8) {
                             Label("Что дальше", systemImage: "hammer").font(.system(size: 14, weight: .bold))
-                            Text(["Game Boy", "Game Boy Color", "Game Boy Advance", "NES", "SNES", "Sega Mega Drive"].contains(game.system)
+                            Text(["Game Boy", "Game Boy Color", "Game Boy Advance", "NES", "SNES", "Sega Mega Drive", "Nintendo DS"].contains(game.system)
                                  ? "Для этой платформы встроено Libretro-ядро и используется общий игровой frontend: загрузка ROM, игровой цикл, вывод кадров, экранное управление, физические контроллеры и сохранение/загрузка состояния. Реальную совместимость конкретных ROM и работу звука нужно проверить на устройстве."
                                  : (game.system == "Xbox (2001)" || game.system == "Xbox")
                                    ? "Xbox добавлен в библиотеку, но xemu пока не встроен. Для iPhone есть отдельный экспериментальный проект DukeX; интеграция его ядра требует отдельной сборки и адаптации."
@@ -492,7 +493,7 @@ struct EmulatorLaunchView: View {
             MGBAPlayerView(game: game, romURL: fileURL)
         }
         .onAppear {
-            guard ["PlayStation", "Game Boy", "Game Boy Color", "Game Boy Advance", "NES", "SNES", "Sega Mega Drive"].contains(game.system) else { return }
+            guard ["PlayStation", "Game Boy", "Game Boy Color", "Game Boy Advance", "NES", "SNES", "Sega Mega Drive", "Nintendo DS"].contains(game.system) else { return }
             guard let url = Bundle.main.url(forResource: coreResourceName, withExtension: "dylib", subdirectory: "Frameworks") else {
                 coreProbe = "Бинарник не найден в Frameworks"
                 return
