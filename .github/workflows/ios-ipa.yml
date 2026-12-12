@@ -43,6 +43,24 @@ jobs:
           cp build/mgba/LICENSE POCKETSTATION/Cores/mGBA-LICENSE.txt
           echo "mGBA source revision: $(git -C build/mgba rev-parse HEAD)"
           file POCKETSTATION/Cores/mgba_libretro_ios.dylib
+      - name: Build NES, SNES and Mega Drive Libretro cores
+        run: |
+          git clone https://github.com/libretro/libretro-super.git build/libretro-super
+          cd build/libretro-super
+          ./libretro-fetch.sh fceumm snes9x genesis_plus_gx
+          ./libretro-build-ios-arm64.sh fceumm snes9x genesis_plus_gx
+          cd ../..
+          mkdir -p POCKETSTATION/Cores
+          for core in fceumm snes9x genesis_plus_gx; do
+            CORE_PATH="$(find build/libretro-super/dist/ios-arm64 -type f -name "${core}_libretro_ios.dylib" -print -quit)"
+            if [ -z "$CORE_PATH" ]; then
+              echo "Missing iOS arm64 core: $core"
+              find build/libretro-super/dist/ios-arm64 -maxdepth 1 -type f -print
+              exit 1
+            fi
+            cp "$CORE_PATH" "POCKETSTATION/Cores/${core}_libretro_ios.dylib"
+            file "POCKETSTATION/Cores/${core}_libretro_ios.dylib"
+          done
       - name: Generate Xcode project
         run: xcodegen generate
       - name: Build unsigned app
@@ -59,11 +77,13 @@ jobs:
         run: |
           APP="build/DerivedData/Build/Products/Release-iphoneos/POCKETSTATION.app"
           mkdir -p "$APP/Frameworks"
-          mv "$APP/mgba_libretro_ios.dylib" "$APP/Frameworks/mgba_libretro_ios.dylib"
-          lipo "$APP/Frameworks/mgba_libretro_ios.dylib" -verify_arch arm64
-          codesign --force --sign - "$APP/Frameworks/mgba_libretro_ios.dylib"
-          codesign --verify --strict "$APP/Frameworks/mgba_libretro_ios.dylib"
-          file "$APP/Frameworks/mgba_libretro_ios.dylib"
+          for CORE in mgba_libretro_ios fceumm_libretro_ios snes9x_libretro_ios genesis_plus_gx_libretro_ios; do
+            mv "$APP/$CORE.dylib" "$APP/Frameworks/$CORE.dylib"
+            lipo "$APP/Frameworks/$CORE.dylib" -verify_arch arm64
+            codesign --force --sign - "$APP/Frameworks/$CORE.dylib"
+            codesign --verify --strict "$APP/Frameworks/$CORE.dylib"
+            file "$APP/Frameworks/$CORE.dylib"
+          done
       - name: Package unsigned IPA
         run: |
           mkdir -p build/Payload
