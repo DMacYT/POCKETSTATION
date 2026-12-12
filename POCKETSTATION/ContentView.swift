@@ -328,7 +328,7 @@ struct SettingsPanel: View {
  }
  private func refreshPS1BIOSStatus() {
   let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("BIOS", isDirectory: true)
-  let known = ["scph1001.bin", "scph5500.bin", "scph5501.bin", "scph5502.bin", "ps-30a.bin", "ps-30j.bin", "ps-30e.bin"]
+  let known = ["psxonpsp660.bin", "scph101.bin", "scph7001.bin", "scph5501.bin", "scph1001.bin"]
   let existing = known.filter { FileManager.default.fileExists(atPath: folder.appendingPathComponent($0).path) }
   biosMessage = existing.isEmpty ? "BIOS не найден — возможно использование HLE BIOS" : "Найдены BIOS: " + existing.joined(separator: ", ")
  }
