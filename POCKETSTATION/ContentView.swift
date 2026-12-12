@@ -28,7 +28,7 @@ struct ContentView: View {
         }
         .sheet(item: $selected) { GameDetail(game: $0).environmentObject(library) }
         .confirmationDialog("Выбери платформу", isPresented: $choosingSystem, titleVisibility: .visible) {
-            ForEach(library.systems.dropFirst(), id: \\.self) { s in Button(s) { importSystem = s; importing = true } }
+            ForEach(library.systems.dropFirst(), id: \.self) { s in Button(s) { importSystem = s; importing = true } }
         }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.item], allowsMultipleSelection: true) { result in
             if case .success(let urls) = result { library.importFiles(urls, system: importSystem) }
@@ -51,10 +51,10 @@ struct ContentView: View {
             HStack {
                 VStack(alignment: .leading, spacing: 3) {
                     Text("ТВОЯ КОЛЛЕКЦИЯ").font(.system(size: 10, weight: .bold)).tracking(2).foregroundStyle(.secondary)
-                    Text("\\(library.games.count) игр").font(.system(size: 24, weight: .bold))
+                    Text("\(library.games.count) игр").font(.system(size: 24, weight: .bold))
                 }
                 Spacer()
-                Menu { ForEach(library.systems, id: \\.self) { s in Button(s) { filter = s } } } label: {
+                Menu { ForEach(library.systems, id: \.self) { s in Button(s) { filter = s } } } label: {
                     Label(filter == "Все системы" ? "Платформы" : filter, systemImage: "chevron.down").font(.system(size: 11, weight: .semibold)).padding(11).background(.white.opacity(0.07), in: Capsule())
                 }
             }.padding(.horizontal, 22)
@@ -126,7 +126,7 @@ struct GameRow: View {
 
 struct GameDetail: View {
     @EnvironmentObject var library: GameLibrary
-    @Environment(\\.dismiss) var dismiss
+    @Environment(\.dismiss) var dismiss
     let game: PocketGame
     @State private var alert = false
     private let accent = Color(red: 0.94, green: 0.12, blue: 0.16)
