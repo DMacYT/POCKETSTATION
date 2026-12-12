@@ -95,6 +95,74 @@ final class GameLibrary: ObservableObject {
             } catch { print("Import error: \\(error)") }
         }
     }
+    private func importArchive(_ source: URL, system: String) -> Bool {
+        let access = source.startAccessingSecurityScopedResource()
+        defer { if access { source.stopAccessingSecurityScopedResource() } }
+
+        let batchFolder = UUID().uuidString
+        let destination = folder.appendingPathComponent(batchFolder, isDirectory: true)
+        do {
+            try FileManager.default.createDirectory(at: destination, withIntermediateDirectories: true)
+            guard let archive = Archive(url: source, accessMode: .read) else {
+                try? FileManager.default.removeItem(at: destination)
+                print("ZIP import: archive could not be opened")
+                return false
+            }
+
+            let supported = Set(EmulatorCoreCatalog.info(for: system)?.extensions ?? [])
+            var extracted: [String] = []
+            for entry in archive {
+                guard entry.type == .file else { continue }
+                let relativePath = entry.path
+                let components = relativePath.split(separator: "/")
+                guard !relativePath.hasPrefix("/"),
+                      !components.contains(".."),
+                      !components.isEmpty else { continue }
+                let ext = URL(fileURLWithPath: relativePath).pathExtension.lowercased()
+                guard supported.contains(ext) else { continue }
+
+                let target = destination.appendingPathComponent(relativePath).standardizedFileURL
+                let rootPath = destination.standardizedFileURL.path + "/"
+                guard target.path.hasPrefix(rootPath) else { continue }
+                try FileManager.default.createDirectory(
+                    at: target.deletingLastPathComponent(),
+                    withIntermediateDirectories: true
+                )
+                _ = try archive.extract(entry, to: target)
+                extracted.append(relativePath)
+            }
+
+            let playlists = extracted.filter { URL(fileURLWithPath: $0).pathExtension.lowercased() == "m3u" }
+            let cues = extracted.filter { URL(fileURLWithPath: $0).pathExtension.lowercased() == "cue" }
+            let discs = extracted.filter {
+                ["chd", "iso", "pbp"].contains(URL(fileURLWithPath: $0).pathExtension.lowercased())
+            }
+            let entries = !playlists.isEmpty ? playlists :
+                (!cues.isEmpty ? cues :
+                    (!discs.isEmpty ? discs : extracted))
+            guard !entries.isEmpty else {
+                try? FileManager.default.removeItem(at: destination)
+                print("ZIP import: no supported files for \\(system)")
+                return false
+            }
+
+            let imported = entries.map { relativePath in
+                PocketGame(
+                    title: URL(fileURLWithPath: relativePath).deletingPathExtension().lastPathComponent,
+                    system: system,
+                    filename: URL(fileURLWithPath: relativePath).lastPathComponent,
+                    storedFilename: batchFolder + "/" + relativePath
+                )
+            }
+            games.insert(contentsOf: imported.reversed(), at: 0)
+            return true
+        } catch {
+            try? FileManager.default.removeItem(at: destination)
+            print("ZIP import error: \\(error)")
+            return false
+        }
+    }
+
     func fileURL(for game: PocketGame) -> URL {
         folder.appendingPathComponent(game.storedFilename)
     }
