@@ -56,11 +56,11 @@ private enum PCSXPreset {
         case "pcsx_rearmed_frameskip_type":
             return UnsafePointer(selected == "Максимальная скорость" ? fixed : disabled)
         case "pcsx_rearmed_gpu_thread_rendering":
-            return UnsafePointer(selected == "performance" ? enabled : auto)
+            return UnsafePointer(selected == "Максимальная скорость" ? enabled : auto)
         case "pcsx_rearmed_dithering":
             return UnsafePointer(selected == "Качество" ? force : (selected == "performance" ? disabled : enabled))
         case "pcsx_rearmed_rgb32_output":
-            return UnsafePointer(selected == "quality" ? enabled : disabled)
+            return UnsafePointer(selected == "Качество" ? enabled : disabled)
         case "pcsx_rearmed_frameskip_interval":
             return UnsafePointer(selected == "performance" ? two : one)
         default: return nil
@@ -103,6 +103,14 @@ private enum MGBAAudio {
         writeIndex = (writeIndex + count) % capacity
         available += count
         return size_t(count)
+    }
+    static func push(left: Int16, right: Int16) {
+        lock.lock(); defer { lock.unlock() }
+        guard available < capacity else { return }
+        samples[writeIndex * 2] = left
+        samples[writeIndex * 2 + 1] = right
+        writeIndex = (writeIndex + 1) % capacity
+        available += 1
     }
     static func pull(_ left: UnsafeMutablePointer<Int16>, _ right: UnsafeMutablePointer<Int16>, _ frames: Int) {
         lock.lock(); defer { lock.unlock() }
@@ -225,10 +233,7 @@ private let mgbaEnvironmentCallback: RetroEnvironment = { command, data in
     return data.assumingMemoryBound(to: Int32.self).pointee == 1
 }
 private let mgbaVideoCallback: RetroVideo = { data, width, height, pitch in MGBAInput.image(data, width, height, pitch) }
-private let mgbaAudioCallback: RetroAudioSample = { left, right in
-    var pair = [left, right]
-    pair.withUnsafeBufferPointer { _ = MGBAAudio.push($0.baseAddress, 1) }
-}
+private let mgbaAudioCallback: RetroAudioSample = { left, right in MGBAAudio.push(left: left, right: right) }
 private let mgbaAudioBatchCallback: RetroAudioBatch = { samples, frames in MGBAAudio.push(samples, frames) }
 private let mgbaInputPollCallback: RetroInputPoll = {}
 private let mgbaInputStateCallback: RetroInputState = { _, device, index, id in
@@ -262,6 +267,9 @@ final class MGBAEmulator: ObservableObject {
     private var displayLink: CADisplayLink?
     private var frameCounter = 0
     private var lastFPS = CACurrentMediaTime()
+    private var lastStepTime = CACurrentMediaTime()
+    private var frameAccumulator = 0.0
+    private var coreFPS = 60.0
     private var isLoaded = false
     private var gameData: Data?
     private var gamePath: UnsafePointer<CChar>?
@@ -348,6 +356,14 @@ final class MGBAEmulator: ObservableObject {
             deinitialize(); free(path); gamePath = nil; dlclose(handle); self.handle = nil
             status = isPlayStation ? "PCSX-ReARMed не смог открыть образ. Для диска импортируй CUE и связанные BIN-файлы." : "Ядро не смогло загрузить этот ROM"; return
         }
+        var avInfo = RetroAVInfo(
+            geometry: RetroGeometry(baseWidth: 0, baseHeight: 0, maxWidth: 0, maxHeight: 0, aspectRatio: 0),
+            timing: RetroTiming(fps: 60, sampleRate: isPlayStation ? 44100 : 32768)
+        )
+        if let getAVInfo = symbol("retro_get_system_av_info", as: (@convention(c) (UnsafeMutablePointer<RetroAVInfo>?) -> Void).self) {
+            getAVInfo(&avInfo)
+        }
+        coreFPS = (avInfo.timing.fps.isFinite && avInfo.timing.fps >= 20 && avInfo.timing.fps <= 120) ? avInfo.timing.fps : 60
         runCore = run; unloadCore = unload; deinitCore = deinitialize
         serializeSize = getSerializeSize; serialize = serializeState; unserialize = unserializeState
         let states = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("SaveStates", isDirectory: true)
@@ -356,9 +372,10 @@ final class MGBAEmulator: ObservableObject {
         let safeIdentity = gameIdentity.replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: " ", with: "_")
         saveStateURL = states.appendingPathComponent(safeIdentity + ".state")
         isLoaded = true
-        audioOutput.start(sampleRate: isPlayStation ? 44100 : 32768)
+        audioOutput.start(sampleRate: avInfo.timing.sampleRate.isFinite && avInfo.timing.sampleRate >= 8000 && avInfo.timing.sampleRate <= 96000 ? avInfo.timing.sampleRate : (isPlayStation ? 44100 : 32768))
         connectControllers()
         status = "Игра запущена"
+        lastStepTime = CACurrentMediaTime(); frameAccumulator = 0
         let link = CADisplayLink(target: self, selector: #selector(step))
         link.preferredFramesPerSecond = 60
         link.add(to: .main, forMode: .common)
@@ -366,12 +383,18 @@ final class MGBAEmulator: ObservableObject {
     }
 
     @objc private func step() {
-        guard isLoaded, !isPaused else { return }
-        runCore?()
+        guard isLoaded, !isPaused else { lastStepTime = CACurrentMediaTime(); return }
+        let now = CACurrentMediaTime()
+        let delta = min(max(0, now - lastStepTime), 0.1)
+        lastStepTime = now
+        frameAccumulator = min(frameAccumulator + delta * coreFPS, 2.0)
+        let framesToRun = min(Int(frameAccumulator), 2)
+        guard framesToRun > 0 else { return }
+        frameAccumulator -= Double(framesToRun)
+        for _ in 0..<framesToRun { runCore?() }
         MGBAInput.lock.lock(); let image = MGBAInput.frame; MGBAInput.lock.unlock()
         if let image { frame = image }
-        frameCounter += 1
-        let now = CACurrentMediaTime()
+        frameCounter += framesToRun
         if now - lastFPS >= 1 { fps = frameCounter; frameCounter = 0; lastFPS = now }
     }
 
