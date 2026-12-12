@@ -249,41 +249,43 @@ private enum RetroCoreDirectories {
     static let savesCString = strdup(saves.path)!
 }
 private let mgbaEnvironmentCallback: RetroEnvironment = { command, data in
+    // Experimental environment commands carry the 0x10000 flag.
+    let commandID = command & 0xFFFF
     // Libretro: SET_DISK_CONTROL_INTERFACE=13, GET_DISK_CONTROL_INTERFACE_VERSION=57,
     // SET_DISK_CONTROL_EXT_INTERFACE=58.
-    if command == 57, let data {
+    if commandID == 57, let data {
         data.assumingMemoryBound(to: UInt32.self).pointee = 1
         return true
     }
-    if (command == 13 || command == 58), let data {
+    if (commandID == 13 || commandID == 58), let data {
         RetroDiskControl.callbacks = data.assumingMemoryBound(to: RetroDiskControlCallbacks.self).pointee
         return true
     }
     // GET_SYSTEM_DIRECTORY=9, SET_PIXEL_FORMAT=10, GET_VARIABLE=15,
     // SET_VARIABLES=16, GET_VARIABLE_UPDATE=17, GET_SAVE_DIRECTORY=31.
-    if command == 16, let data {
+    if commandID == 16, let data {
         data.assumingMemoryBound(to: UnsafePointer<RetroVariable>?.self).pointee = PCSXPreset.variables.withUnsafeBufferPointer { $0.baseAddress }
         return true
     }
-    if command == 15, let data {
+    if commandID == 15, let data {
         let variable = data.assumingMemoryBound(to: RetroVariableValue.self)
         guard let value = PCSXPreset.value(for: variable.pointee.key) else { return false }
         variable.pointee.value = value
         return true
     }
-    if command == 17, let data {
+    if commandID == 17, let data {
         data.assumingMemoryBound(to: Bool.self).pointee = false
         return true
     }
-    if command == 9, let data {
+    if commandID == 9, let data {
         data.assumingMemoryBound(to: UnsafePointer<CChar>?.self).pointee = UnsafePointer(RetroCoreDirectories.systemCString)
         return true
     }
-    if command == 31, let data {
+    if commandID == 31, let data {
         data.assumingMemoryBound(to: UnsafePointer<CChar>?.self).pointee = UnsafePointer(RetroCoreDirectories.savesCString)
         return true
     }
-    guard command == 10, let data else { return false }
+    guard commandID == 10, let data else { return false }
     return data.assumingMemoryBound(to: Int32.self).pointee == 1
 }
 private let mgbaVideoCallback: RetroVideo = { data, width, height, pitch in MGBAInput.image(data, width, height, pitch) }
