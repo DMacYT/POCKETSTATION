@@ -96,7 +96,7 @@ final class MGBAAudioOutput {
     func stop() {
         engine.stop()
         if let source { engine.detach(source); self.source = nil }
-        MGBAudio.reset()
+        MGBAAudio.reset()
     }
 }
 
