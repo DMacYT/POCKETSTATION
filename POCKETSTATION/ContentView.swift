@@ -365,8 +365,17 @@ struct EmulatorLaunchView: View {
     }
     private var core: EmulatorSystemInfo? { EmulatorCoreCatalog.info(for: game.system) }
     private var detected: String? { EmulatorCoreCatalog.detectedSystem(for: game.filename) }
-    private var packagedMGBA: Bool {
-        Bundle.main.url(forResource: "mgba_libretro_ios", withExtension: "dylib", subdirectory: "Frameworks") != nil
+    private var coreResourceName: String {
+        switch game.system {
+        case "Game Boy", "Game Boy Color", "Game Boy Advance": return "mgba_libretro_ios"
+        case "NES": return "fceumm_libretro_ios"
+        case "SNES": return "snes9x_libretro_ios"
+        case "Sega Mega Drive": return "genesis_plus_gx_libretro_ios"
+        default: return ""
+        }
+    }
+    private var coreBinaryAvailable: Bool {
+        !coreResourceName.isEmpty && Bundle.main.url(forResource: coreResourceName, withExtension: "dylib", subdirectory: "Frameworks") != nil
     }
 
     var body: some View {
@@ -381,7 +390,7 @@ struct EmulatorLaunchView: View {
                             Text(game.system.uppercased()).font(.system(size: 10, weight: .bold)).tracking(2).foregroundStyle(.secondary)
                         }
                         statusCard
-                        if ["Game Boy", "Game Boy Color", "Game Boy Advance"].contains(game.system), packagedMGBA, fileExists {
+                        if ["Game Boy", "Game Boy Color", "Game Boy Advance", "NES", "SNES", "Sega Mega Drive"].contains(game.system), coreBinaryAvailable, fileExists {
                             Button { showingPlayer = true } label: {
                                 Label("Запустить игру", systemImage: "play.fill")
                                     .font(.system(size: 15, weight: .bold))
@@ -399,8 +408,8 @@ struct EmulatorLaunchView: View {
                             infoCard("Эмуляторное ядро", icon: "cpu", rows: [
                                 ("Кандидат", core.coreName),
                                 ("Состояние", core.status.rawValue),
-                                ("Бинарник mGBA в приложении", ["Game Boy", "Game Boy Color", "Game Boy Advance"].contains(game.system) ? (packagedMGBA ? "Встроен" : "Не найден") : "Не относится к этой системе"),
-                                ("Проверка Libretro API", ["Game Boy", "Game Boy Color", "Game Boy Advance"].contains(game.system) ? coreProbe : "Не требуется")
+                                ("Бинарник ядра в приложении", coreBinaryAvailable ? "Встроен" : "Не найден"),
+                                ("Проверка Libretro API", coreBinaryAvailable ? coreProbe : "Не выполнена")
                             ])
                             Text(core.note).font(.system(size: 12)).foregroundStyle(.secondary).padding(14).frame(maxWidth: .infinity, alignment: .leading).background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 13))
                             if game.system == "Xbox (2001)" || game.system == "Xbox" {
@@ -418,8 +427,8 @@ struct EmulatorLaunchView: View {
                         }
                         VStack(alignment: .leading, spacing: 8) {
                             Label("Что дальше", systemImage: "hammer").font(.system(size: 14, weight: .bold))
-                            Text(["Game Boy", "Game Boy Color", "Game Boy Advance"].contains(game.system)
-                                 ? "mGBA собран для arm64 iOS и встроен в приложение. Подключён Libretro frontend: загрузка ROM, игровой цикл, вывод кадров, экранное управление и сохранение/загрузка состояния. Добавлен стереоаудиовывод через AVAudioEngine и поддержка подключаемых геймпадов. Реальную совместимость конкретных ROM и контроллеров нужно проверить на устройстве."
+                            Text(["Game Boy", "Game Boy Color", "Game Boy Advance", "NES", "SNES", "Sega Mega Drive"].contains(game.system)
+                                 ? "Для этой платформы встроено Libretro-ядро и используется общий игровой frontend: загрузка ROM, игровой цикл, вывод кадров, экранное управление, физические контроллеры и сохранение/загрузка состояния. Реальную совместимость конкретных ROM и работу звука нужно проверить на устройстве."
                                  : (game.system == "Xbox (2001)" || game.system == "Xbox")
                                    ? "Xbox добавлен в библиотеку, но xemu пока не встроен. Для iPhone есть отдельный экспериментальный проект DukeX; интеграция его ядра требует отдельной сборки и адаптации."
                                    : "Файл уже хранится в библиотеке. Для реального запуска нужно собрать и встроить ядро этой платформы, а затем подключить его к frontend. Этот экран пока не запускает эмуляцию.")
@@ -439,8 +448,8 @@ struct EmulatorLaunchView: View {
             MGBAPlayerView(game: game, romURL: fileURL)
         }
         .onAppear {
-            guard ["Game Boy", "Game Boy Color", "Game Boy Advance"].contains(game.system) else { return }
-            guard let url = Bundle.main.url(forResource: "mgba_libretro_ios", withExtension: "dylib", subdirectory: "Frameworks") else {
+            guard ["Game Boy", "Game Boy Color", "Game Boy Advance", "NES", "SNES", "Sega Mega Drive"].contains(game.system) else { return }
+            guard let url = Bundle.main.url(forResource: coreResourceName, withExtension: "dylib", subdirectory: "Frameworks") else {
                 coreProbe = "Бинарник не найден в Frameworks"
                 return
             }
