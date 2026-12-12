@@ -39,7 +39,7 @@ Workflow `.github/workflows/ios-ipa.yml` запускается после push 
 
 
 ## Сборка ядра mGBA
-GitHub Actions клонирует официальный libretro/mGBA и собирает цель `mgba_libretro` под arm64 iOS через CMake. Бинарник помещается в `POCKETSTATION/Cores` и включается в IPA. В приложении диагностический экран проверяет наличие этого файла. Следующий этап — написать и протестировать Libretro frontend; до этого не показывать кнопку запуска как рабочую.
+GitHub Actions клонирует официальный libretro/mGBA и собирает цель `mgba_libretro` под arm64 iOS через CMake. Бинарник помещается в `POCKETSTATION/Cores`, переносится в `POCKETSTATION.app/Frameworks` и включается в IPA. Диагностика проверяет загрузку динамической библиотеки и наличие обязательных символов Libretro API. Это проверка совместимости бинарника, а не запуск игры. Следующий этап — написать и протестировать Libretro frontend.
 
 
 ## Сторонние компоненты
