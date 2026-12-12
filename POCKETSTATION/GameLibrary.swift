@@ -111,8 +111,23 @@ final class GameLibrary: ObservableObject {
 
             let supported = Set(EmulatorCoreCatalog.info(for: system)?.extensions ?? [])
             var extracted: [String] = []
+            var totalExpandedBytes: Int64 = 0
+            var processedEntries = 0
+            let maximumEntries = 1_000
+            let maximumFileBytes: Int64 = 256 * 1_024 * 1_024
+            let maximumArchiveBytes: Int64 = 512 * 1_024 * 1_024
             for entry in archive {
                 guard entry.type == .file else { continue }
+                processedEntries += 1
+                guard processedEntries <= maximumEntries else {
+                    throw NSError(domain: "POCKETSTATION.ZIP", code: 1, userInfo: [NSLocalizedDescriptionKey: "В архиве слишком много файлов"])
+                }
+                let expandedSize = Int64(entry.uncompressedSize)
+                guard expandedSize >= 0, expandedSize <= maximumFileBytes,
+                      totalExpandedBytes <= maximumArchiveBytes - expandedSize else {
+                    throw NSError(domain: "POCKETSTATION.ZIP", code: 2, userInfo: [NSLocalizedDescriptionKey: "Архив превышает допустимый размер распаковки"])
+                }
+                totalExpandedBytes += expandedSize
                 let relativePath = entry.path
                 let components = relativePath.split(separator: "/")
                 guard !relativePath.hasPrefix("/"),
