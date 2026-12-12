@@ -351,7 +351,11 @@ struct EmulatorLaunchView: View {
                         }
                         VStack(alignment: .leading, spacing: 8) {
                             Label("Что дальше", systemImage: "hammer").font(.system(size: 14, weight: .bold))
-                            Text("Файл уже хранится в библиотеке. Для реального запуска нужно встроить и собрать соответствующее ядро для iOS. Этот экран проверяет файл и показывает состояние интеграции, но не запускает эмуляцию.")
+                            Text(["Game Boy", "Game Boy Color", "Game Boy Advance"].contains(game.system)
+                                 ? "mGBA уже собран для arm64 iOS и включён в приложение. Сейчас проверяется загрузка его Libretro API. Следующий обязательный этап — frontend для видео, звука, управления и игрового цикла; пока игры не запускаются."
+                                 : (game.system == "Xbox (2001)" || game.system == "Xbox")
+                                   ? "Xbox добавлен в библиотеку, но xemu пока не встроен. Для iPhone есть отдельный экспериментальный проект DukeX; интеграция его ядра требует отдельной сборки и адаптации."
+                                   : "Файл уже хранится в библиотеке. Для реального запуска нужно собрать и встроить ядро этой платформы, а затем подключить его к frontend. Этот экран пока не запускает эмуляцию.")
                                 .font(.system(size: 12)).foregroundStyle(.secondary)
                         }.padding(15).background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 15))
                     }.padding(20)
