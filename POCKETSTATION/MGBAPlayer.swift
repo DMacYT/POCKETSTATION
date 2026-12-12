@@ -42,11 +42,11 @@ private enum MGBAInput {
     }
     static func image(_ pointer: UnsafeRawPointer?, _ width: UInt32, _ height: UInt32, _ pitch: size_t) {
         guard let pointer, width > 0, height > 0, width <= 1024, height <= 1024, pitch >= width * 4 else { return }
-        let count = Int(pitch * height)
+        let count = pitch * Int(height)
         let data = Data(bytes: pointer, count: count)
         let provider = CGDataProvider(data: data as CFData)
         guard let provider, let image = CGImage(width: Int(width), height: Int(height), bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: Int(pitch), space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue), provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent) else { return }
-        lock.lock(); frame = image; frameSize = CGSize(width: width, height: height); lock.unlock()
+        lock.lock(); frame = image; frameSize = CGSize(width: CGFloat(width), height: CGFloat(height)); lock.unlock()
     }
 }
 
@@ -101,7 +101,7 @@ final class MGBAEmulator: ObservableObject {
               let setPoll = symbol("retro_set_input_poll", as: (@convention(c) (RetroInputPoll?) -> Void).self),
               let setInput = symbol("retro_set_input_state", as: (@convention(c) (RetroInputState?) -> Void).self),
               let initialize = symbol("retro_init", as: (@convention(c) () -> Void).self),
-              let load = symbol("retro_load_game", as: (@convention(c) (UnsafePointer<RetroGameInfo>?) -> Bool).self),
+              let load = symbol("retro_load_game", as: (@convention(c) (UnsafePointer<RetroGameInfo>) -> Bool).self),
               let run = symbol("retro_run", as: (@convention(c) () -> Void).self),
               let unload = symbol("retro_unload_game", as: (@convention(c) () -> Void).self),
               let deinitialize = symbol("retro_deinit", as: (@convention(c) () -> Void).self) else {
@@ -119,7 +119,6 @@ final class MGBAEmulator: ObservableObject {
 
         let path = strdup(romURL.path)
         gamePath = UnsafePointer(path)
-        let info = RetroGameInfo(path: gamePath, data: data.withUnsafeBytes { $0.baseAddress }, size: data.count, meta: nil)
         let loaded = data.withUnsafeBytes { bytes -> Bool in
             var game = RetroGameInfo(path: gamePath, data: bytes.baseAddress, size: data.count, meta: nil)
             return withUnsafePointer(to: &game) { load($0) }
@@ -128,7 +127,6 @@ final class MGBAEmulator: ObservableObject {
             deinitialize(); free(path); gamePath = nil; dlclose(handle); self.handle = nil
             status = "mGBA не смог загрузить этот ROM"; return
         }
-        _ = info
         runCore = run; unloadCore = unload; deinitCore = deinitialize; isLoaded = true
         status = "Игра запущена"
         let link = CADisplayLink(target: self, selector: #selector(step))
