@@ -367,6 +367,7 @@ struct EmulatorLaunchView: View {
     private var detected: String? { EmulatorCoreCatalog.detectedSystem(for: game.filename) }
     private var coreResourceName: String {
         switch game.system {
+        case "PlayStation": return "pcsx_rearmed_libretro_ios"
         case "Game Boy", "Game Boy Color", "Game Boy Advance": return "mgba_libretro_ios"
         case "NES": return "fceumm_libretro_ios"
         case "SNES": return "snes9x_libretro_ios"
@@ -390,7 +391,7 @@ struct EmulatorLaunchView: View {
                             Text(game.system.uppercased()).font(.system(size: 10, weight: .bold)).tracking(2).foregroundStyle(.secondary)
                         }
                         statusCard
-                        if ["Game Boy", "Game Boy Color", "Game Boy Advance", "NES", "SNES", "Sega Mega Drive"].contains(game.system), coreBinaryAvailable, fileExists {
+                        if ["PlayStation", "Game Boy", "Game Boy Color", "Game Boy Advance", "NES", "SNES", "Sega Mega Drive"].contains(game.system), coreBinaryAvailable, fileExists {
                             Button { showingPlayer = true } label: {
                                 Label("Запустить игру", systemImage: "play.fill")
                                     .font(.system(size: 15, weight: .bold))
@@ -448,7 +449,7 @@ struct EmulatorLaunchView: View {
             MGBAPlayerView(game: game, romURL: fileURL)
         }
         .onAppear {
-            guard ["Game Boy", "Game Boy Color", "Game Boy Advance", "NES", "SNES", "Sega Mega Drive"].contains(game.system) else { return }
+            guard ["PlayStation", "Game Boy", "Game Boy Color", "Game Boy Advance", "NES", "SNES", "Sega Mega Drive"].contains(game.system) else { return }
             guard let url = Bundle.main.url(forResource: coreResourceName, withExtension: "dylib", subdirectory: "Frameworks") else {
                 coreProbe = "Бинарник не найден в Frameworks"
                 return
