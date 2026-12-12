@@ -21,7 +21,7 @@ struct EmulatorSystemInfo: Identifiable {
 
 enum EmulatorCoreCatalog {
     static let systems: [EmulatorSystemInfo] = [
-        .init(id: "PlayStation", title: "PlayStation", extensions: ["cue", "bin", "iso", "chd", "pbp"], coreName: "PCSX-ReARMed / SwanStation", status: .notIntegrated, note: "Планируется интеграция PS1-ядра. Для части игр может потребоваться BIOS."),
+        .init(id: "PlayStation", title: "PlayStation", extensions: ["cue", "bin", "iso", "chd", "pbp"], coreName: "PCSX-ReARMed", status: .binaryBundled, note: "Подключается PCSX-ReARMed для arm64 iOS. Для дисковых игр предпочтителен CUE с соответствующими BIN в одной папке. Если BIOS не найден, ядро может использовать встроенный HLE BIOS; совместимость проверяется на устройстве."),
         .init(id: "PSP", title: "PSP", extensions: ["iso", "cso", "chd"], coreName: "PPSSPP", status: .notIntegrated, note: "PPSSPP требует отдельной адаптации под iOS и тестирования производительности."),
         .init(id: "Game Boy", title: "Game Boy", extensions: ["gb"], coreName: "mGBA", status: .binaryBundled, note: "mGBA arm64 iOS core встроен и подключён к общему Libretro frontend. Требуется тестирование ROM на устройстве."),
         .init(id: "Game Boy Color", title: "Game Boy Color", extensions: ["gbc"], coreName: "mGBA", status: .binaryBundled, note: "mGBA arm64 iOS core встроен. Libretro frontend подключён; совместимость ROM нужно проверить на устройстве."),
