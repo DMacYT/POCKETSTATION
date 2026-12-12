@@ -26,6 +26,26 @@ final class GameLibrary: ObservableObject {
     }
 
     func importFiles(_ urls: [URL], system: String) {
+        if system == "PlayStation" {
+            let batchFolder = UUID().uuidString
+            let destination = folder.appendingPathComponent(batchFolder, isDirectory: true)
+            do {
+                try FileManager.default.createDirectory(at: destination, withIntermediateDirectories: true)
+                var imported: [PocketGame] = []
+                for source in urls {
+                    let access = source.startAccessingSecurityScopedResource()
+                    defer { if access { source.stopAccessingSecurityScopedResource() } }
+                    let target = destination.appendingPathComponent(source.lastPathComponent)
+                    try FileManager.default.copyItem(at: source, to: target)
+                    imported.append(PocketGame(title: source.deletingPathExtension().lastPathComponent, system: system, filename: source.lastPathComponent, storedFilename: batchFolder + "/" + source.lastPathComponent))
+                }
+                games.insert(contentsOf: imported.reversed(), at: 0)
+            } catch {
+                try? FileManager.default.removeItem(at: destination)
+                print("PS1 import error: \\(error)")
+            }
+            return
+        }
         for source in urls {
             let access = source.startAccessingSecurityScopedResource()
             defer { if access { source.stopAccessingSecurityScopedResource() } }
@@ -45,7 +65,10 @@ final class GameLibrary: ObservableObject {
         games[i].isFavorite.toggle()
     }
     func delete(_ game: PocketGame) {
-        try? FileManager.default.removeItem(at: folder.appendingPathComponent(game.storedFilename))
+        let file = folder.appendingPathComponent(game.storedFilename)
+        try? FileManager.default.removeItem(at: file)
+        let parent = file.deletingLastPathComponent()
+        if parent != folder, let contents = try? FileManager.default.contentsOfDirectory(atPath: parent.path), contents.isEmpty { try? FileManager.default.removeItem(at: parent) }
         games.removeAll { $0.id == game.id }
     }
     private func save() {
