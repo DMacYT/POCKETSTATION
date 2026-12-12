@@ -318,7 +318,7 @@ struct SettingsPanel: View {
     }
     HStack(spacing: 8) {
      Image(systemName: "info.circle").foregroundStyle(accent)
-     Text("Настройки интерфейса сохраняются на устройстве. Часть параметров эмуляции пока является заделом и не применяется к игровому ядру.")
+     Text("Профиль производительности PlayStation применяется при следующем запуске игры. Остальные графические параметры постепенно подключаются к ядрам.")
       .font(.system(size: 11)).foregroundStyle(.secondary)
     }.padding(14).background(.white.opacity(0.045), in: RoundedRectangle(cornerRadius: 14))
     Text("POCKETSTATION 0.2 • EARLY BUILD").font(.system(size: 9, weight: .bold)).tracking(1.5).foregroundStyle(.tertiary).frame(maxWidth: .infinity).padding(.bottom, 20)
