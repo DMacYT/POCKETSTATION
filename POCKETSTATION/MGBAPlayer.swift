@@ -212,12 +212,19 @@ private enum MGBAInput {
     static var buttons: UInt16 = 0
     // Libretro analog device: left/right sticks, X/Y axes in signed 16-bit range.
     static var analog = [Int16](repeating: 0, count: 4)
+    static var pointerX: Int16 = 0
+    static var pointerY: Int16 = 0
+    static var pointerPressed = false
     static var frame: CGImage?
     static var frameSize = CGSize(width: 240, height: 160)
     static var message = "Подготовка ядра…"
     static func set(_ bit: UInt16, _ pressed: Bool) {
         lock.lock(); defer { lock.unlock() }
         if pressed { buttons |= bit } else { buttons &= ~bit }
+    }
+    static func setPointer(x: Int16, y: Int16, pressed: Bool) {
+        lock.lock(); defer { lock.unlock() }
+        pointerX = x; pointerY = y; pointerPressed = pressed
     }
     static func setAnalog(stick: Int, x: Float, y: Float) {
         guard (0...1).contains(stick) else { return }
@@ -309,6 +316,15 @@ private let mgbaInputStateCallback: RetroInputState = { _, device, index, id in
     }
     if device == 5, index < 2, id < 2 {
         return MGBAInput.analog[Int(index * 2 + id)]
+    }
+    // RETRO_DEVICE_POINTER = 6; X=0, Y=1, PRESSED=2.
+    if device == 6, index == 0 {
+        switch id {
+        case 0: return MGBAInput.pointerX
+        case 1: return MGBAInput.pointerY
+        case 2: return MGBAInput.pointerPressed ? 1 : 0
+        default: return 0
+        }
     }
     return 0
 }
@@ -682,7 +698,7 @@ final class MGBAEmulator: ObservableObject {
         audioOutput.stop()
         controllerObservers.forEach { NotificationCenter.default.removeObserver($0) }
         controllerObservers.removeAll()
-        MGBAInput.lock.lock(); MGBAInput.buttons = 0; MGBAInput.analog = [0, 0, 0, 0]; MGBAInput.lock.unlock()
+        MGBAInput.lock.lock(); MGBAInput.buttons = 0; MGBAInput.analog = [0, 0, 0, 0]; MGBAInput.pointerPressed = false; MGBAInput.pointerX = 0; MGBAInput.pointerY = 0; MGBAInput.lock.unlock()
         if isLoaded { unloadCore?(); deinitCore?() }
         RetroDiskControl.reset()
         discCount = 0; discIndex = 0; discEjected = false
@@ -755,7 +771,24 @@ struct MGBAPlayerView: View {
                 ZStack {
                     Color(red: 0.04, green: 0.04, blue: 0.05)
                     if let frame = emulator.frame {
-                        Image(decorative: frame, scale: 1).resizable().interpolation(.none).aspectRatio(["gba", "gb", "gbc"].contains(romURL.pathExtension.lowercased()) ? 3/2 : 4/3, contentMode: .fit)
+                        Image(decorative: frame, scale: 1).resizable().interpolation(.none)
+                            .aspectRatio(game.system == "Nintendo DS" ? 2/3 : (["gba", "gb", "gbc"].contains(romURL.pathExtension.lowercased()) ? 3/2 : 4/3), contentMode: .fit)
+                            .overlay {
+                                if game.system == "Nintendo DS" {
+                                    GeometryReader { geometry in
+                                        Color.clear.contentShape(Rectangle())
+                                            .gesture(DragGesture(minimumDistance: 0)
+                                                .onChanged { value in
+                                                    let width = max(geometry.size.width, 1)
+                                                    let height = max(geometry.size.height, 1)
+                                                    let x = Int16(max(-32767, min(32767, (value.location.x / width * 2 - 1) * 32767)))
+                                                    let y = Int16(max(-32767, min(32767, (value.location.y / height * 2 - 1) * 32767)))
+                                                    MGBAInput.setPointer(x: x, y: y, pressed: true)
+                                                }
+                                                .onEnded { _ in MGBAInput.setPointer(x: 0, y: 0, pressed: false) })
+                                    }
+                                }
+                            }
                     } else {
                         VStack(spacing: 8) { Image(systemName: "gameboy").font(.system(size: 42)); Text(emulator.status).font(.system(size: 12)).multilineTextAlignment(.center) }
                             .foregroundStyle(.white.opacity(0.65)).padding()
