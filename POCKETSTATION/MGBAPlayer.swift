@@ -14,6 +14,59 @@ private typealias RetroAudioBatch = @convention(c) (UnsafePointer<Int16>?, size_
 private typealias RetroInputPoll = @convention(c) () -> Void
 private typealias RetroInputState = @convention(c) (UInt32, UInt32, UInt32, UInt32) -> Int16
 
+private struct RetroVariable {
+    var key: UnsafePointer<CChar>?
+    var value: UnsafePointer<CChar>?
+}
+private struct RetroVariableValue {
+    var key: UnsafePointer<CChar>?
+    var value: UnsafePointer<CChar>?
+}
+private enum PCSXPreset {
+    static var selected = "balanced"
+    static let frameskipKey = strdup("pcsx_rearmed_frameskip_type")!
+    static let threadingKey = strdup("pcsx_rearmed_gpu_thread_rendering")!
+    static let ditheringKey = strdup("pcsx_rearmed_dithering")!
+    static let rgb32Key = strdup("pcsx_rearmed_rgb32_output")!
+    static let intervalKey = strdup("pcsx_rearmed_frameskip_interval")!
+    static let frameskipDescription = strdup("Frameskip; disabled|Auto|Fixed Interval")!
+    static let threadingDescription = strdup("Threaded Rendering; Auto|disabled|enabled")!
+    static let ditheringDescription = strdup("Dithering Pattern; disabled|enabled|Force")!
+    static let rgb32Description = strdup("RGB32 output; disabled|enabled")!
+    static let intervalDescription = strdup("Frameskip Interval; 1|2|3|4|5|6|7|8|9|10")!
+    static let variables: [RetroVariable] = [
+        RetroVariable(key: UnsafePointer(frameskipKey), value: UnsafePointer(frameskipDescription)),
+        RetroVariable(key: UnsafePointer(threadingKey), value: UnsafePointer(threadingDescription)),
+        RetroVariable(key: UnsafePointer(ditheringKey), value: UnsafePointer(ditheringDescription)),
+        RetroVariable(key: UnsafePointer(rgb32Key), value: UnsafePointer(rgb32Description)),
+        RetroVariable(key: UnsafePointer(intervalKey), value: UnsafePointer(intervalDescription)),
+        RetroVariable(key: nil, value: nil)
+    ]
+    static let disabled = strdup("disabled")!
+    static let auto = strdup("Auto")!
+    static let fixed = strdup("Fixed Interval")!
+    static let enabled = strdup("enabled")!
+    static let force = strdup("Force")!
+    static let one = strdup("1")!
+    static let two = strdup("2")!
+    static func value(for key: UnsafePointer<CChar>?) -> UnsafePointer<CChar>? {
+        guard let key else { return nil }
+        let name = String(cString: key)
+        switch name {
+        case "pcsx_rearmed_frameskip_type":
+            return UnsafePointer(selected == "performance" ? fixed : disabled)
+        case "pcsx_rearmed_gpu_thread_rendering":
+            return UnsafePointer(selected == "performance" ? enabled : auto)
+        case "pcsx_rearmed_dithering":
+            return UnsafePointer(selected == "quality" ? force : (selected == "performance" ? disabled : enabled))
+        case "pcsx_rearmed_rgb32_output":
+            return UnsafePointer(selected == "quality" ? enabled : disabled)
+        case "pcsx_rearmed_frameskip_interval":
+            return UnsafePointer(selected == "performance" ? two : one)
+        default: return nil
+        }
+    }
+}
 private struct RetroGameInfo {
     var path: UnsafePointer<CChar>?
     var data: UnsafeRawPointer?
@@ -144,7 +197,22 @@ private enum RetroCoreDirectories {
     static let savesCString = strdup(saves.path)!
 }
 private let mgbaEnvironmentCallback: RetroEnvironment = { command, data in
-    // Libretro: GET_SYSTEM_DIRECTORY=9, SET_PIXEL_FORMAT=10, GET_SAVE_DIRECTORY=31.
+    // Libretro: GET_SYSTEM_DIRECTORY=9, SET_PIXEL_FORMAT=10, GET_VARIABLE=15,
+    // SET_VARIABLES=16, GET_VARIABLE_UPDATE=17, GET_SAVE_DIRECTORY=31.
+    if command == 16, let data {
+        data.assumingMemoryBound(to: UnsafePointer<RetroVariable>?.self).pointee = PCSXPreset.variables.withUnsafeBufferPointer { $0.baseAddress }
+        return true
+    }
+    if command == 15, let data {
+        let variable = data.assumingMemoryBound(to: RetroVariableValue.self)
+        guard let value = PCSXPreset.value(for: variable.pointee.key) else { return false }
+        variable.pointee.value = value
+        return true
+    }
+    if command == 17, let data {
+        data.assumingMemoryBound(to: Bool.self).pointee = false
+        return true
+    }
     if command == 9, let data {
         data.assumingMemoryBound(to: UnsafePointer<CChar>?.self).pointee = UnsafePointer(RetroCoreDirectories.systemCString)
         return true
@@ -255,6 +323,7 @@ final class MGBAEmulator: ObservableObject {
         }
         guard api() == 1 else { status = "Несовместимая версия Libretro API"; dlclose(handle); self.handle = nil; return }
 
+        PCSXPreset.selected = UserDefaults.standard.string(forKey: "ps_ps1Performance") ?? "balanced"
         setEnv(mgbaEnvironmentCallback)
         setVideo(mgbaVideoCallback)
         setAudio(mgbaAudioCallback)
