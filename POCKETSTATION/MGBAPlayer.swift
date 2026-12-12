@@ -331,6 +331,8 @@ final class MGBAEmulator: ObservableObject {
     private var frameAccumulator = 0.0
     private var coreFPS = 60.0
     private var frameTimeSamples: [Double] = []
+    private var frameTimeSampleIndex = 0
+    private var frameTimeSampleSum = 0.0
     private var isLoaded = false
     private var gameData: Data?
     private var gamePath: UnsafePointer<CChar>?
@@ -470,9 +472,17 @@ final class MGBAEmulator: ObservableObject {
         let emulationStart = CACurrentMediaTime()
         for _ in 0..<framesToRun { runCore?() }
         let elapsedMs = (CACurrentMediaTime() - emulationStart) * 1000
-        frameTimeSamples.append(elapsedMs / Double(framesToRun))
-        if frameTimeSamples.count > 30 { frameTimeSamples.removeFirst(frameTimeSamples.count - 30) }
-        frameTimeMs = frameTimeSamples.reduce(0, +) / Double(frameTimeSamples.count)
+        let frameSample = elapsedMs / Double(framesToRun)
+        if frameTimeSamples.count < 30 {
+            frameTimeSamples.append(frameSample)
+            frameTimeSampleSum += frameSample
+        } else {
+            frameTimeSampleSum -= frameTimeSamples[frameTimeSampleIndex]
+            frameTimeSamples[frameTimeSampleIndex] = frameSample
+            frameTimeSampleSum += frameSample
+            frameTimeSampleIndex = (frameTimeSampleIndex + 1) % 30
+        }
+        frameTimeMs = frameTimeSampleSum / Double(frameTimeSamples.count)
         MGBAInput.lock.lock(); let image = MGBAInput.frame; MGBAInput.lock.unlock()
         if let image { frame = image }
         frameCounter += framesToRun
@@ -603,7 +613,7 @@ final class MGBAEmulator: ObservableObject {
         if let path = gamePath { free(UnsafeMutablePointer(mutating: path)); gamePath = nil }
         gameData = nil
         if let handle { dlclose(handle); self.handle = nil }
-        frame = nil; fps = 0; frameTimeMs = 0; frameTimeSamples.removeAll(keepingCapacity: true); isPaused = false; status = "Эмулятор остановлен"
+        frame = nil; fps = 0; frameTimeMs = 0; frameTimeSamples.removeAll(keepingCapacity: true); frameTimeSampleIndex = 0; frameTimeSampleSum = 0; isPaused = false; status = "Эмулятор остановлен"
     }
 
     deinit { displayLink?.invalidate() }
