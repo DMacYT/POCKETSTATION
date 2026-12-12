@@ -10,8 +10,17 @@ struct ContentView: View {
     @State private var importSystem = "PlayStation"
     @State private var tab = 0
     @State private var selected: PocketGame?
+    @State private var favoritesOnly = false
+    @AppStorage("ps_grid") private var gridLayout = false
+    @State private var pendingDelete: PocketGame?
     private let accent = Color(red: 0.94, green: 0.12, blue: 0.16)
-    private var visible: [PocketGame] { library.games.filter { (filter == "Все системы" || $0.system == filter) && (search.isEmpty || $0.title.localizedCaseInsensitiveContains(search)) } }
+    private var visible: [PocketGame] {
+        library.games.filter {
+            (filter == "Все системы" || $0.system == filter) &&
+            (!favoritesOnly || $0.isFavorite) &&
+            (search.isEmpty || $0.title.localizedCaseInsensitiveContains(search))
+        }
+    }
 
     var body: some View {
         ZStack {
@@ -33,6 +42,15 @@ struct ContentView: View {
         .fileImporter(isPresented: $importing, allowedContentTypes: [.item], allowsMultipleSelection: true) { result in
             if case .success(let urls) = result { library.importFiles(urls, system: importSystem) }
         }
+        .confirmationDialog("Удалить игру?", isPresented: Binding(
+            get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }
+        ), titleVisibility: .visible) {
+            Button("Удалить", role: .destructive) {
+                if let game = pendingDelete { library.delete(game) }
+                pendingDelete = nil
+            }
+            Button("Отмена", role: .cancel) { pendingDelete = nil }
+        } message: { Text("Файл игры будет удалён из библиотеки и с устройства.") }
     }
 
     private var header: some View {
@@ -57,6 +75,14 @@ struct ContentView: View {
                 Menu { ForEach(library.systems, id: \.self) { s in Button(s) { filter = s } } } label: {
                     Label(filter == "Все системы" ? "Платформы" : filter, systemImage: "chevron.down").font(.system(size: 11, weight: .semibold)).padding(11).background(.white.opacity(0.07), in: Capsule())
                 }
+                Button { favoritesOnly.toggle() } label: {
+                    Image(systemName: favoritesOnly ? "star.fill" : "star").foregroundStyle(favoritesOnly ? .yellow : .secondary)
+                        .frame(width: 38, height: 38).background(.white.opacity(0.07), in: Circle())
+                }
+                Button { gridLayout.toggle() } label: {
+                    Image(systemName: gridLayout ? "list.bullet" : "square.grid.2x2").foregroundStyle(.white.opacity(0.8))
+                        .frame(width: 38, height: 38).background(.white.opacity(0.07), in: Circle())
+                }
             }.padding(.horizontal, 22)
             HStack { Image(systemName: "magnifyingglass").foregroundStyle(.secondary); TextField("Найти игру...", text: $search).textInputAutocapitalization(.never) }
                 .padding(13).background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 13)).padding(.horizontal, 22)
@@ -70,13 +96,27 @@ struct ContentView: View {
                 }.frame(maxWidth: .infinity)
                 Spacer()
             } else {
-                ScrollView { LazyVStack(spacing: 9) {
-                    ForEach(visible) { game in
-                        Button { selected = game } label: { GameRow(game: game, accent: accent) }.buttonStyle(.plain)
-                            .contextMenu {
-                                Button(game.isFavorite ? "Убрать из избранного" : "В избранное", systemImage: "star") { library.toggleFavorite(game) }
-                                Button("Удалить", systemImage: "trash", role: .destructive) { library.delete(game) }
+                ScrollView {
+                    if gridLayout {
+                        LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
+                            ForEach(visible) { game in
+                                Button { selected = game } label: { GameGridCard(game: game, accent: accent) }.buttonStyle(.plain)
+                                    .contextMenu {
+                                        Button(game.isFavorite ? "Убрать из избранного" : "В избранное", systemImage: "star") { library.toggleFavorite(game) }
+                                        Button("Удалить", systemImage: "trash", role: .destructive) { pendingDelete = game }
+                                    }
                             }
+                        }
+                    } else {
+                        LazyVStack(spacing: 9) {
+                            ForEach(visible) { game in
+                                Button { selected = game } label: { GameRow(game: game, accent: accent) }.buttonStyle(.plain)
+                                    .contextMenu {
+                                        Button(game.isFavorite ? "Убрать из избранного" : "В избранное", systemImage: "star") { library.toggleFavorite(game) }
+                                        Button("Удалить", systemImage: "trash", role: .destructive) { pendingDelete = game }
+                                    }
+                            }
+                        }
                     }
                 }.padding(.horizontal, 22).padding(.bottom, 20) }
             }
@@ -95,6 +135,23 @@ struct ContentView: View {
     }
     private func tabButton(_ icon: String, _ title: String, _ index: Int) -> some View {
         Button { tab = index } label: { VStack(spacing: 5) { Image(systemName: icon).font(.system(size: 18)); Text(title).font(.system(size: 10, weight: .semibold)) }.foregroundStyle(tab == index ? accent : .secondary) }
+    }
+}
+
+struct GameGridCard: View {
+    let game: PocketGame
+    let accent: Color
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            ZStack(alignment: .topTrailing) {
+                RoundedRectangle(cornerRadius: 14).fill(accent.opacity(0.13))
+                Image(systemName: "gamecontroller.fill").font(.system(size: 34)).foregroundStyle(accent)
+                if game.isFavorite { Image(systemName: "star.fill").font(.system(size: 11)).foregroundStyle(.yellow).padding(9) }
+            }.frame(height: 92)
+            Text(game.title).font(.system(size: 12, weight: .bold)).lineLimit(2).multilineTextAlignment(.leading)
+            Text(game.system.uppercased()).font(.system(size: 8, weight: .bold)).tracking(0.8).foregroundStyle(.secondary)
+        }.padding(10).frame(maxWidth: .infinity, alignment: .leading)
+            .background(.white.opacity(0.055), in: RoundedRectangle(cornerRadius: 16))
     }
 }
 
