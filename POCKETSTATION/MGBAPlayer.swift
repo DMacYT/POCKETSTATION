@@ -103,12 +103,21 @@ final class MGBAAudioOutput {
 private enum MGBAInput {
     static let lock = NSLock()
     static var buttons: UInt16 = 0
+    // Libretro analog device: left/right sticks, X/Y axes in signed 16-bit range.
+    static var analog = [Int16](repeating: 0, count: 4)
     static var frame: CGImage?
     static var frameSize = CGSize(width: 240, height: 160)
     static var message = "Подготовка ядра…"
     static func set(_ bit: UInt16, _ pressed: Bool) {
         lock.lock(); defer { lock.unlock() }
         if pressed { buttons |= bit } else { buttons &= ~bit }
+    }
+    static func setAnalog(stick: Int, x: Float, y: Float) {
+        guard (0...1).contains(stick) else { return }
+        lock.lock(); defer { lock.unlock() }
+        let offset = stick * 2
+        analog[offset] = Int16(max(-1, min(1, x)) * 32767)
+        analog[offset + 1] = Int16(max(-1, min(1, y)) * 32767)
     }
     static func image(_ pointer: UnsafeRawPointer?, _ width: UInt32, _ height: UInt32, _ pitch: size_t) {
         guard let pointer, width > 0, height > 0, width <= 1024, height <= 1024, pitch >= width * 4 else { return }
@@ -155,9 +164,15 @@ private let mgbaAudioCallback: RetroAudioSample = { left, right in
 private let mgbaAudioBatchCallback: RetroAudioBatch = { samples, frames in MGBAAudio.push(samples, frames) }
 private let mgbaInputPollCallback: RetroInputPoll = {}
 private let mgbaInputStateCallback: RetroInputState = { _, device, index, id in
-    guard device == 1, index == 0, id < 16 else { return 0 }
     MGBAInput.lock.lock(); defer { MGBAInput.lock.unlock() }
-    return (MGBAInput.buttons & (1 << id)) != 0 ? 1 : 0
+    // RETRO_DEVICE_JOYPAD = 1, RETRO_DEVICE_ANALOG = 5.
+    if device == 1, index == 0, id < 16 {
+        return (MGBAInput.buttons & (1 << id)) != 0 ? 1 : 0
+    }
+    if device == 5, index < 2, id < 2 {
+        return MGBAInput.analog[Int(index * 2 + id)]
+    }
+    return 0
 }
 
 @MainActor
@@ -260,7 +275,9 @@ final class MGBAEmulator: ObservableObject {
         serializeSize = getSerializeSize; serialize = serializeState; unserialize = unserializeState
         let states = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("SaveStates", isDirectory: true)
         try? FileManager.default.createDirectory(at: states, withIntermediateDirectories: true)
-        saveStateURL = states.appendingPathComponent(romURL.deletingPathExtension().lastPathComponent + ".state")
+        let gameIdentity = "\(gameSystemFolder(romURL))_\(romURL.deletingPathExtension().lastPathComponent)"
+        let safeIdentity = gameIdentity.replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: " ", with: "_")
+        saveStateURL = states.appendingPathComponent(safeIdentity + ".state")
         isLoaded = true
         audioOutput.start(sampleRate: isPlayStation ? 44100 : 32768)
         connectControllers()
@@ -269,6 +286,17 @@ final class MGBAEmulator: ObservableObject {
         link.preferredFramesPerSecond = 60
         link.add(to: .main, forMode: .common)
         displayLink = link
+    }
+
+    private func gameSystemFolder(_ url: URL) -> String {
+        switch url.pathExtension.lowercased() {
+        case "cue", "bin", "iso", "chd", "pbp": return "PS1"
+        case "gba", "gb", "gbc": return "GB"
+        case "nes": return "NES"
+        case "smc", "sfc": return "SNES"
+        case "md", "gen": return "MD"
+        default: return "GAME"
+        }
     }
 
     @objc private func step() {
@@ -312,7 +340,11 @@ final class MGBAEmulator: ObservableObject {
                 self?.setButton(7, pressed: x > 0.55)
                 self?.setButton(4, pressed: y > 0.55)
                 self?.setButton(5, pressed: y < -0.55)
+                MGBAInput.setAnalog(stick: 0, x: x, y: -y)
             }
+        }
+        pad.rightThumbstick.valueChangedHandler = { _, x, y in
+            MGBAInput.setAnalog(stick: 1, x: x, y: -y)
         }
         pad.buttonB.valueChangedHandler = { [weak self] _, _, pressed in Task { @MainActor in self?.setButton(0, pressed: pressed) } }
         pad.buttonA.valueChangedHandler = { [weak self] _, _, pressed in Task { @MainActor in self?.setButton(8, pressed: pressed) } }
@@ -356,7 +388,7 @@ final class MGBAEmulator: ObservableObject {
         audioOutput.stop()
         controllerObservers.forEach { NotificationCenter.default.removeObserver($0) }
         controllerObservers.removeAll()
-        MGBAInput.lock.lock(); MGBAInput.buttons = 0; MGBAInput.lock.unlock()
+        MGBAInput.lock.lock(); MGBAInput.buttons = 0; MGBAInput.analog = [0, 0, 0, 0]; MGBAInput.lock.unlock()
         if isLoaded { unloadCore?(); deinitCore?() }
         isLoaded = false; runCore = nil; unloadCore = nil; deinitCore = nil
         serializeSize = nil; serialize = nil; unserialize = nil; saveStateURL = nil
