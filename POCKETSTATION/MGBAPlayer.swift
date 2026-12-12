@@ -50,7 +50,11 @@ private enum MGBAInput {
     }
 }
 
-private let mgbaEnvironmentCallback: RetroEnvironment = { _, _ in false }
+private let mgbaEnvironmentCallback: RetroEnvironment = { command, data in
+    // RETRO_ENVIRONMENT_SET_PIXEL_FORMAT = 10; XRGB8888 = 1.
+    guard command == 10, let data else { return false }
+    return data.assumingMemoryBound(to: Int32.self).pointee == 1
+}
 private let mgbaVideoCallback: RetroVideo = { data, width, height, pitch in MGBAInput.image(data, width, height, pitch) }
 private let mgbaAudioCallback: RetroAudioSample = { _, _ in }
 private let mgbaAudioBatchCallback: RetroAudioBatch = { _, frames in frames }
@@ -70,6 +74,10 @@ final class MGBAEmulator: ObservableObject {
     private var runCore: (() -> Void)?
     private var unloadCore: (() -> Void)?
     private var deinitCore: (() -> Void)?
+    private var serializeSize: (() -> size_t)?
+    private var serialize: ((UnsafeMutableRawPointer?, size_t) -> Bool)?
+    private var unserialize: ((UnsafeRawPointer?, size_t) -> Bool)?
+    private var saveStateURL: URL?
     private var displayLink: CADisplayLink?
     private var frameCounter = 0
     private var lastFPS = CACurrentMediaTime()
@@ -104,7 +112,10 @@ final class MGBAEmulator: ObservableObject {
               let load = symbol("retro_load_game", as: (@convention(c) (UnsafeRawPointer?) -> Bool).self),
               let run = symbol("retro_run", as: (@convention(c) () -> Void).self),
               let unload = symbol("retro_unload_game", as: (@convention(c) () -> Void).self),
-              let deinitialize = symbol("retro_deinit", as: (@convention(c) () -> Void).self) else {
+              let deinitialize = symbol("retro_deinit", as: (@convention(c) () -> Void).self),
+              let getSerializeSize = symbol("retro_serialize_size", as: (@convention(c) () -> size_t).self),
+              let serializeState = symbol("retro_serialize", as: (@convention(c) (UnsafeMutableRawPointer?, size_t) -> Bool).self),
+              let unserializeState = symbol("retro_unserialize", as: (@convention(c) (UnsafeRawPointer?, size_t) -> Bool).self) else {
             status = "В ядре отсутствуют необходимые функции Libretro"; dlclose(handle); self.handle = nil; return
         }
         guard api() == 1 else { status = "Несовместимая версия Libretro API"; dlclose(handle); self.handle = nil; return }
@@ -127,7 +138,12 @@ final class MGBAEmulator: ObservableObject {
             deinitialize(); free(path); gamePath = nil; dlclose(handle); self.handle = nil
             status = "mGBA не смог загрузить этот ROM"; return
         }
-        runCore = run; unloadCore = unload; deinitCore = deinitialize; isLoaded = true
+        runCore = run; unloadCore = unload; deinitCore = deinitialize
+        serializeSize = getSerializeSize; serialize = serializeState; unserialize = unserializeState
+        let states = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("SaveStates", isDirectory: true)
+        try? FileManager.default.createDirectory(at: states, withIntermediateDirectories: true)
+        saveStateURL = states.appendingPathComponent(romURL.deletingPathExtension().lastPathComponent + ".state")
+        isLoaded = true
         status = "Игра запущена"
         let link = CADisplayLink(target: self, selector: #selector(step))
         link.preferredFramesPerSecond = 60
@@ -147,10 +163,30 @@ final class MGBAEmulator: ObservableObject {
 
     func setButton(_ id: UInt16, pressed: Bool) { MGBAInput.set(id, pressed) }
 
+    func saveGameState() {
+        guard isLoaded, let size = serializeSize?(), size > 0, size <= 64 * 1024 * 1024,
+              let serialize, let saveStateURL else { status = "Сохранение состояния недоступно"; return }
+        var data = Data(count: size)
+        let success = data.withUnsafeMutableBytes { bytes in serialize(bytes.baseAddress, size) }
+        guard success else { status = "Не удалось сохранить состояние"; return }
+        do { try data.write(to: saveStateURL, options: .atomic); status = "Состояние сохранено" }
+        catch { status = "Ошибка сохранения: \(error.localizedDescription)" }
+    }
+
+    func loadGameState() {
+        guard isLoaded, let unserialize, let saveStateURL,
+              let data = try? Data(contentsOf: saveStateURL), !data.isEmpty else {
+            status = "Файл сохранения состояния не найден"; return
+        }
+        let success = data.withUnsafeBytes { bytes in unserialize(bytes.baseAddress, data.count) }
+        status = success ? "Состояние загружено" : "Не удалось загрузить состояние"
+    }
+
     func stop() {
         displayLink?.invalidate(); displayLink = nil
         if isLoaded { unloadCore?(); deinitCore?() }
         isLoaded = false; runCore = nil; unloadCore = nil; deinitCore = nil
+        serializeSize = nil; serialize = nil; unserialize = nil; saveStateURL = nil
         if let path = gamePath { free(UnsafeMutablePointer(mutating: path)); gamePath = nil }
         gameData = nil
         if let handle { dlclose(handle); self.handle = nil }
@@ -177,6 +213,8 @@ struct MGBAPlayerView: View {
                     Spacer()
                     Text(game.title).font(.system(size: 14, weight: .bold)).lineLimit(1)
                     Spacer()
+                    Button { emulator.saveGameState() } label: { Image(systemName: "square.and.arrow.down").font(.system(size: 16)) }
+                    Button { emulator.loadGameState() } label: { Image(systemName: "arrow.down.to.line").font(.system(size: 16)) }
                     Button { showControls.toggle() } label: { Image(systemName: "gamecontroller").font(.system(size: 17)) }
                 }.foregroundStyle(.white).padding(.horizontal, 16).padding(.top, 10)
                 ZStack {
