@@ -143,6 +143,7 @@ final class MGBAEmulator: ObservableObject {
     @Published var frame: CGImage?
     @Published var status = "Загрузка mGBA…"
     @Published var fps = 0
+    @Published var isPaused = false
     private var handle: UnsafeMutableRawPointer?
     private var runCore: (() -> Void)?
     private var unloadCore: (() -> Void)?
@@ -237,7 +238,7 @@ final class MGBAEmulator: ObservableObject {
     }
 
     @objc private func step() {
-        guard isLoaded else { return }
+        guard isLoaded, !isPaused else { return }
         runCore?()
         MGBAInput.lock.lock(); let image = MGBAInput.frame; MGBAInput.lock.unlock()
         if let image { frame = image }
@@ -247,6 +248,7 @@ final class MGBAEmulator: ObservableObject {
     }
 
     func setButton(_ id: UInt16, pressed: Bool) { MGBAInput.set(id, pressed) }
+    func togglePause() { isPaused.toggle(); status = isPaused ? "Пауза" : "Игра запущена" }
 
     private func connectControllers() {
         let center = NotificationCenter.default
@@ -323,7 +325,7 @@ final class MGBAEmulator: ObservableObject {
         if let path = gamePath { free(UnsafeMutablePointer(mutating: path)); gamePath = nil }
         gameData = nil
         if let handle { dlclose(handle); self.handle = nil }
-        frame = nil; fps = 0; status = "Эмулятор остановлен"
+        frame = nil; fps = 0; isPaused = false; status = "Эмулятор остановлен"
     }
 
     deinit { displayLink?.invalidate() }
@@ -335,6 +337,10 @@ struct MGBAPlayerView: View {
     @Environment(\.dismiss) private var dismiss
     @StateObject private var emulator = MGBAEmulator()
     @State private var showControls = true
+    @AppStorage("ps_virtualPad") private var virtualPad = true
+    @AppStorage("ps_opacity") private var padOpacity = 0.75
+    @AppStorage("ps_buttonScale") private var buttonScale = 1.0
+    @AppStorage("ps_fps") private var showFPS = true
     private let accent = Color(red: 0.94, green: 0.12, blue: 0.16)
 
     var body: some View {
@@ -356,6 +362,7 @@ struct MGBAPlayerView: View {
                             Button("Загрузить слот \(slot)") { emulator.loadGameState(slot: slot) }
                         }
                     } label: { Image(systemName: "arrow.down.to.line").font(.system(size: 16)) }
+                    Button { emulator.togglePause() } label: { Image(systemName: emulator.isPaused ? "play.fill" : "pause.fill").font(.system(size: 16)) }
                     Button { showControls.toggle() } label: { Image(systemName: "gamecontroller").font(.system(size: 17)) }
                 }.foregroundStyle(.white).padding(.horizontal, 16).padding(.top, 10)
                 ZStack {
@@ -367,7 +374,7 @@ struct MGBAPlayerView: View {
                             .foregroundStyle(.white.opacity(0.65)).padding()
                     }
                 }.frame(maxHeight: .infinity).clipShape(RoundedRectangle(cornerRadius: 10))
-                if showControls {
+                if showControls && virtualPad {
                     HStack(alignment: .center) {
                         VStack(spacing: 7) {
                             padRow([("arrow.up", 4)])
@@ -378,9 +385,9 @@ struct MGBAPlayerView: View {
                         HStack(spacing: 12) { padButton("minus", 2); padButton("plus", 3) }
                         Spacer()
                         HStack(spacing: 12) { padButton("b", 0); padButton("a", 8) }
-                    }.padding(.horizontal, 18).padding(.vertical, 12)
+                    }.padding(.horizontal, 18).padding(.vertical, 12).opacity(padOpacity)
                 }
-                HStack { Text(emulator.status); Spacer(); Text("\(emulator.fps) FPS") }.font(.system(size: 10, weight: .medium, design: .monospaced)).foregroundStyle(.white.opacity(0.5)).padding(.horizontal, 16).padding(.bottom, 8)
+                HStack { Text(emulator.status); Spacer(); if showFPS { Text("\(emulator.fps) FPS") } }.font(.system(size: 10, weight: .medium, design: .monospaced)).foregroundStyle(.white.opacity(0.5)).padding(.horizontal, 16).padding(.bottom, 8)
             }
         }
         .statusBarHidden()
@@ -390,7 +397,7 @@ struct MGBAPlayerView: View {
 
     private func padRow(_ items: [(String, UInt16)]) -> some View { HStack { ForEach(items, id: \.1) { item in padButton(item.0, item.1) } } }
     private func padButton(_ symbol: String, _ id: UInt16) -> some View {
-        Button {} label: { Text(symbol.count == 1 ? symbol.uppercased() : "").overlay(Image(systemName: symbol.count == 1 ? "" : symbol)).font(.system(size: 15, weight: .bold)).foregroundStyle(.white).frame(width: 48, height: 48).background(.white.opacity(0.13), in: Circle()) }
+        Button {} label: { Text(symbol.count == 1 ? symbol.uppercased() : "").overlay(Image(systemName: symbol.count == 1 ? "" : symbol)).font(.system(size: 15, weight: .bold)).foregroundStyle(.white).frame(width: 48 * buttonScale, height: 48 * buttonScale).background(.white.opacity(0.13), in: Circle()) }
             .simultaneousGesture(DragGesture(minimumDistance: 0).onChanged { _ in emulator.setButton(id, pressed: true) }.onEnded { _ in emulator.setButton(id, pressed: false) })
     }
 }
