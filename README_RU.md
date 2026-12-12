@@ -14,10 +14,10 @@
 PlayStation, PSP, Game Boy Advance, Nintendo DS, Nintendo 64, SNES, NES, Sega Mega Drive и **оригинальная Xbox (2001)**.
 
 ## Статус эмуляции
-Важно: на текущем этапе ни одно игровое ядро ещё не подключено, поэтому импортированные игры пока не запускаются. Добавление платформы в список означает поддержку библиотеки/импорта, а не готовую эмуляцию.
+Важно: наличие собранного бинарника ядра не означает, что игра уже запускается. POCKETSTATION пока не реализует полный Libretro frontend (инициализация callbacks, video/audio/input callbacks, run loop, сохранения и teardown). До завершения frontend импортированные игры не запускаются. Добавление платформы в список означает поддержку библиотеки/импорта, а не готовую эмуляцию.
 
 ### План интеграции
-- Game Boy Advance — mGBA (первое ядро для интеграции).
+- Game Boy Advance — mGBA libretro (CI собирает arm64 iOS-бинарник; до запуска ещё нужен Libretro frontend).
 - NES / SNES — FCEUmm, Nestopia или Snes9x.
 - Mega Drive — Genesis Plus GX.
 - Nintendo 64 — Mupen64Plus.
@@ -36,3 +36,7 @@ mGBA распространяется по MPL-2.0; xemu — по GPL-2.0. Пе�
 
 ## IPA
 Workflow `.github/workflows/ios-ipa.yml` запускается после push в main или вручную через Actions. Он собирает unsigned IPA. Скачайте Artifact `POCKETSTATION-unsigned-ipa` и импортируйте его в SideStore для подписи и установки.
+
+
+## Сборка ядра mGBA
+GitHub Actions клонирует официальный libretro/mGBA и собирает цель `mgba_libretro` под arm64 iOS через CMake. Бинарник помещается в `POCKETSTATION/Cores` и включается в IPA. В приложении диагностический экран проверяет наличие этого файла. Следующий этап — написать и протестировать Libretro frontend; до этого не показывать кнопку запуска как рабочую.
