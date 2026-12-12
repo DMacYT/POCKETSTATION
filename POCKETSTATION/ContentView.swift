@@ -287,3 +287,90 @@ struct SettingsPanel: View {
   }.padding(.vertical, 3)
  }
 }
+
+
+struct EmulatorLaunchView: View {
+    @EnvironmentObject var library: GameLibrary
+    @Environment(\.dismiss) private var dismiss
+    let game: PocketGame
+    private let accent = Color(red: 0.94, green: 0.12, blue: 0.16)
+
+    private var fileURL: URL { library.fileURL(for: game) }
+    private var fileExists: Bool { FileManager.default.fileExists(atPath: fileURL.path) }
+    private var fileSize: String {
+        guard let values = try? fileURL.resourceValues(forKeys: [.fileSize]), let bytes = values.fileSize else { return "Неизвестно" }
+        let formatter = ByteCountFormatter()
+        formatter.countStyle = .file
+        return formatter.string(fromByteCount: Int64(bytes))
+    }
+    private var core: EmulatorSystemInfo? { EmulatorCoreCatalog.info(for: game.system) }
+    private var detected: String? { EmulatorCoreCatalog.detectedSystem(for: game.filename) }
+
+    var body: some View {
+        NavigationStack {
+            ZStack {
+                Color(red: 0.045, green: 0.047, blue: 0.055).ignoresSafeArea()
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 17) {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text("EMULATION CENTER").font(.system(size: 10, weight: .black)).tracking(2).foregroundStyle(accent)
+                            Text(game.title).font(.system(size: 25, weight: .bold))
+                            Text(game.system.uppercased()).font(.system(size: 10, weight: .bold)).tracking(2).foregroundStyle(.secondary)
+                        }
+                        statusCard
+                        infoCard("Файл игры", icon: "doc", rows: [
+                            ("Имя", game.filename),
+                            ("Размер", fileSize),
+                            ("Локальная копия", fileExists ? "Найдена" : "Не найдена"),
+                            ("Формат определён как", detected ?? "Неоднозначный формат")
+                        ])
+                        if let core {
+                            infoCard("Эмуляторное ядро", icon: "cpu", rows: [
+                                ("Кандидат", core.coreName),
+                                ("Состояние", core.status.rawValue)
+                            ])
+                            Text(core.note).font(.system(size: 12)).foregroundStyle(.secondary).padding(14).frame(maxWidth: .infinity, alignment: .leading).background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 13))
+                        }
+                        VStack(alignment: .leading, spacing: 8) {
+                            Label("Что дальше", systemImage: "hammer").font(.system(size: 14, weight: .bold))
+                            Text("Файл уже хранится в библиотеке. Для реального запуска нужно встроить и собрать соответствующее ядро для iOS. Этот экран проверяет файл и показывает состояние интеграции, но не запускает эмуляцию.")
+                                .font(.system(size: 12)).foregroundStyle(.secondary)
+                        }.padding(15).background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 15))
+                    }.padding(20)
+                }
+            }
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) { Button("Готово") { dismiss() }.foregroundStyle(accent) }
+            }
+            .toolbarBackground(Color.black, for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
+        }
+        .preferredColorScheme(.dark)
+    }
+
+    private var statusCard: some View {
+        HStack(spacing: 12) {
+            Image(systemName: fileExists ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+                .font(.system(size: 25)).foregroundStyle(fileExists ? .green : .orange)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(fileExists ? "Игра импортирована" : "Файл не найден").font(.system(size: 14, weight: .bold))
+                Text(fileExists ? "Файл доступен приложению" : "Импортируй игру заново из Файлов")
+                    .font(.system(size: 11)).foregroundStyle(.secondary)
+            }
+            Spacer()
+        }.padding(15).background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 15))
+    }
+
+    private func infoCard(_ title: String, icon: String, rows: [(String, String)]) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Label(title, systemImage: icon).font(.system(size: 14, weight: .bold))
+            ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
+                HStack(alignment: .top) {
+                    Text(row.0).foregroundStyle(.secondary)
+                    Spacer(minLength: 8)
+                    Text(row.1).multilineTextAlignment(.trailing)
+                }.font(.system(size: 11))
+            }
+        }.padding(15).background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 15))
+    }
+}
