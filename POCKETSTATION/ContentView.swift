@@ -225,7 +225,7 @@ struct SettingsPanel: View {
      toggleRow("Автоопределение системы", "По расширению файла", $autoImport)
     }
     section("Системы", icon: "cpu") {
-     ForEach(["PlayStation", "PSP", "Game Boy Advance", "Nintendo DS", "Nintendo 64", "SNES", "NES", "Sega Mega Drive", "Xbox (2001)"], id: \.self) { system in
+     ForEach(["PlayStation", "PSP", "Game Boy", "Game Boy Color", "Game Boy Advance", "Nintendo DS", "Nintendo 64", "SNES", "NES", "Sega Mega Drive", "Xbox (2001)"], id: \.self) { system in
       HStack {
        Image(systemName: "gamecontroller").foregroundStyle(accent).frame(width: 28)
        Text(system).font(.system(size: 13, weight: .semibold))
@@ -331,7 +331,7 @@ struct EmulatorLaunchView: View {
                             infoCard("Эмуляторное ядро", icon: "cpu", rows: [
                                 ("Кандидат", core.coreName),
                                 ("Состояние", core.status.rawValue),
-                                ("Бинарник mGBA в приложении", game.system == "Game Boy Advance" ? (packagedMGBA ? "Встроен" : "Не найден") : "Не относится к этой системе")
+                                ("Бинарник mGBA в приложении", ["Game Boy", "Game Boy Color", "Game Boy Advance"].contains(game.system) ? (packagedMGBA ? "Встроен" : "Не найден") : "Не относится к этой системе")
                             ])
                             Text(core.note).font(.system(size: 12)).foregroundStyle(.secondary).padding(14).frame(maxWidth: .infinity, alignment: .leading).background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 13))
                             if game.system == "Xbox (2001)" || game.system == "Xbox" {
