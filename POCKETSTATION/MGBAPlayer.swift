@@ -143,7 +143,10 @@ private enum MGBAAudio {
     }
     static func push(left: Int16, right: Int16) {
         lock.lock(); defer { lock.unlock() }
-        guard available < capacity else { return }
+        if available == capacity {
+            readIndex = (readIndex + 1) % capacity
+            available -= 1
+        }
         samples[writeIndex * 2] = left
         samples[writeIndex * 2 + 1] = right
         writeIndex = (writeIndex + 1) % capacity
