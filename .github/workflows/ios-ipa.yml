@@ -22,6 +22,7 @@ jobs:
         run: |
           git clone --depth 1 https://github.com/libretro/libretro-super.git build/libretro-super
           cd build/libretro-super
+          ./libretro-fetch.sh mgba
           ./libretro-build-ios-arm64.sh mgba
           cd "$GITHUB_WORKSPACE"
           CORE_PATH="$(find build/libretro-super/dist/ios-arm64 -type f -iname '*mgba*.dylib' -print -quit)"
