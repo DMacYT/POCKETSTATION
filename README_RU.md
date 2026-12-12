@@ -14,12 +14,17 @@
 PlayStation, PSP, Game Boy, Game Boy Color, Game Boy Advance, Nintendo DS, Nintendo 64, SNES, NES, Sega Mega Drive и **оригинальная Xbox (2001)**.
 
 ## Статус эмуляции
-Важно: наличие собранного бинарника ядра не означает, что игра уже запускается. POCKETSTATION пока не реализует полный Libretro frontend (инициализация callbacks, video/audio/input callbacks, run loop, сохранения и teardown). До завершения frontend импортированные игры не запускаются. Добавление платформы в список означает поддержку библиотеки/импорта, а не готовую эмуляцию.
+- **Game Boy / Game Boy Color / Game Boy Advance:** mGBA arm64 iOS core встроен. Подключён Libretro frontend: загрузка ROM, игровой цикл, вывод кадров, стереозвук, экранное управление, физические геймпады и save states. Нужна проверка совместимости и стабильности на реальном iPhone.
+- **NES:** FCEUmm arm64 iOS core добавлен в CI-сборку и включается в IPA. Универсальный игровой frontend для этого ядра ещё не подключён.
+- **SNES:** Snes9x arm64 iOS core добавлен в CI-сборку и включается в IPA. Универсальный игровой frontend для этого ядра ещё не подключён.
+- **Sega Mega Drive:** Genesis Plus GX arm64 iOS core добавлен в CI-сборку и включается в IPA. Универсальный игровой frontend для этого ядра ещё не подключён.
+- Остальные платформы находятся на стадии подготовки или исследования. Наличие бинарника ядра само по себе не означает, что игра уже запускается.
 
 ### План интеграции
 - Game Boy / Game Boy Color / Game Boy Advance — один mGBA libretro core (CI собирает arm64 iOS-бинарник; до запуска ещё нужен Libretro frontend).
-- NES / SNES — FCEUmm, Nestopia или Snes9x.
-- Mega Drive — Genesis Plus GX.
+- NES — FCEUmm (ядро собирается для arm64 iOS; frontend ещё предстоит подключить).
+- SNES — Snes9x (ядро собирается для arm64 iOS; frontend ещё предстоит подключить).
+- Mega Drive — Genesis Plus GX (ядро собирается для arm64 iOS; frontend ещё предстоит подключить).
 - Nintendo 64 — Mupen64Plus.
 - Nintendo DS — melonDS.
 - PlayStation — PCSX-ReARMed или SwanStation.
