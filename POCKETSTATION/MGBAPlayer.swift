@@ -252,11 +252,24 @@ final class MGBAEmulator: ObservableObject {
     }
 
     private func bindController() {
-        guard let pad = GCController.controllers().first?.extendedGamepad else { return }
+        guard let pad = GCController.controllers().first?.extendedGamepad else {
+            MGBAInput.lock.lock()
+            MGBAInput.buttons = 0
+            MGBAInput.lock.unlock()
+            return
+        }
         pad.dpad.up.valueChangedHandler = { [weak self] _, value, _ in Task { @MainActor in self?.setButton(4, pressed: value > 0.5) } }
         pad.dpad.down.valueChangedHandler = { [weak self] _, value, _ in Task { @MainActor in self?.setButton(5, pressed: value > 0.5) } }
         pad.dpad.left.valueChangedHandler = { [weak self] _, value, _ in Task { @MainActor in self?.setButton(6, pressed: value > 0.5) } }
         pad.dpad.right.valueChangedHandler = { [weak self] _, value, _ in Task { @MainActor in self?.setButton(7, pressed: value > 0.5) } }
+        pad.leftThumbstick.valueChangedHandler = { [weak self] _, x, y in
+            Task { @MainActor in
+                self?.setButton(6, pressed: x < -0.55)
+                self?.setButton(7, pressed: x > 0.55)
+                self?.setButton(4, pressed: y > 0.55)
+                self?.setButton(5, pressed: y < -0.55)
+            }
+        }
         pad.buttonB.valueChangedHandler = { [weak self] _, _, pressed in Task { @MainActor in self?.setButton(0, pressed: pressed) } }
         pad.buttonA.valueChangedHandler = { [weak self] _, _, pressed in Task { @MainActor in self?.setButton(8, pressed: pressed) } }
         pad.buttonOptions?.valueChangedHandler = { [weak self] _, _, pressed in Task { @MainActor in self?.setButton(3, pressed: pressed) } }
