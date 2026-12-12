@@ -54,11 +54,11 @@ private enum PCSXPreset {
         let name = String(cString: key)
         switch name {
         case "pcsx_rearmed_frameskip_type":
-            return UnsafePointer(selected == "performance" ? fixed : disabled)
+            return UnsafePointer(selected == "Максимальная скорость" ? fixed : disabled)
         case "pcsx_rearmed_gpu_thread_rendering":
             return UnsafePointer(selected == "performance" ? enabled : auto)
         case "pcsx_rearmed_dithering":
-            return UnsafePointer(selected == "quality" ? force : (selected == "performance" ? disabled : enabled))
+            return UnsafePointer(selected == "Качество" ? force : (selected == "performance" ? disabled : enabled))
         case "pcsx_rearmed_rgb32_output":
             return UnsafePointer(selected == "quality" ? enabled : disabled)
         case "pcsx_rearmed_frameskip_interval":
