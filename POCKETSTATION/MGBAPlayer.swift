@@ -131,8 +131,8 @@ private enum RetroCoreDirectories {
         try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
         return url
     }()
-    static let systemCString = strdup(system.path)
-    static let savesCString = strdup(saves.path)
+    static let systemCString = strdup(system.path)!
+    static let savesCString = strdup(saves.path)!
 }
 private let mgbaEnvironmentCallback: RetroEnvironment = { command, data in
     // Libretro: GET_SYSTEM_DIRECTORY=9, SET_PIXEL_FORMAT=10, GET_SAVE_DIRECTORY=31.
