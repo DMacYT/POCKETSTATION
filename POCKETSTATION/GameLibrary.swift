@@ -13,6 +13,7 @@ struct PocketGame: Identifiable, Codable, Equatable {
 @MainActor
 final class GameLibrary: ObservableObject {
     @Published var games: [PocketGame] = [] { didSet { save() } }
+    @Published var importFeedback: String?
     let systems = ["Все системы", "PlayStation", "PSP", "Game Boy", "Game Boy Color", "Game Boy Advance", "Nintendo DS", "Nintendo 64", "SNES", "NES", "Sega Mega Drive", "Xbox (2001)"]
     private let folder: URL
     private let metadata: URL
@@ -27,12 +28,17 @@ final class GameLibrary: ObservableObject {
     }
 
     func importFiles(_ urls: [URL], system: String) {
+        let initialCount = games.count
         // ZIP archives are unpacked into a private per-import folder. Only files
         // supported by the selected emulator are extracted and indexed.
         let archives = urls.filter { $0.pathExtension.lowercased() == "zip" }
         let regularFiles = urls.filter { $0.pathExtension.lowercased() != "zip" }
         for archive in archives { _ = importArchive(archive, system: system) }
-        if regularFiles.isEmpty { return }
+        if regularFiles.isEmpty {
+            let added = games.count - initialCount
+            importFeedback = added > 0 ? "Добавлено игр: \(added)" : "Не удалось найти поддерживаемые файлы в выбранных архивах."
+            return
+        }
         let filesToImport = regularFiles
         if system == "PlayStation" {
             let batchFolder = UUID().uuidString
@@ -94,6 +100,8 @@ final class GameLibrary: ObservableObject {
                 games.insert(PocketGame(title: source.deletingPathExtension().lastPathComponent, system: system, filename: source.lastPathComponent, storedFilename: stored), at: 0)
             } catch { print("Import error: \\(error)") }
         }
+        let added = games.count - initialCount
+        importFeedback = added > 0 ? "Добавлено игр: \(added)" : "Не удалось импортировать выбранные файлы."
     }
     private func importArchive(_ source: URL, system: String) -> Bool {
         let access = source.startAccessingSecurityScopedResource()
