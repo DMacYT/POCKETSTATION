@@ -723,6 +723,8 @@ struct MGBAPlayerView: View {
                         ForEach(1...5, id: \.self) { slot in
                             Button("Загрузить слот \(slot)") { emulator.loadGameState(slot: slot) }
                         }
+                        Divider()
+                        Button("Отменить последнюю загрузку") { emulator.restorePreviousState(slot: 1) }
                     } label: { Image(systemName: "arrow.down.to.line").font(.system(size: 16)) }
                     if game.system == "PlayStation", emulator.discCount > 1 {
                         Menu {
