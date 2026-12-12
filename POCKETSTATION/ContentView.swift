@@ -297,7 +297,7 @@ struct SettingsPanel: View {
         let destination = biosFolder.appendingPathComponent(source.lastPathComponent)
         if !FileManager.default.fileExists(atPath: destination.path), (try? FileManager.default.copyItem(at: source, to: destination)) != nil { copied += 1 }
        }
-       biosMessage = copied > 0 ? "Добавлено BIOS-файлов: \(copied)" : "Новые файлы не добавлены"
+       refreshPS1BIOSStatus()
       case .failure(let error):
        biosMessage = "Ошибка импорта: \(error.localizedDescription)"
       }
@@ -322,6 +322,13 @@ struct SettingsPanel: View {
     Text("POCKETSTATION 0.2 • EARLY BUILD").font(.system(size: 9, weight: .bold)).tracking(1.5).foregroundStyle(.tertiary).frame(maxWidth: .infinity).padding(.bottom, 20)
    }.padding(.horizontal, 20).padding(.top, 8)
   }
+  .onAppear { refreshPS1BIOSStatus() }
+ }
+ private func refreshPS1BIOSStatus() {
+  let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("BIOS", isDirectory: true)
+  let known = ["scph1001.bin", "scph5500.bin", "scph5501.bin", "scph5502.bin", "ps-30a.bin", "ps-30j.bin", "ps-30e.bin"]
+  let existing = known.filter { FileManager.default.fileExists(atPath: folder.appendingPathComponent($0).path) }
+  biosMessage = existing.isEmpty ? "BIOS не найден — возможно использование HLE BIOS" : "Найдены BIOS: " + existing.joined(separator: ", ")
  }
  private func section<Content: View>(_ title: String, icon: String, @ViewBuilder content: () -> Content) -> some View {
   VStack(alignment: .leading, spacing: 12) {
