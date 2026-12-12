@@ -294,6 +294,7 @@ struct EmulatorLaunchView: View {
     @Environment(\.dismiss) private var dismiss
     let game: PocketGame
     @State private var coreProbe = "Проверка не выполнена"
+    @State private var showingPlayer = false
     private let accent = Color(red: 0.94, green: 0.12, blue: 0.16)
 
     private var fileURL: URL { library.fileURL(for: game) }
@@ -322,6 +323,14 @@ struct EmulatorLaunchView: View {
                             Text(game.system.uppercased()).font(.system(size: 10, weight: .bold)).tracking(2).foregroundStyle(.secondary)
                         }
                         statusCard
+                        if ["Game Boy", "Game Boy Color", "Game Boy Advance"].contains(game.system), packagedMGBA, fileExists {
+                            Button { showingPlayer = true } label: {
+                                Label("Запустить игру", systemImage: "play.fill")
+                                    .font(.system(size: 15, weight: .bold))
+                                    .frame(maxWidth: .infinity).padding(16)
+                                    .background(accent, in: RoundedRectangle(cornerRadius: 14))
+                            }
+                        }
                         infoCard("Файл игры", icon: "doc", rows: [
                             ("Имя", game.filename),
                             ("Размер", fileSize),
@@ -368,6 +377,9 @@ struct EmulatorLaunchView: View {
             .toolbarBackground(.visible, for: .navigationBar)
         }
         .preferredColorScheme(.dark)
+        .fullScreenCover(isPresented: $showingPlayer) {
+            MGBAPlayerView(game: game, romURL: fileURL)
+        }
         .onAppear {
             guard ["Game Boy", "Game Boy Color", "Game Boy Advance"].contains(game.system) else { return }
             guard let url = Bundle.main.url(forResource: "mgba_libretro_ios", withExtension: "dylib", subdirectory: "Frameworks") else {
