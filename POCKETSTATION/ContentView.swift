@@ -305,6 +305,9 @@ struct EmulatorLaunchView: View {
     }
     private var core: EmulatorSystemInfo? { EmulatorCoreCatalog.info(for: game.system) }
     private var detected: String? { EmulatorCoreCatalog.detectedSystem(for: game.filename) }
+    private var packagedMGBA: Bool {
+        Bundle.main.url(forResource: "mgba_libretro_ios", withExtension: "dylib", subdirectory: "Cores") != nil
+    }
 
     var body: some View {
         NavigationStack {
@@ -327,7 +330,8 @@ struct EmulatorLaunchView: View {
                         if let core {
                             infoCard("Эмуляторное ядро", icon: "cpu", rows: [
                                 ("Кандидат", core.coreName),
-                                ("Состояние", core.status.rawValue)
+                                ("Состояние", core.status.rawValue),
+                                ("Бинарник mGBA в приложении", game.system == "Game Boy Advance" ? (packagedMGBA ? "Встроен" : "Не найден") : "Не относится к этой системе")
                             ])
                             Text(core.note).font(.system(size: 12)).foregroundStyle(.secondary).padding(14).frame(maxWidth: .infinity, alignment: .leading).background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 13))
                         }
