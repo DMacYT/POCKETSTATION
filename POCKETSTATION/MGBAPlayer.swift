@@ -348,12 +348,12 @@ struct MGBAPlayerView: View {
                     Spacer()
                     Menu {
                         ForEach(1...5, id: \.self) { slot in
-                            Button("Сохранить в слот \\(slot)") { emulator.saveGameState(slot: slot) }
+                            Button("Сохранить в слот \(slot)") { emulator.saveGameState(slot: slot) }
                         }
                     } label: { Image(systemName: "square.and.arrow.down").font(.system(size: 16)) }
                     Menu {
                         ForEach(1...5, id: \.self) { slot in
-                            Button("Загрузить слот \\(slot)") { emulator.loadGameState(slot: slot) }
+                            Button("Загрузить слот \(slot)") { emulator.loadGameState(slot: slot) }
                         }
                     } label: { Image(systemName: "arrow.down.to.line").font(.system(size: 16)) }
                     Button { showControls.toggle() } label: { Image(systemName: "gamecontroller").font(.system(size: 17)) }
