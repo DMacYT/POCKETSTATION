@@ -59,17 +59,21 @@ private enum PCSXPreset {
     static let ditheringKey = strdup("pcsx_rearmed_dithering")!
     static let rgb32Key = strdup("pcsx_rearmed_rgb32_output")!
     static let intervalKey = strdup("pcsx_rearmed_frameskip_interval")!
+    static let dynarecKey = strdup("pcsx_rearmed_drc")!
     static let frameskipDescription = strdup("Frameskip; disabled|Auto|Fixed Interval")!
     static let threadingDescription = strdup("Threaded Rendering; Auto|disabled|enabled")!
     static let ditheringDescription = strdup("Dithering Pattern; disabled|enabled|Force")!
     static let rgb32Description = strdup("RGB32 output; disabled|enabled")!
     static let intervalDescription = strdup("Frameskip Interval; 1|2|3|4|5|6|7|8|9|10")!
+    static let dynarecDescription = strdup("Dynamic Recompiler; disabled|enabled")!
     static let variables: [RetroVariable] = [
         RetroVariable(key: UnsafePointer(frameskipKey), value: UnsafePointer(frameskipDescription)),
         RetroVariable(key: UnsafePointer(threadingKey), value: UnsafePointer(threadingDescription)),
         RetroVariable(key: UnsafePointer(ditheringKey), value: UnsafePointer(ditheringDescription)),
         RetroVariable(key: UnsafePointer(rgb32Key), value: UnsafePointer(rgb32Description)),
         RetroVariable(key: UnsafePointer(intervalKey), value: UnsafePointer(intervalDescription)),
+        // Keep PCSX-ReARMed on its interpreter backend: no runtime code generation/JIT.
+        RetroVariable(key: UnsafePointer(dynarecKey), value: UnsafePointer(dynarecDescription)),
         RetroVariable(key: nil, value: nil)
     ]
     static let disabled = strdup("disabled")!
@@ -93,6 +97,8 @@ private enum PCSXPreset {
             return UnsafePointer(selected == "Качество" ? enabled : disabled)
         case "pcsx_rearmed_frameskip_interval":
             return UnsafePointer(selected == "Максимальная скорость" ? two : one)
+        case "pcsx_rearmed_drc":
+            return UnsafePointer(disabled)
         default: return nil
         }
     }
