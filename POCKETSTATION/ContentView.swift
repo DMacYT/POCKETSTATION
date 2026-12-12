@@ -26,7 +26,7 @@ struct ContentView: View {
                 }.padding(.horizontal, 55).padding(.vertical, 14).background(.black.opacity(0.35))
             }
         }
-        .sheet(item: $selected) { GameDetail(game: $0).environmentObject(library) }
+        .sheet(item: $selected) { EmulatorLaunchView(game: $0).environmentObject(library) }
         .confirmationDialog("Выбери платформу", isPresented: $choosingSystem, titleVisibility: .visible) {
             ForEach(library.systems.dropFirst(), id: \.self) { s in Button(s) { importSystem = s; importing = true } }
         }
