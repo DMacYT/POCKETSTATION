@@ -61,6 +61,8 @@ jobs:
           mkdir -p "$APP/Frameworks"
           mv "$APP/mgba_libretro_ios.dylib" "$APP/Frameworks/mgba_libretro_ios.dylib"
           lipo "$APP/Frameworks/mgba_libretro_ios.dylib" -verify_arch arm64
+          codesign --force --sign - "$APP/Frameworks/mgba_libretro_ios.dylib"
+          codesign --verify --strict "$APP/Frameworks/mgba_libretro_ios.dylib"
           file "$APP/Frameworks/mgba_libretro_ios.dylib"
       - name: Package unsigned IPA
         run: |
