@@ -280,6 +280,28 @@ struct SettingsPanel: View {
     section("Библиотека и файлы", icon: "folder") {
      toggleRow("Подтверждать удаление", "Спрашивать перед удалением игры", $confirmDelete)
      toggleRow("Проверять BIOS", "Показывать статус необходимых BIOS", $biosCheck)
+     Button { importingPS1BIOS = true } label: {
+      Label("Импортировать BIOS PlayStation", systemImage: "opticaldiscdrive")
+       .font(.system(size: 12, weight: .semibold)).foregroundStyle(accent)
+     }
+     Text(biosMessage).font(.system(size: 10)).foregroundStyle(.secondary)
+     .fileImporter(isPresented: $importingPS1BIOS, allowedContentTypes: [.item], allowsMultipleSelection: true) { result in
+      switch result {
+      case .success(let urls):
+       let biosFolder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("BIOS", isDirectory: true)
+       try? FileManager.default.createDirectory(at: biosFolder, withIntermediateDirectories: true)
+       var copied = 0
+       for source in urls {
+        let access = source.startAccessingSecurityScopedResource()
+        defer { if access { source.stopAccessingSecurityScopedResource() } }
+        let destination = biosFolder.appendingPathComponent(source.lastPathComponent)
+        if !FileManager.default.fileExists(atPath: destination.path), (try? FileManager.default.copyItem(at: source, to: destination)) != nil { copied += 1 }
+       }
+       biosMessage = copied > 0 ? "Добавлено BIOS-файлов: \(copied)" : "Новые файлы не добавлены"
+      case .failure(let error):
+       biosMessage = "Ошибка импорта: \(error.localizedDescription)"
+      }
+     }
      toggleRow("Автоопределение системы", "По расширению файла", $autoImport)
     }
     section("Системы", icon: "cpu") {
