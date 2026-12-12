@@ -11,13 +11,13 @@
 - Библиотека, поиск, фильтр по платформам и избранное.
 
 ## Платформы
-PlayStation, PSP, Game Boy Advance, Nintendo DS, Nintendo 64, SNES, NES, Sega Mega Drive и **оригинальная Xbox (2001)**.
+PlayStation, PSP, Game Boy, Game Boy Color, Game Boy Advance, Nintendo DS, Nintendo 64, SNES, NES, Sega Mega Drive и **оригинальная Xbox (2001)**.
 
 ## Статус эмуляции
 Важно: наличие собранного бинарника ядра не означает, что игра уже запускается. POCKETSTATION пока не реализует полный Libretro frontend (инициализация callbacks, video/audio/input callbacks, run loop, сохранения и teardown). До завершения frontend импортированные игры не запускаются. Добавление платформы в список означает поддержку библиотеки/импорта, а не готовую эмуляцию.
 
 ### План интеграции
-- Game Boy Advance — mGBA libretro (CI собирает arm64 iOS-бинарник; до запуска ещё нужен Libretro frontend).
+- Game Boy / Game Boy Color / Game Boy Advance — один mGBA libretro core (CI собирает arm64 iOS-бинарник; до запуска ещё нужен Libretro frontend).
 - NES / SNES — FCEUmm, Nestopia или Snes9x.
 - Mega Drive — Genesis Plus GX.
 - Nintendo 64 — Mupen64Plus.
