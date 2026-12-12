@@ -306,7 +306,7 @@ struct EmulatorLaunchView: View {
     private var core: EmulatorSystemInfo? { EmulatorCoreCatalog.info(for: game.system) }
     private var detected: String? { EmulatorCoreCatalog.detectedSystem(for: game.filename) }
     private var packagedMGBA: Bool {
-        Bundle.main.url(forResource: "mgba_libretro_ios", withExtension: "dylib", subdirectory: "Cores") != nil
+        Bundle.main.url(forResource: "mgba_libretro_ios", withExtension: "dylib") != nil
     }
 
     var body: some View {
