@@ -31,7 +31,7 @@ enum EmulatorCoreCatalog {
         .init(id: "SNES", title: "SNES", extensions: ["smc", "sfc"], coreName: "Snes9x", status: .binaryBundled, note: "Snes9x arm64 iOS core собирается и встраивается в IPA. Подключён общий Libretro frontend; требуется тестирование ROM."),
         .init(id: "NES", title: "NES", extensions: ["nes"], coreName: "FCEUmm", status: .binaryBundled, note: "FCEUmm arm64 iOS core собирается и встраивается в IPA. Подключён общий Libretro frontend; требуется тестирование ROM."),
         .init(id: "Sega Mega Drive", title: "Sega Mega Drive", extensions: ["md", "gen", "bin"], coreName: "Genesis Plus GX", status: .binaryBundled, note: "Genesis Plus GX arm64 iOS core собирается и встраивается в IPA. Подключён общий Libretro frontend; требуется тестирование ROM."),
-        .init(id: "Xbox (2001)", title: "Xbox (2001)", extensions: ["iso", "xiso"], coreName: "xemu", status: .experimental, note: "Оригинальная Microsoft Xbox. Найден экспериментальный iOS-порт xemu (DukeX), но его нельзя просто подключить как обычную библиотеку: нужны адаптация рендерера Vulkan/MoltenVK к приложению, JIT/TCG, аудио и ввод. Требуются собственные MCPX boot ROM, Xbox BIOS, HDD-образ и игры в XISO. Ничего из этого приложение не содержит.")
+        .init(id: "Xbox (2001)", title: "Xbox (2001)", extensions: ["iso", "xiso"], coreName: "xemu", status: .notIntegrated, note: "Оригинальная Microsoft Xbox. Экспериментальный iOS-порт DukeX использует JIT, поэтому исключён из POCKETSTATION. Поддержка без JIT не подтверждена; платформа не считается поддерживаемой. Для будущей реализации потребуются собственные системные файлы и отдельный CPU backend без JIT.")
     ]
 
     static func info(for system: String) -> EmulatorSystemInfo? {
