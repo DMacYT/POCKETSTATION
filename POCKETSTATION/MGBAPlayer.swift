@@ -94,15 +94,22 @@ private enum MGBAAudio {
     static func push(_ pointer: UnsafePointer<Int16>?, _ frames: size_t) -> size_t {
         guard let pointer, frames > 0 else { return 0 }
         lock.lock(); defer { lock.unlock() }
-        let count = min(Int(frames), capacity - available)
-        for i in 0..<count {
-            let destination = (writeIndex + i) % capacity
-            samples[destination * 2] = pointer[i * 2]
-            samples[destination * 2 + 1] = pointer[i * 2 + 1]
+        let incoming = min(Int(frames), capacity)
+        let sourceStart = max(0, Int(frames) - capacity)
+        let overflow = max(0, available + incoming - capacity)
+        if overflow > 0 {
+            readIndex = (readIndex + overflow) % capacity
+            available -= overflow
         }
-        writeIndex = (writeIndex + count) % capacity
-        available += count
-        return size_t(count)
+        for i in 0..<incoming {
+            let destination = (writeIndex + i) % capacity
+            let source = (sourceStart + i) * 2
+            samples[destination * 2] = pointer[source]
+            samples[destination * 2 + 1] = pointer[source + 1]
+        }
+        writeIndex = (writeIndex + incoming) % capacity
+        available += incoming
+        return size_t(incoming)
     }
     static func push(left: Int16, right: Int16) {
         lock.lock(); defer { lock.unlock() }
@@ -183,8 +190,15 @@ private enum MGBAInput {
     static func image(_ pointer: UnsafeRawPointer?, _ width: UInt32, _ height: UInt32, _ pitch: size_t) {
         guard let pointer, width > 0, height > 0, width <= 1024, height <= 1024, pitch >= width * 4 else { return }
         let count = pitch * Int(height)
-        let data = Data(bytes: pointer, count: count)
-        let provider = CGDataProvider(data: data as CFData)
+        guard count > 0, count <= 16 * 1024 * 1024,
+              let copied = malloc(count) else { return }
+        memcpy(copied, pointer, count)
+        let provider = CGDataProvider(
+            dataInfo: nil,
+            data: copied,
+            size: count,
+            releaseData: { _, data, _ in free(UnsafeMutableRawPointer(mutating: data)) }
+        )
         guard let provider, let image = CGImage(width: Int(width), height: Int(height), bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: Int(pitch), space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue), provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent) else { return }
         lock.lock(); frame = image; frameSize = CGSize(width: CGFloat(width), height: CGFloat(height)); lock.unlock()
     }
@@ -253,6 +267,7 @@ final class MGBAEmulator: ObservableObject {
     @Published var frame: CGImage?
     @Published var status = "Загрузка mGBA…"
     @Published var fps = 0
+    @Published var frameTimeMs = 0.0
     @Published var isPaused = false
     private var handle: UnsafeMutableRawPointer?
     private var runCore: (() -> Void)?
@@ -270,6 +285,7 @@ final class MGBAEmulator: ObservableObject {
     private var lastStepTime = CACurrentMediaTime()
     private var frameAccumulator = 0.0
     private var coreFPS = 60.0
+    private var frameTimeSamples: [Double] = []
     private var isLoaded = false
     private var gameData: Data?
     private var gamePath: UnsafePointer<CChar>?
@@ -394,7 +410,12 @@ final class MGBAEmulator: ObservableObject {
         let framesToRun = min(Int(frameAccumulator), 2)
         guard framesToRun > 0 else { return }
         frameAccumulator -= Double(framesToRun)
+        let emulationStart = CACurrentMediaTime()
         for _ in 0..<framesToRun { runCore?() }
+        let elapsedMs = (CACurrentMediaTime() - emulationStart) * 1000
+        frameTimeSamples.append(elapsedMs / Double(framesToRun))
+        if frameTimeSamples.count > 30 { frameTimeSamples.removeFirst(frameTimeSamples.count - 30) }
+        frameTimeMs = frameTimeSamples.reduce(0, +) / Double(frameTimeSamples.count)
         MGBAInput.lock.lock(); let image = MGBAInput.frame; MGBAInput.lock.unlock()
         if let image { frame = image }
         frameCounter += framesToRun
@@ -487,7 +508,7 @@ final class MGBAEmulator: ObservableObject {
         if let path = gamePath { free(UnsafeMutablePointer(mutating: path)); gamePath = nil }
         gameData = nil
         if let handle { dlclose(handle); self.handle = nil }
-        frame = nil; fps = 0; isPaused = false; status = "Эмулятор остановлен"
+        frame = nil; fps = 0; frameTimeMs = 0; frameTimeSamples.removeAll(keepingCapacity: true); isPaused = false; status = "Эмулятор остановлен"
     }
 
     deinit { displayLink?.invalidate() }
@@ -567,7 +588,7 @@ struct MGBAPlayerView: View {
                         }
                     }.padding(.horizontal, 18).padding(.vertical, 12).opacity(padOpacity)
                 }
-                HStack { Text(emulator.status); Spacer(); if showFPS { Text("\(emulator.fps) FPS") } }.font(.system(size: 10, weight: .medium, design: .monospaced)).foregroundStyle(.white.opacity(0.5)).padding(.horizontal, 16).padding(.bottom, 8)
+                HStack { Text(emulator.status); Spacer(); if showFPS { Text("\(emulator.fps) FPS · \(emulator.frameTimeMs, specifier: "%.1f") ms") } }.font(.system(size: 10, weight: .medium, design: .monospaced)).foregroundStyle(.white.opacity(0.5)).padding(.horizontal, 16).padding(.bottom, 8)
             }
         }
         .statusBarHidden()
