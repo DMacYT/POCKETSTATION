@@ -818,6 +818,12 @@ struct MGBAPlayerView: View {
                                 HStack(spacing: 7) { padButton("square", 9); padButton("triangle", 1) }
                                 VStack(spacing: 8) { padButton("r1", 11); padButton("r2", 13) }
                             }
+                        } else if game.system == "Nintendo DS" {
+                            HStack(spacing: 6) {
+                                VStack(spacing: 8) { padButton("l1", 10); padButton("r1", 11) }
+                                VStack(spacing: 8) { padButton("y", 1); padButton("x", 9) }
+                                VStack(spacing: 8) { padButton("b", 0); padButton("a", 8) }
+                            }
                         } else {
                             HStack(spacing: 12) { padButton("b", 0); padButton("a", 8) }
                         }
