@@ -120,8 +120,30 @@ private enum MGBAInput {
     }
 }
 
+private enum RetroCoreDirectories {
+    static let system: URL = {
+        let url = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("BIOS", isDirectory: true)
+        try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        return url
+    }()
+    static let saves: URL = {
+        let url = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("SaveRAM", isDirectory: true)
+        try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        return url
+    }()
+    static let systemCString = strdup(system.path)
+    static let savesCString = strdup(saves.path)
+}
 private let mgbaEnvironmentCallback: RetroEnvironment = { command, data in
-    // RETRO_ENVIRONMENT_SET_PIXEL_FORMAT = 10; XRGB8888 = 1.
+    // Libretro: GET_SYSTEM_DIRECTORY=9, SET_PIXEL_FORMAT=10, GET_SAVE_DIRECTORY=31.
+    if command == 9, let data {
+        data.assumingMemoryBound(to: UnsafePointer<CChar>?.self).pointee = UnsafePointer(RetroCoreDirectories.systemCString)
+        return true
+    }
+    if command == 31, let data {
+        data.assumingMemoryBound(to: UnsafePointer<CChar>?.self).pointee = UnsafePointer(RetroCoreDirectories.savesCString)
+        return true
+    }
     guard command == 10, let data else { return false }
     return data.assumingMemoryBound(to: Int32.self).pointee == 1
 }
