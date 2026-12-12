@@ -275,7 +275,7 @@ final class MGBAEmulator: ObservableObject {
         serializeSize = getSerializeSize; serialize = serializeState; unserialize = unserializeState
         let states = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("SaveStates", isDirectory: true)
         try? FileManager.default.createDirectory(at: states, withIntermediateDirectories: true)
-        let gameIdentity = "\(gameSystemFolder(romURL))_\(romURL.deletingPathExtension().lastPathComponent)"
+        let gameIdentity = "\(gameSystemFolder(romURL))_\(romURL.deletingLastPathComponent().lastPathComponent)_\(romURL.lastPathComponent)"
         let safeIdentity = gameIdentity.replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: " ", with: "_")
         saveStateURL = states.appendingPathComponent(safeIdentity + ".state")
         isLoaded = true
