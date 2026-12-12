@@ -31,13 +31,23 @@ final class GameLibrary: ObservableObject {
             let destination = folder.appendingPathComponent(batchFolder, isDirectory: true)
             do {
                 try FileManager.default.createDirectory(at: destination, withIntermediateDirectories: true)
-                var imported: [PocketGame] = []
+                var copiedNames: [String] = []
                 for source in urls {
                     let access = source.startAccessingSecurityScopedResource()
                     defer { if access { source.stopAccessingSecurityScopedResource() } }
                     let target = destination.appendingPathComponent(source.lastPathComponent)
-                    try FileManager.default.copyItem(at: source, to: target)
-                    imported.append(PocketGame(title: source.deletingPathExtension().lastPathComponent, system: system, filename: source.lastPathComponent, storedFilename: batchFolder + "/" + source.lastPathComponent))
+                    if !FileManager.default.fileExists(atPath: target.path) {
+                        try FileManager.default.copyItem(at: source, to: target)
+                    }
+                    copiedNames.append(source.lastPathComponent)
+                }
+                // A CUE is the disc entry; its BIN tracks remain beside it as supporting files.
+                let cueFiles = copiedNames.filter { URL(fileURLWithPath: $0).pathExtension.lowercased() == "cue" }
+                let standaloneImages = copiedNames.filter { ["chd", "iso", "pbp"].contains(URL(fileURLWithPath: $0).pathExtension.lowercased()) }
+                let primaryFiles = cueFiles.isEmpty ? standaloneImages : cueFiles
+                let entries = primaryFiles.isEmpty ? copiedNames.filter { URL(fileURLWithPath: $0).pathExtension.lowercased() == "bin" }.prefix(1).map { $0 } : primaryFiles
+                let imported = entries.map { name in
+                    PocketGame(title: URL(fileURLWithPath: name).deletingPathExtension().lastPathComponent, system: system, filename: name, storedFilename: batchFolder + "/" + name)
                 }
                 games.insert(contentsOf: imported.reversed(), at: 0)
             } catch {
