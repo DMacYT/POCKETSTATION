@@ -48,6 +48,8 @@ jobs:
           git clone https://github.com/libretro/libretro-super.git build/libretro-super
           cd build/libretro-super
           ./libretro-fetch.sh fceumm snes9x genesis_plus_gx
+          # Apple arm64 does not support legacy 32-bit ARM compiler flags.
+          find . -type f \( -name 'Makefile' -o -name 'Makefile.libretro' \) -print0 | xargs -0 sed -i '' -e 's/-mno-thumb//g' -e 's/-marm//g'
           ./libretro-build-ios-arm64.sh fceumm snes9x genesis_plus_gx
           cd ../..
           mkdir -p POCKETSTATION/Cores
