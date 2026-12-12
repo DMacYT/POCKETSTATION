@@ -58,11 +58,11 @@ private enum PCSXPreset {
         case "pcsx_rearmed_gpu_thread_rendering":
             return UnsafePointer(selected == "Максимальная скорость" ? enabled : auto)
         case "pcsx_rearmed_dithering":
-            return UnsafePointer(selected == "Качество" ? force : (selected == "performance" ? disabled : enabled))
+            return UnsafePointer(selected == "Качество" ? force : (selected == "Максимальная скорость" ? disabled : enabled))
         case "pcsx_rearmed_rgb32_output":
             return UnsafePointer(selected == "Качество" ? enabled : disabled)
         case "pcsx_rearmed_frameskip_interval":
-            return UnsafePointer(selected == "performance" ? two : one)
+            return UnsafePointer(selected == "Максимальная скорость" ? two : one)
         default: return nil
         }
     }
