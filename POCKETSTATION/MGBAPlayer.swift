@@ -593,6 +593,10 @@ final class MGBAEmulator: ObservableObject {
         return base.deletingPathExtension().appendingPathExtension("slot\(slot)").appendingPathExtension("state")
     }
 
+    private func stateBackupURL(slot: Int) -> URL? {
+        stateURL(slot: slot)?.appendingPathExtension("previous")
+    }
+
     private func startAutoSaveTimer() {
         autoSaveTimer?.invalidate()
         guard UserDefaults.standard.object(forKey: "ps_autoSave") as? Bool ?? true else { return }
@@ -640,8 +644,27 @@ final class MGBAEmulator: ObservableObject {
             status = "Слот \(slot) несовместим с текущей версией ядра"
             return
         }
+        // Keep the current progress so a mistaken load can be undone.
+        if let serialize, let backupURL = stateBackupURL(slot: slot) {
+            var backup = Data(count: expectedSize)
+            let backedUp = backup.withUnsafeMutableBytes { bytes in serialize(bytes.baseAddress, expectedSize) }
+            if backedUp { try? backup.write(to: backupURL, options: .atomic) }
+        }
         let success = data.withUnsafeBytes { bytes in unserialize(bytes.baseAddress, data.count) }
-        status = success ? "Загружен слот \(slot)" : "Файл сохранения повреждён или несовместим"
+        status = success ? "Загружен слот \(slot). Предыдущее состояние сохранено" : "Файл сохранения повреждён или несовместим"
+    }
+
+    func restorePreviousState(slot: Int = 1) {
+        guard (1...5).contains(slot), isLoaded, let unserialize,
+              let expectedSize = serializeSize?(), expectedSize > 0,
+              expectedSize <= 64 * 1024 * 1024,
+              let url = stateBackupURL(slot: slot),
+              let data = try? Data(contentsOf: url), data.count == expectedSize else {
+            status = "Предыдущее состояние для слота \(slot) не найдено"
+            return
+        }
+        let success = data.withUnsafeBytes { bytes in unserialize(bytes.baseAddress, data.count) }
+        status = success ? "Предыдущее состояние восстановлено" : "Не удалось восстановить предыдущее состояние"
     }
     func stop() {
         autoSaveTimer?.invalidate(); autoSaveTimer = nil
