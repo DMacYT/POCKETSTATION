@@ -33,14 +33,14 @@ final class GameLibrary: ObservableObject {
         let regularFiles = urls.filter { $0.pathExtension.lowercased() != "zip" }
         for archive in archives { _ = importArchive(archive, system: system) }
         if regularFiles.isEmpty { return }
-        let urls = regularFiles
+        let filesToImport = regularFiles
         if system == "PlayStation" {
             let batchFolder = UUID().uuidString
             let destination = folder.appendingPathComponent(batchFolder, isDirectory: true)
             do {
                 try FileManager.default.createDirectory(at: destination, withIntermediateDirectories: true)
                 var copiedNames: [String] = []
-                for source in urls {
+                for source in filesToImport {
                     let access = source.startAccessingSecurityScopedResource()
                     defer { if access { source.stopAccessingSecurityScopedResource() } }
                     let target = destination.appendingPathComponent(source.lastPathComponent)
