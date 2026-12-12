@@ -230,13 +230,13 @@ struct SettingsPanel: View {
        Image(systemName: "gamecontroller").foregroundStyle(accent).frame(width: 28)
        Text(system).font(.system(size: 13, weight: .semibold))
        Spacer()
-       Text(["Game Boy", "Game Boy Color", "Game Boy Advance"].contains(system) ? "mGBA • frontend в работе" : (system == "Xbox (2001)" ? "xemu • экспериментально" : "Ядро не подключено")).font(.system(size: 10)).foregroundStyle(.secondary)
+       Text(["Game Boy", "Game Boy Color", "Game Boy Advance"].contains(system) ? "mGBA • игровой экран + save states" : (system == "Xbox (2001)" ? "xemu • экспериментально" : "Ядро не подключено")).font(.system(size: 10)).foregroundStyle(.secondary)
       }.padding(.vertical, 5)
      }
     }
     HStack(spacing: 8) {
      Image(systemName: "info.circle").foregroundStyle(accent)
-     Text("Настройки сохраняются на устройстве. Параметры эмуляции начнут влиять на игру после подключения соответствующих ядер.")
+     Text("Настройки интерфейса сохраняются на устройстве. Часть параметров эмуляции пока является заделом и не применяется к игровому ядру.")
       .font(.system(size: 11)).foregroundStyle(.secondary)
     }.padding(14).background(.white.opacity(0.045), in: RoundedRectangle(cornerRadius: 14))
     Text("POCKETSTATION 0.2 • EARLY BUILD").font(.system(size: 9, weight: .bold)).tracking(1.5).foregroundStyle(.tertiary).frame(maxWidth: .infinity).padding(.bottom, 20)
@@ -361,7 +361,7 @@ struct EmulatorLaunchView: View {
                         VStack(alignment: .leading, spacing: 8) {
                             Label("Что дальше", systemImage: "hammer").font(.system(size: 14, weight: .bold))
                             Text(["Game Boy", "Game Boy Color", "Game Boy Advance"].contains(game.system)
-                                 ? "mGBA уже собран для arm64 iOS и включён в приложение. Сейчас проверяется загрузка его Libretro API. Следующий обязательный этап — frontend для видео, звука, управления и игрового цикла; пока игры не запускаются."
+                                 ? "mGBA собран для arm64 iOS и встроен в приложение. Подключён Libretro frontend: загрузка ROM, игровой цикл, вывод кадров, экранное управление и сохранение/загрузка состояния. Аудиовывод пока не подключён; реальную совместимость конкретных ROM нужно проверить на устройстве."
                                  : (game.system == "Xbox (2001)" || game.system == "Xbox")
                                    ? "Xbox добавлен в библиотеку, но xemu пока не встроен. Для iPhone есть отдельный экспериментальный проект DukeX; интеграция его ядра требует отдельной сборки и адаптации."
                                    : "Файл уже хранится в библиотеке. Для реального запуска нужно собрать и встроить ядро этой платформы, а затем подключить его к frontend. Этот экран пока не запускает эмуляцию.")
