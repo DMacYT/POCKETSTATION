@@ -23,7 +23,7 @@ private struct RetroVariableValue {
     var value: UnsafePointer<CChar>?
 }
 private enum PCSXPreset {
-    static var selected = "balanced"
+    static var selected = "Баланс"
     static let frameskipKey = strdup("pcsx_rearmed_frameskip_type")!
     static let threadingKey = strdup("pcsx_rearmed_gpu_thread_rendering")!
     static let ditheringKey = strdup("pcsx_rearmed_dithering")!
@@ -287,7 +287,7 @@ final class MGBAEmulator: ObservableObject {
         default:
             switch ext {
             case "gba", "gb", "gbc": coreName = "mgba_libretro_ios"
-            case "cue", "iso", "chd", "pbp": coreName = "pcsx_rearmed_libretro_ios"
+            case "cue", "iso", "chd", "pbp", "m3u": coreName = "pcsx_rearmed_libretro_ios"
             case "nes": coreName = "fceumm_libretro_ios"
             case "smc", "sfc": coreName = "snes9x_libretro_ios"
             case "md", "gen", "bin": coreName = "genesis_plus_gx_libretro_ios"
@@ -331,7 +331,7 @@ final class MGBAEmulator: ObservableObject {
         }
         guard api() == 1 else { status = "Несовместимая версия Libretro API"; dlclose(handle); self.handle = nil; return }
 
-        PCSXPreset.selected = UserDefaults.standard.string(forKey: "ps_ps1Performance") ?? "balanced"
+        PCSXPreset.selected = UserDefaults.standard.string(forKey: "ps_ps1Performance") ?? "Баланс"
         setEnv(mgbaEnvironmentCallback)
         setVideo(mgbaVideoCallback)
         setAudio(mgbaAudioCallback)
@@ -344,8 +344,10 @@ final class MGBAEmulator: ObservableObject {
             geometry: RetroGeometry(baseWidth: 0, baseHeight: 0, maxWidth: 0, maxHeight: 0, aspectRatio: 0),
             timing: RetroTiming(fps: 60, sampleRate: isPlayStation ? 44100 : 32768)
         )
-        if let getAVInfo = symbol("retro_get_system_av_info", as: (@convention(c) (UnsafeMutablePointer<RetroAVInfo>?) -> Void).self) {
-            getAVInfo(&avInfo)
+        if let getAVInfo = symbol("retro_get_system_av_info", as: (@convention(c) (UnsafeMutableRawPointer?) -> Void).self) {
+            withUnsafeMutablePointer(to: &avInfo) { pointer in
+                getAVInfo(UnsafeMutableRawPointer(pointer))
+            }
         }
         coreFPS = (avInfo.timing.fps.isFinite && avInfo.timing.fps >= 20 && avInfo.timing.fps <= 120) ? avInfo.timing.fps : 60
 
