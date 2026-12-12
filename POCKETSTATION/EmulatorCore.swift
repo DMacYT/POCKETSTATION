@@ -5,6 +5,7 @@ import Darwin
 enum EmulatorCoreStatus: String {
     case notIntegrated = "Ядро не подключено"
     case experimental = "Экспериментальная интеграция"
+    case binaryBundled = "Бинарник встроен; frontend не готов"
     case ready = "Готово"
     case needsBIOS = "Нужен BIOS"
 }
@@ -22,7 +23,7 @@ enum EmulatorCoreCatalog {
     static let systems: [EmulatorSystemInfo] = [
         .init(id: "PlayStation", title: "PlayStation", extensions: ["cue", "bin", "iso", "chd", "pbp"], coreName: "PCSX-ReARMed / SwanStation", status: .notIntegrated, note: "Планируется интеграция PS1-ядра. Для части игр может потребоваться BIOS."),
         .init(id: "PSP", title: "PSP", extensions: ["iso", "cso", "chd"], coreName: "PPSSPP", status: .notIntegrated, note: "PPSSPP требует отдельной адаптации под iOS и тестирования производительности."),
-        .init(id: "Game Boy", title: "Game Boy", extensions: ["gb"], coreName: "mGBA", status: .notIntegrated, note: "Использует тот же mGBA libretro core. Для запуска нужен общий Libretro frontend."),
+        .init(id: "Game Boy", title: "Game Boy", extensions: ["gb"], coreName: "mGBA", status: .binaryBundled, note: "Использует тот же mGBA libretro core. Для запуска нужен общий Libretro frontend."),
         .init(id: "Game Boy Color", title: "Game Boy Color", extensions: ["gbc"], coreName: "mGBA", status: .notIntegrated, note: "Использует тот же mGBA libretro core. Для запуска нужен общий Libretro frontend."),
         .init(id: "Game Boy Advance", title: "Game Boy Advance", extensions: ["gba"], coreName: "mGBA", status: .notIntegrated, note: "mGBA выбран первым ядром. Планируется сборка официального libretro-core под arm64 iOS. Для запуска ещё нужен frontend: callbacks Libretro, вывод кадров, звук, ввод и управление жизненным циклом ядра."),
         .init(id: "Nintendo DS", title: "Nintendo DS", extensions: ["nds"], coreName: "melonDS", status: .notIntegrated, note: "Потребуется поддержка двух экранов и сенсорного ввода."),
