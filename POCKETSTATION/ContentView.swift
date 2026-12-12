@@ -210,6 +210,8 @@ struct GameDetail: View {
 struct SettingsPanel: View {
  let accent: Color
  @State private var importingPS1BIOS = false
+ @State private var importingDSFirmware = false
+ @State private var dsFirmwareMessage = "Файлы melonDS DS не добавлены"
  @State private var biosMessage = "Проверка BIOS…"
  @AppStorage("ps_theme") private var theme = "OLED"
  @AppStorage("ps_accent") private var accentName = "Красный"
@@ -295,6 +297,31 @@ struct SettingsPanel: View {
        .font(.system(size: 12, weight: .semibold)).foregroundStyle(accent)
      }
      Text(biosMessage).font(.system(size: 10)).foregroundStyle(.secondary)
+     Button { importingDSFirmware = true } label: {
+      Label("Импортировать BIOS / firmware Nintendo DS", systemImage: "rectangle.stack")
+       .font(.system(size: 12, weight: .semibold)).foregroundStyle(accent)
+     }
+     Text(dsFirmwareMessage).font(.system(size: 10)).foregroundStyle(.secondary)
+     .fileImporter(isPresented: $importingDSFirmware, allowedContentTypes: [.item], allowsMultipleSelection: true) { result in
+      switch result {
+      case .success(let urls):
+       let root = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        .appendingPathComponent("BIOS", isDirectory: true)
+        .appendingPathComponent("melonDS DS", isDirectory: true)
+       try? FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+       var copied = 0
+       for source in urls {
+        let access = source.startAccessingSecurityScopedResource()
+        defer { if access { source.stopAccessingSecurityScopedResource() } }
+        let destination = root.appendingPathComponent(source.lastPathComponent)
+        try? FileManager.default.removeItem(at: destination)
+        if (try? FileManager.default.copyItem(at: source, to: destination)) != nil { copied += 1 }
+       }
+       dsFirmwareMessage = copied > 0 ? "Добавлено файлов Nintendo DS: \\(copied)" : "Файлы не скопированы."
+      case .failure(let error):
+       dsFirmwareMessage = "Ошибка импорта: \\(error.localizedDescription)"
+      }
+     }
      .fileImporter(isPresented: $importingPS1BIOS, allowedContentTypes: [.item], allowsMultipleSelection: true) { result in
       switch result {
       case .success(let urls):
