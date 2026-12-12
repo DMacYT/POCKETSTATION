@@ -12,6 +12,7 @@ struct ContentView: View {
     @State private var selected: PocketGame?
     @State private var favoritesOnly = false
     @AppStorage("ps_grid") private var gridLayout = false
+    @AppStorage("ps_confirmDelete") private var confirmDelete = true
     @State private var pendingDelete: PocketGame?
     private let accent = Color(red: 0.94, green: 0.12, blue: 0.16)
     private var visible: [PocketGame] {
@@ -103,7 +104,7 @@ struct ContentView: View {
                                 Button { selected = game } label: { GameGridCard(game: game, accent: accent) }.buttonStyle(.plain)
                                     .contextMenu {
                                         Button(game.isFavorite ? "Убрать из избранного" : "В избранное", systemImage: "star") { library.toggleFavorite(game) }
-                                        Button("Удалить", systemImage: "trash", role: .destructive) { pendingDelete = game }
+                                        Button("Удалить", systemImage: "trash", role: .destructive) { if confirmDelete { pendingDelete = game } else { library.delete(game) } }
                                     }
                             }
                         }
