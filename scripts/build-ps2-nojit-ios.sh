@@ -21,6 +21,38 @@ if [[ "$ACTUAL_REVISION" != "$IPSX2_REVISION" ]]; then
   exit 1
 fi
 
+# Enforce No-JIT in the vendored build source, not merely through default INI values.
+# 1) Force the upstream entitlement clamp on every device.
+# 2) Map any explicit "jit" INI value to IV2, so a stale/user-edited config cannot enable JIT.
+python3 - "$SOURCE_DIR" <<'PY'
+from pathlib import Path
+import sys
+
+root = Path(sys.argv[1])
+darwin = root / "src/cpp/common/Darwin/DarwinMisc.cpp"
+vm = root / "src/cpp/pcsx2/VMManager.cpp"
+
+d = darwin.read_text()
+old_d = "int DarwinMisc::iPSX2_FORCE_EE_INTERP = 0;"
+new_d = "int DarwinMisc::iPSX2_FORCE_EE_INTERP = 1; // POCKETSTATION: hard No-JIT policy"
+if d.count(old_d) != 1:
+    raise SystemExit("No-JIT patch failed: expected exactly one FORCE_EE_INTERP default")
+darwin.write_text(d.replace(old_d, new_d, 1))
+
+v = vm.read_text()
+old_v = 'if (v == "jit")    return ENG_JIT;'
+new_v = 'if (v == "jit")    return ENG_IV2; // POCKETSTATION: never select JIT'
+if v.count(old_v) != 1:
+    raise SystemExit("No-JIT patch failed: expected exactly one JIT mode parser")
+vm.write_text(v.replace(old_v, new_v, 1))
+
+if "FORCE_EE_INTERP = 1; // POCKETSTATION: hard No-JIT policy" not in darwin.read_text():
+    raise SystemExit("No-JIT verification failed: force flag missing")
+if 'if (v == "jit")    return ENG_IV2; // POCKETSTATION: never select JIT' not in vm.read_text():
+    raise SystemExit("No-JIT verification failed: parser clamp missing")
+print("POCKETSTATION hard No-JIT source patch applied and verified.")
+PY
+
 # This builds the PCSX2 engine library only, not the upstream iPSX2 app.
 # The upstream App Store configuration uses IV2/interpreter modes and removes
 # JIT from the UI. The library is not linked into POCKETSTATION until its
@@ -55,10 +87,10 @@ printf '%s\n' "$ACTUAL_REVISION" > "$PWD/build/ps2-nojit/UPSTREAM-REVISION.txt"
 cat > "$PWD/build/ps2-nojit/BUILD-CONFIG.txt" <<'CONFIG'
 Target: iOS device / arm64
 Upstream: otti83/iPSX2
-CPU execution policy: interpreter/IV2 only at runtime; JIT must remain disabled
+CPU execution policy: hard-patched interpreter/IV2 only; JIT mode parser is clamped
 Renderer: Vulkan disabled; upstream iOS Metal path to be integrated separately
 Deployment target: iOS 18.0 (matches upstream iPSX2 requirement)
-Artifact: PCSX2 engine static library only; not yet linked into POCKETSTATION
+Artifact: PCSX2 engine static library only; not yet linked into POCKETSTATION\nNo-JIT enforcement: DarwinMisc force flag + JIT INI mode mapped to IV2
 CONFIG
 
 file "$PWD/build/ps2-nojit/libPCSX2.a"
