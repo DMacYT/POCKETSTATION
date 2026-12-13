@@ -74,6 +74,32 @@ POCKETSTATION должен оставаться владельцем UIApplicati
    - сохранить upstream ресурсные пути (GameIndex, patches, controller DB, fonts, fullscreen UI и т. д.) либо явно отключить неподдерживаемые функции;
    - не считать сборку успешной только потому, что архивы `.a` существуют: финальная линковка приложения — обязательная проверка.
 
+## API bridge: что реально можно переиспользовать
+
+В pinned `iPSX2Bridge.h/.mm` найдены следующие группы API:
+
+| Группа | Upstream API | Что потребуется POCKETSTATION |
+|---|---|---|
+| Boot/shutdown | `requestVMBoot`, `requestVMShutdown`, `bootGameAtPath:` | Не вызывать boot notifications без собственного VM coordinator: они обрабатываются `ios_main.mm`, которого в POCKETSTATION быть не должно. |
+| State | `isVMRunning`, `isPaused`, `setPaused:`, `frameAdvance` | Вызовы состояния должны идти через корректный CPU-thread dispatcher. |
+| Video | `gameRenderView` | Upstream возвращает глобальный UIView из `ios_main.mm`; POCKETSTATION должен создать свой render host и предоставить drawable/Metal surface через отдельный адаптер. |
+| Input | `setPadButton:pressed:`, `setLeftStickX:Y:`, `setRightStickX:Y:` | Можно воспроизвести mapping DS2, но pad должен быть получен после инициализации VM и защищён от гонки при shutdown. |
+| Audio | `setAudioVolume:`, `setAudioMuted:` | SPU2 callbacks/output должны быть реально подключены к iOS audio session; только setter громкости не создаёт audio output device. |
+| Save states | `saveStateToSlot:`, `loadStateFromSlot:backup:`, `saveStateSlots` | Требуется VM thread queue и каталог сохранений с устойчивым game serial/CRC. |
+| BIOS/game files | `biosDirectory`, `availableBIOSes`, `bootGameAtPath:` | Нужен единый sandbox path mapping между POCKETSTATION импортом и `EmuFolders`; импортёр сам по себе не инициализирует BIOS subsystem. |
+
+Критическая деталь: `requestVMBoot` и `requestVMShutdown` только публикуют NSNotification (`iPSX2RequestVMBoot` / `iPSX2RequestVMShutdown`). VM thread и обработчики уведомлений находятся в `ios_main.mm`. Значит, добавление `iPSX2Bridge.mm` в POCKETSTATION без собственного coordinator не даст рабочего запуска. Это не готовый автономный C API.
+
+Минимальная корректная последовательность для POCKETSTATION должна быть реализована на уровне отдельного host runtime:
+1. Configure data/cache/resource roots и Host settings до первого обращения к VM.
+2. Создать и проверить SDL/Metal host surface под управлением POCKETSTATION.
+3. Инициализировать host CPU queue и PCSX2 VM subsystem ровно один раз.
+4. На CPU thread выполнить BIOS validation и VM boot с абсолютным game path.
+5. Перевести frame/audio output в lifecycle POCKETSTATION; поддержать background/foreground и безопасную отмену boot.
+6. На stop дождаться завершения VM/CPU callbacks, сохранить NVM/memory cards, освободить renderer/audio/SDL resources в корректном порядке.
+
+Пункты выше — контракт, а не утверждение, что эти шаги уже реализованы. Их точные C++ entry points должны быть установлены по upstream implementation и подтверждены линковкой/тестом, прежде чем писать bridge code.
+
 ## No-JIT инварианты
 
 - Сборка фиксирует проверенную upstream revision.
