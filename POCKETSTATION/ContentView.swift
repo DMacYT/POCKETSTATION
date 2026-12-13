@@ -11,6 +11,7 @@ struct ContentView: View {
     @State private var tab = 0
     @State private var selected: PocketGame?
     @State private var favoritesOnly = false
+    @AppStorage("ps_autoImport") private var autoImport = false
     @AppStorage("ps_grid") private var gridLayout = false
     @AppStorage("ps_confirmDelete") private var confirmDelete = true
     @State private var pendingDelete: PocketGame?
