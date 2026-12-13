@@ -57,7 +57,7 @@ Target: iOS device / arm64
 Upstream: otti83/iPSX2
 CPU execution policy: interpreter/IV2 only at runtime; JIT must remain disabled
 Renderer: Vulkan disabled; upstream iOS Metal path to be integrated separately
-Deployment target used by upstream: iOS 18.0
+Deployment target: iOS 18.0 (matches upstream iPSX2 requirement)
 Artifact: PCSX2 engine static library only; not yet linked into POCKETSTATION
 CONFIG
 
