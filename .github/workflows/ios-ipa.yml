@@ -71,9 +71,9 @@ jobs:
             cp "$CORE_PATH" "POCKETSTATION/Cores/${core}_libretro_ios.dylib"
             file "POCKETSTATION/Cores/${core}_libretro_ios.dylib"
           done
-          PS1_CORE="$(find build/libretro-super/dist/ios-arm64 -type f -name 'pcsx_rearmed_interpreter_libretro_ios.dylib' -print -quit)"
+          PS1_CORE="$(find build/libretro-super/dist/ios-arm64 -type f -name 'pcsx_rearmed_libretro_ios.dylib' -print -quit)"
           if [ -z "$PS1_CORE" ]; then
-            echo "PCSX-ReARMed interpreter core was not produced"
+            echo "PCSX-ReARMed iOS core was not produced"
             find build/libretro-super/dist/ios-arm64 -type f -iname '*pcsx*' -print
             exit 1
           fi
