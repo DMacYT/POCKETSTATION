@@ -15,7 +15,8 @@ VMCoordinator::~VMCoordinator()
 bool VMCoordinator::Start(VMBootParameters boot_parameters)
 {
     std::lock_guard<std::mutex> lock(m_lifecycle_mutex);
-    if (m_worker.joinable() || m_state.load(std::memory_order_acquire) != RuntimeState::Stopped)
+    const RuntimeState current = m_state.load(std::memory_order_acquire);
+    if (m_worker.joinable() || (current != RuntimeState::Stopped && current != RuntimeState::Failed))
         return false;
 
     m_stop_requested.store(false, std::memory_order_release);
@@ -28,8 +29,13 @@ void VMCoordinator::RequestStop()
 {
     m_stop_requested.store(true, std::memory_order_release);
     RuntimeState expected = RuntimeState::Running;
-    m_state.compare_exchange_strong(expected, RuntimeState::Stopping,
-                                    std::memory_order_acq_rel);
+    if (!m_state.compare_exchange_strong(expected, RuntimeState::Stopping,
+                                         std::memory_order_acq_rel))
+    {
+        expected = RuntimeState::Starting;
+        m_state.compare_exchange_strong(expected, RuntimeState::Stopping,
+                                        std::memory_order_acq_rel);
+    }
 }
 
 void VMCoordinator::Join()
@@ -56,8 +62,14 @@ void VMCoordinator::WorkerMain(VMBootParameters boot_parameters)
     }
     cpu_thread_initialized = true;
 
-    if (!m_stop_requested.load(std::memory_order_acquire))
-        vm_initialized = VMManager::Initialize(std::move(boot_parameters));
+    if (m_stop_requested.load(std::memory_order_acquire))
+    {
+        VMManager::Internal::CPUThreadShutdown();
+        m_state.store(RuntimeState::Stopped, std::memory_order_release);
+        return;
+    }
+
+    vm_initialized = VMManager::Initialize(std::move(boot_parameters));
 
     if (vm_initialized)
     {
@@ -85,7 +97,10 @@ void VMCoordinator::WorkerMain(VMBootParameters boot_parameters)
     if (cpu_thread_initialized)
         VMManager::Internal::CPUThreadShutdown();
 
-    m_state.store(vm_initialized ? RuntimeState::Stopped : RuntimeState::Failed,
-                  std::memory_order_release);
+    const RuntimeState final_state =
+        (vm_initialized || m_stop_requested.load(std::memory_order_acquire))
+            ? RuntimeState::Stopped
+            : RuntimeState::Failed;
+    m_state.store(final_state, std::memory_order_release);
 }
 } // namespace PocketStation::PS2
