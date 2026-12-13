@@ -14,7 +14,7 @@ struct PocketGame: Identifiable, Codable, Equatable {
 final class GameLibrary: ObservableObject {
     @Published var games: [PocketGame] = [] { didSet { save() } }
     @Published var importFeedback: String?
-    let systems = ["Все системы", "Game Boy", "Game Boy Color", "Game Boy Advance", "NES", "SNES", "Sega Mega Drive"]
+    let systems = ["Все системы", "Game Boy", "Game Boy Color", "Game Boy Advance", "NES", "SNES", "Sega Mega Drive", "PlayStation", "PSP", "Nintendo DS", "Nintendo 64"]
     private let folder: URL
     private let metadata: URL
 
@@ -44,7 +44,15 @@ final class GameLibrary: ObservableObject {
             "smc": "SNES",
             "sfc": "SNES",
             "md": "Sega Mega Drive",
-            "gen": "Sega Mega Drive"
+            "gen": "Sega Mega Drive",
+            "cue": "PlayStation",
+            "cso": "PSP",
+            "nds": "Nintendo DS",
+            "dsi": "Nintendo DS",
+            "ids": "Nintendo DS",
+            "n64": "Nintendo 64",
+            "z64": "Nintendo 64",
+            "v64": "Nintendo 64"
         ]
         if let system = byExtension[ext] { return system }
 
@@ -68,7 +76,10 @@ final class GameLibrary: ObservableObject {
             let extensionMap: [String: String] = [
                 "gb": "Game Boy", "gbc": "Game Boy Color", "gba": "Game Boy Advance",
                 "nes": "NES", "smc": "SNES", "sfc": "SNES",
-                "md": "Sega Mega Drive", "gen": "Sega Mega Drive"
+                "md": "Sega Mega Drive", "gen": "Sega Mega Drive",
+                "cue": "PlayStation", "cso": "PSP",
+                "nds": "Nintendo DS", "dsi": "Nintendo DS", "ids": "Nintendo DS",
+                "n64": "Nintendo 64", "z64": "Nintendo 64", "v64": "Nintendo 64"
             ]
             let candidates = Set(archive.compactMap { entry -> String? in
                 guard entry.type == .file else { return nil }
