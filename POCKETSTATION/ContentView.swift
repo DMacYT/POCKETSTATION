@@ -21,7 +21,7 @@ struct ContentView: View {
     @State private var logoPulse = false
     @AppStorage("ps_theme") private var theme = "OLED"
     @AppStorage("ps_accent") private var accentName = "Красный"
-    private let appVersion = "1.0.6"
+    private let appVersion = "1.0.7"
     private var accent: Color {
         switch accentName {
         case "Синий": return Color(red: 0.20, green: 0.55, blue: 1.0)
