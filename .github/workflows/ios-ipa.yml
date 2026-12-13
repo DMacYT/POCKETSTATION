@@ -51,7 +51,7 @@ jobs:
           cp build/mgba/LICENSE POCKETSTATION/Cores/mGBA-LICENSE.txt
           echo "mGBA source revision: $(git -C build/mgba rev-parse HEAD)"
           file POCKETSTATION/Cores/mgba_libretro_ios.dylib
-      - name: Build NES, SNES, Mega Drive, PS1 and Nintendo DS Libretro cores
+      - name: Build NES, SNES, Mega Drive, PS1, Nintendo DS and Nintendo 64 Libretro cores
         run: |
           git clone https://github.com/libretro/libretro-super.git build/libretro-super
           cd build/libretro-super
