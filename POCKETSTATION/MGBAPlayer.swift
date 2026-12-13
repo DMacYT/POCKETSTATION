@@ -855,11 +855,11 @@ struct MGBAPlayerView: View {
                         Spacer(minLength: 4)
                         Text(game.title).font(.system(size: 14, weight: .bold)).lineLimit(1)
                         Spacer(minLength: 4)
-                        Menu { ForEach(1...5, id: \\.self) { slot in Button("Сохранить в слот \\(slot)") { emulator.saveGameState(slot: slot) } } } label: { Image(systemName: "square.and.arrow.down").font(.system(size: 16)) }
-                        Menu { ForEach(1...5, id: \\.self) { slot in Button("Загрузить слот \\(slot)") { emulator.loadGameState(slot: slot) } }; Divider(); Button("Отменить последнюю загрузку") { emulator.restorePreviousState(slot: 1) } } label: { Image(systemName: "arrow.down.to.line").font(.system(size: 16)) }
+                        Menu { ForEach(1...5, id: \.self) { slot in Button("Сохранить в слот \(slot)") { emulator.saveGameState(slot: slot) } } } label: { Image(systemName: "square.and.arrow.down").font(.system(size: 16)) }
+                        Menu { ForEach(1...5, id: \.self) { slot in Button("Загрузить слот \(slot)") { emulator.loadGameState(slot: slot) } }; Divider(); Button("Отменить последнюю загрузку") { emulator.restorePreviousState(slot: 1) } } label: { Image(systemName: "arrow.down.to.line").font(.system(size: 16)) }
                         Button { showControlSettings = true } label: { Image(systemName: "slider.horizontal.3").font(.system(size: 16)) }
                         if game.system == "PlayStation", emulator.discCount > 1 {
-                            Menu { ForEach(0..<emulator.discCount, id: \\.self) { index in Button("Диск \\(index + 1)") { emulator.selectDisc(index) } } } label: { Image(systemName: "opticaldiscdrive").font(.system(size: 16)) }
+                            Menu { ForEach(0..<emulator.discCount, id: \.self) { index in Button("Диск \(index + 1)") { emulator.selectDisc(index) } } } label: { Image(systemName: "opticaldiscdrive").font(.system(size: 16)) }
                         }
                         Button { emulator.togglePause() } label: { Image(systemName: emulator.isPaused ? "play.fill" : "pause.fill").font(.system(size: 16)) }
                         Button { showControls.toggle() } label: { Image(systemName: "gamecontroller").font(.system(size: 17)) }
@@ -895,7 +895,7 @@ struct MGBAPlayerView: View {
                             onChange: { customControls = $0 })
                             .frame(maxWidth: .infinity).frame(height: 176 * buttonScale).padding(.horizontal, 8)
                     }
-                    HStack { Text(emulator.status).lineLimit(1); Spacer(); if showFPS { Text("\\(emulator.fps) FPS · \\(emulator.frameTimeMs, specifier: "%.1f") ms") } }
+                    HStack { Text(emulator.status).lineLimit(1); Spacer(); if showFPS { Text("\(emulator.fps) FPS · \(emulator.frameTimeMs, specifier: "%.1f") ms") } }
                         .font(.system(size: 10, weight: .medium, design: .monospaced)).foregroundStyle(.white.opacity(0.5)).padding(.horizontal, 14).padding(.bottom, isLandscape ? 2 : 8)
                 }
                 if isLandscape && showControls && virtualPad {
@@ -928,7 +928,7 @@ struct MGBAPlayerView: View {
         .sheet(isPresented: $showControlSettings) { controlSettingsSheet }
     }
 
-    private var gameProfileKey: String { "ps_game_profile_\\(game.id.uuidString)" }
+    private var gameProfileKey: String { "ps_game_profile_\(game.id.uuidString)" }
 
     private func loadGameProfile() {
         guard !profileLoaded else { return }
@@ -941,7 +941,7 @@ struct MGBAPlayerView: View {
             showFPS = saved.showFPS
             frameskip = saved.frameskip
             audioQuality = saved.audioQuality
-        } else if let legacyData = UserDefaults.standard.data(forKey: "ps_custom_controls_\\(game.id.uuidString)"),
+        } else if let legacyData = UserDefaults.standard.data(forKey: "ps_custom_controls_\(game.id.uuidString)"),
                   let legacyControls = try? JSONDecoder().decode([TouchControlButton].self, from: legacyData) {
             let defaults = GameSettingsProfile.defaults(for: game.system)
             customControls = legacyControls
