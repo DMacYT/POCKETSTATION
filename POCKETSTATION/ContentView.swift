@@ -358,10 +358,8 @@ struct SettingsPanel: View {
  let accent: Color
  @Binding var showTutorial: Bool
  @Binding var tutorialPage: Int
- @State private var importingPS1BIOS = false
- @State private var importingDSFirmware = false
- @State private var dsFirmwareMessage = "Файлы melonDS DS не добавлены"
- @State private var biosMessage = "Проверка BIOS…"
+ @State private var importingPS2BIOS = false
+ @State private var ps2BIOSMessage = "BIOS PS2 не добавлен"
  @AppStorage("ps_theme") private var theme = "OLED"
  @AppStorage("ps_accent") private var accentName = "Красный"
  @AppStorage("ps_language") private var language = "Русский"
@@ -461,6 +459,15 @@ struct SettingsPanel: View {
      Text("Автоимпорт поддерживает GB, GBC, GBA, NES, SNES, Mega Drive, Game Gear, Master System и SG-1000. ZIP можно импортировать, выбрав платформу вручную. BIN и ISO требуют ручного выбора из-за неоднозначных расширений.")
       .font(.system(size: 11)).foregroundStyle(.secondary)
     }
+    section("PlayStation 2 BIOS", icon: "opticaldisc") {
+     Text(ps2BIOSMessage).font(.system(size: 11)).foregroundStyle(.secondary)
+     Button { importingPS2BIOS = true } label: {
+      Label("Импортировать BIOS PS2", systemImage: "square.and.arrow.down")
+       .font(.system(size: 13, weight: .semibold)).foregroundStyle(.white)
+     }
+     Text("Выбери собственный BIOS-файл PS2. Он будет храниться локально в Application Support и не попадёт в IPA или репозиторий. Сейчас проверяется размер файла; проверка совместимости будет доступна после подключения ядра.")
+      .font(.system(size: 11)).foregroundStyle(.secondary)
+    }
     section("Режим без JIT", icon: "lock.shield") {
      Text("POCKETSTATION не требует JIT, StikDebug или постоянного подключения к компьютеру. В сборку включены ядра mGBA, FCEUmm, Snes9x, Genesis Plus GX, PCSX-ReARMed, melonDS DS, PPSSPP, Mupen64Plus-Next, Stella 2014, Mednafen PCE Fast и Handy. Совместимость ROM и производительность нужно проверять на устройстве.")
       .font(.system(size: 11)).foregroundStyle(.secondary)
@@ -483,13 +490,57 @@ struct SettingsPanel: View {
     Text("POCKETSTATION 1.3.0 • UPDATE").font(.system(size: 9, weight: .bold)).tracking(1.5).foregroundStyle(.tertiary).frame(maxWidth: .infinity).padding(.bottom, 20)
    }.padding(.horizontal, 20).padding(.top, 8)
   }
-  .onAppear { refreshPS1BIOSStatus() }
+  .fileImporter(isPresented: $importingPS2BIOS, allowedContentTypes: [.data], allowsMultipleSelection: false) { result in
+   switch result {
+   case .success(let urls):
+    if let url = urls.first { importPS2BIOS(from: url) }
+   case .failure(let error):
+    ps2BIOSMessage = "Ошибка импорта: \(error.localizedDescription)"
+   }
+  }
+  .onAppear { refreshPS2BIOSStatus() }
  }
- private func refreshPS1BIOSStatus() {
-  let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("BIOS", isDirectory: true)
-  let known = ["psxonpsp660.bin", "scph101.bin", "scph7001.bin", "scph5501.bin", "scph1001.bin"]
-  let existing = known.filter { FileManager.default.fileExists(atPath: folder.appendingPathComponent($0).path) }
-  biosMessage = existing.isEmpty ? "BIOS не найден — возможно использование HLE BIOS" : "Найдены BIOS: " + existing.joined(separator: ", ")
+ private var ps2BIOSFolder: URL {
+  FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+   .appendingPathComponent("POCKETSTATION", isDirectory: true)
+   .appendingPathComponent("PS2", isDirectory: true)
+   .appendingPathComponent("BIOS", isDirectory: true)
+ }
+ private func refreshPS2BIOSStatus() {
+  let files = (try? FileManager.default.contentsOfDirectory(at: ps2BIOSFolder, includingPropertiesForKeys: [.fileSizeKey])) ?? []
+  let biosFiles = files.filter { url in
+   let size = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+   return size >= 512 * 1024 && size <= 16 * 1024 * 1024
+  }
+  if let bios = biosFiles.first {
+   let mb = Double((try? bios.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0) / 1_048_576
+   ps2BIOSMessage = String(format: "BIOS найден: %@ (%.1f MB)", bios.lastPathComponent, mb)
+  } else {
+   ps2BIOSMessage = "BIOS PS2 не добавлен"
+  }
+ }
+ private func importPS2BIOS(from source: URL) {
+  let hasAccess = source.startAccessingSecurityScopedResource()
+  defer { if hasAccess { source.stopAccessingSecurityScopedResource() } }
+  do {
+   let attributes = try FileManager.default.attributesOfItem(atPath: source.path)
+   guard let size = (attributes[.size] as? NSNumber)?.intValue,
+         size >= 512 * 1024, size <= 16 * 1024 * 1024 else {
+    ps2BIOSMessage = "Файл не похож на BIOS PS2: допустимый размер 512 КБ–16 МБ."
+    return
+   }
+   try FileManager.default.createDirectory(at: ps2BIOSFolder, withIntermediateDirectories: true)
+   let safeName = source.lastPathComponent.isEmpty ? "ps2-bios.bin" : source.lastPathComponent
+   let destination = ps2BIOSFolder.appendingPathComponent(safeName)
+   if FileManager.default.fileExists(atPath: destination.path) {
+    try FileManager.default.removeItem(at: destination)
+   }
+   try FileManager.default.copyItem(at: source, to: destination)
+   let mb = Double(size) / 1_048_576
+   ps2BIOSMessage = String(format: "BIOS скопирован: %@ (%.1f MB). Проверка содержимого — после подключения ядра.", safeName, mb)
+  } catch {
+   ps2BIOSMessage = "Не удалось импортировать BIOS: \(error.localizedDescription)"
+  }
  }
  private func section<Content: View>(_ title: String, icon: String, @ViewBuilder content: () -> Content) -> some View {
   VStack(alignment: .leading, spacing: 12) {
