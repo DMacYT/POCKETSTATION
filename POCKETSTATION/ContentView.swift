@@ -295,55 +295,9 @@ struct SettingsPanel: View {
     }
     section("Библиотека и файлы", icon: "folder") {
      toggleRow("Подтверждать удаление", "Спрашивать перед удалением игры", $confirmDelete)
-     toggleRow("Проверять BIOS", "Показывать статус необходимых BIOS", $biosCheck)
-     Button { importingPS1BIOS = true } label: {
-      Label("Импортировать BIOS PlayStation", systemImage: "opticaldiscdrive")
-       .font(.system(size: 12, weight: .semibold)).foregroundStyle(accent)
-     }
-     Text(biosMessage).font(.system(size: 10)).foregroundStyle(.secondary)
-     Button { importingDSFirmware = true } label: {
-      Label("Импортировать BIOS / firmware Nintendo DS", systemImage: "rectangle.stack")
-       .font(.system(size: 12, weight: .semibold)).foregroundStyle(accent)
-     }
-     Text(dsFirmwareMessage).font(.system(size: 10)).foregroundStyle(.secondary)
-     .fileImporter(isPresented: $importingDSFirmware, allowedContentTypes: [.item], allowsMultipleSelection: true) { result in
-      switch result {
-      case .success(let urls):
-       let root = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-        .appendingPathComponent("BIOS", isDirectory: true)
-        .appendingPathComponent("melonDS DS", isDirectory: true)
-       try? FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
-       var copied = 0
-       for source in urls {
-        let access = source.startAccessingSecurityScopedResource()
-        defer { if access { source.stopAccessingSecurityScopedResource() } }
-        let destination = root.appendingPathComponent(source.lastPathComponent)
-        try? FileManager.default.removeItem(at: destination)
-        if (try? FileManager.default.copyItem(at: source, to: destination)) != nil { copied += 1 }
-       }
-       dsFirmwareMessage = copied > 0 ? "Добавлено файлов Nintendo DS: \\(copied)" : "Файлы не скопированы."
-      case .failure(let error):
-       dsFirmwareMessage = "Ошибка импорта: \\(error.localizedDescription)"
-      }
-     }
-     .fileImporter(isPresented: $importingPS1BIOS, allowedContentTypes: [.item], allowsMultipleSelection: true) { result in
-      switch result {
-      case .success(let urls):
-       let biosFolder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("BIOS", isDirectory: true)
-       try? FileManager.default.createDirectory(at: biosFolder, withIntermediateDirectories: true)
-       var copied = 0
-       for source in urls {
-        let access = source.startAccessingSecurityScopedResource()
-        defer { if access { source.stopAccessingSecurityScopedResource() } }
-        let destination = biosFolder.appendingPathComponent(source.lastPathComponent)
-        if !FileManager.default.fileExists(atPath: destination.path), (try? FileManager.default.copyItem(at: source, to: destination)) != nil { copied += 1 }
-       }
-       refreshPS1BIOSStatus()
-      case .failure(let error):
-       biosMessage = "Ошибка импорта: \(error.localizedDescription)"
-      }
-     }
-     toggleRow("Автоопределение системы", "По расширению файла", $autoImport)
+     toggleRow("Автоопределение платформы", "Определять систему по расширению ROM", $autoImport)
+     Text("Автоимпорт поддерживает GB, GBC, GBA, NES, SNES и Mega Drive. ZIP можно импортировать, выбрав платформу вручную. BIN и ISO требуют ручного выбора из-за неоднозначных расширений.")
+      .font(.system(size: 11)).foregroundStyle(.secondary)
     }
     section("Режим без JIT", icon: "lock.shield") {
      Text("POCKETSTATION v1.0.0 не требует JIT, StikDebug или постоянного подключения к компьютеру. В релиз включены только проверяемые no-JIT ядра: mGBA, FCEUmm, Snes9x и Genesis Plus GX. PS1, PSP, DS, N64 и Xbox не заявляются как поддерживаемые в этой версии.")
