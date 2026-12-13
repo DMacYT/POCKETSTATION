@@ -370,7 +370,7 @@ private enum PPSSPPOptions {
         "5x": UnsafePointer(strdup("2400x1360")!), "6x": UnsafePointer(strdup("2880x1632")!),
         "7x": UnsafePointer(strdup("3360x1904")!), "8x": UnsafePointer(strdup("3840x2176")!),
         "9x": UnsafePointer(strdup("4320x2448")!), "10x": UnsafePointer(strdup("4800x2720")!),
-        "Выкл.": UnsafePointer(off), "0": UnsafePointer(off), "disabled": UnsafePointer(off),
+        "Выкл.": UnsafePointer(off), "0": UnsafePointer(off),
         "1": UnsafePointer(one), "2": UnsafePointer(two), "3": UnsafePointer(three),
         "Авто": UnsafePointer(auto), "Автоматически": UnsafePointer(auto),
         "Ближайший": UnsafePointer(nearest), "Линейный": UnsafePointer(linear),
@@ -1222,6 +1222,7 @@ struct MGBAPlayerView: View {
     private var screenAspect: CGFloat {
         let ext = romURL.pathExtension.lowercased()
         if game.system == "Nintendo DS" { return 2.0 / 3.0 }
+        if game.system == "Game Gear" { return 10.0 / 9.0 }
         if game.system == "PSP" { return 16.0 / 9.0 }
         if ext == "gba" { return 3.0 / 2.0 }
         if ext == "gb" || ext == "gbc" { return 10.0 / 9.0 }
