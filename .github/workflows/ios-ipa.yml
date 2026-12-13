@@ -56,9 +56,16 @@ jobs:
           git clone https://github.com/libretro/libretro-super.git build/libretro-super
           cd build/libretro-super
           ./libretro-fetch.sh fceumm snes9x genesis_plus_gx pcsx_rearmed melondsds mupen64plus_next
+          # libpng's legacy Apple check tries to include the removed classic Mac fp.h on iOS.
+          find . -path '*/custom/dependencies/libpng/pngpriv.h' -exec sed -i '' 's/defined(TARGET_OS_MAC)/defined(TARGET_OS_MAC) \&\& !defined(__APPLE__)/' {} +
           sed -i '' -e 's/ -marm//g' -e 's/ -mno-thumb//g' libretro-config.sh
           find . -type f \( -name 'Makefile' -o -name 'Makefile.libretro' \) -print0 | xargs -0 sed -i '' -e 's/-mno-thumb//g' -e 's/-marm//g'
           ./libretro-build-ios-arm64.sh fceumm snes9x genesis_plus_gx pcsx_rearmed melondsds mupen64plus_next
+          # melonDS builds the correctly named iOS dylib without the helper's _ios suffix.
+          MELONDS_CORE="$(find libretro-melondsds -type f -name 'melondsds_libretro.dylib' -print -quit)"
+          if [ -n "$MELONDS_CORE" ]; then
+            cp "$MELONDS_CORE" dist/ios-arm64/melondsds_libretro_ios.dylib
+          fi
           cd ../..
           mkdir -p POCKETSTATION/Cores
           for core in fceumm snes9x genesis_plus_gx melondsds mupen64plus_next; do
