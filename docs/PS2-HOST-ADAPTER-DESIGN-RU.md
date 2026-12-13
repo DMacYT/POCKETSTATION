@@ -31,6 +31,14 @@ Pinned revision: `f6354b417efc7e48f6e51586d48e3c61749b5e7d`
 
 Следствие: отдельная сборка `PCSX2` — только первый compile milestone. Для интеграции потребуется выделить из upstream минимальный набор host support, переписать render/lifecycle ownership под POCKETSTATION и отдельно связать SDL3/PCSX2/resources. Полный upstream iOS executable как вложенное приложение не является корректной архитектурой.
 
+## Дополнительный upstream reference build
+
+Новый шаг `scripts/build-ps2-nojit-ios.sh` после сборки PCSX2 отдельно собирает target `iPSX2` и помещает его `iPSX2.app` в `build/ps2-nojit/upstream-reference/`. Проверяются Info.plist, наличие executable и архитектура arm64.
+
+Это диагностический reference artifact, не часть POCKETSTATION IPA и не готовый host adapter. Он нужен, чтобы иметь проверенный образец линковки SDL3/PCSX2, ObjC++ bridge, Swift frontend, Metal resources и upstream app bundle. `ios_main.mm` и второй app lifecycle остаются внутри reference app и не должны копироваться в POCKETSTATION.
+
+До распространения reference binary и любой производной интеграции требуется выполнить требования GPL-3.0+ для upstream iPSX2/PCSX2 и проверить совместимость лицензии всего приложения.
+
 ## Границы host adapter
 
 POCKETSTATION должен оставаться владельцем UIApplication lifecycle и SwiftUI навигации. От upstream переносится только runtime host слой, необходимый для запуска PCSX2 VM.
@@ -78,7 +86,8 @@ POCKETSTATION должен оставаться владельцем UIApplicati
 ## Этапы интеграции
 
 - [x] Добавить в SwiftUI локальный импорт пользовательского PS2 BIOS с проверкой диапазона размера и хранением вне IPA.
-- [ ] Получить успешный Release arm64 PCSX2 build и проверить архитектуру всех библиотек.
+- [x] Получить Release arm64 PCSX2 build и проверить архитектуру всех библиотек.
+- [ ] Собрать отдельный upstream iPSX2.app reference target и проверить его arm64 executable; это не является интеграцией POCKETSTATION.
 - [ ] Получить полный линковочный граф и runtime resources; устранить дубли и отсутствующие зависимости.
 - [ ] Выделить минимальный host runtime из upstream без `ios_main.mm` app entrypoint.
 - [ ] Добавить ObjC++ adapter и Swift wrapper в POCKETSTATION.
