@@ -1,0 +1,46 @@
+name: Build PS2 No-JIT runtime prototype
+
+on:
+  push:
+    branches: [feature/psvita-ps2-integration]
+    paths:
+      - ".github/workflows/ps2-nojit-core.yml"
+      - "scripts/build-ps2-nojit-ios.sh"
+      - "docs/NO_JIT_PS2_VITA_RESEARCH_RU.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pocketstation-ps2-nojit-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-ps2-interpreter:
+    name: Build iPSX2 interpreter core (iOS arm64)
+    runs-on: macos-15
+    timeout-minutes: 120
+    steps:
+      - name: Checkout POCKETSTATION
+        uses: actions/checkout@v4
+
+      - name: Select Xcode and install build tools
+        run: |
+          xcode-select -p
+          xcodebuild -version
+          brew install cmake ninja
+
+      - name: Build upstream iPSX2 PCSX2 core for iOS arm64
+        run: bash scripts/build-ps2-nojit-ios.sh
+
+      - name: Upload PS2 core build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: pocketstation-ps2-nojit-arm64
+          path: |
+            build/ps2-nojit/libPCSX2.a
+            build/ps2-nojit/UPSTREAM-REVISION.txt
+            build/ps2-nojit/BUILD-CONFIG.txt
+          if-no-files-found: error
+          retention-days: 14
