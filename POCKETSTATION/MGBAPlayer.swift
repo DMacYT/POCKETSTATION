@@ -964,51 +964,121 @@ struct MGBAPlayerView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
-                    Toggle("Режим перемещения кнопок", isOn: $isEditingControls)
-                    Text("Включи режим перемещения и перетаскивай кнопки прямо на игровом экране. Размер каждой кнопки настраивается отдельно.")
-                        .font(.system(size: 12)).foregroundStyle(.secondary)
-                    HStack {
-                        Text("Кнопки раскладки").font(.system(size: 15, weight: .bold))
-                        Spacer()
-                        Menu {
-                            ForEach(TouchControlButton.choices.indices, id: \\.self) { index in
-                                let item = TouchControlButton.choices[index]
-                                Button(item.1) {
-                                    guard !customControls.contains(where: { $0.buttonID == item.0 }) else { return }
-                                    customControls.append(TouchControlButton(id: UUID().uuidString, buttonID: item.0, label: item.1, x: 0.5, y: 0.5, size: 0.09))
-                                }
-                            }
-                        } label: { Label("Добавить", systemImage: "plus.circle.fill").foregroundStyle(.white) }
-                    }
-                    ForEach($customControls) { $control in
-                        VStack(alignment: .leading, spacing: 6) {
-                            HStack {
-                                Text(control.label.wrappedValue).font(.system(size: 13, weight: .semibold))
-                                Spacer()
-                                Text("Размер \(Int(control.size.wrappedValue * 1000))").font(.system(size: 10, design: .monospaced)).foregroundStyle(.secondary)
-                                Button(role: .destructive) { let id = control.id.wrappedValue; customControls.removeAll { $0.id == id } } label: { Image(systemName: "trash") }
-                            }
-                            Slider(value: $control.size, in: 0.055...0.20, step: 0.005).tint(.white)
-                        }.padding(10).background(.white.opacity(0.055), in: RoundedRectangle(cornerRadius: 12))
-                    }
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("Прозрачность").font(.system(size: 14, weight: .semibold))
-                        Slider(value: $padOpacity, in: 0.25...1.0, step: 0.05).tint(.white)
-                        Text("\(Int(padOpacity * 100))%").font(.system(size: 11, design: .monospaced)).foregroundStyle(.secondary)
-                    }
-                    Toggle("Показывать экранное управление", isOn: $virtualPad)
-                    Toggle("Показывать кнопки во время игры", isOn: $showControls)
-                    Button("Вернуть стандартную раскладку") { customControls = TouchControlButton.defaults(for: game.system); isEditingControls = false }
-                        .foregroundStyle(.white).font(.system(size: 14, weight: .semibold))
-                }.padding(20)
+                    controlEditingSection
+                    controlButtonsSection
+                    controlDisplaySection
+                }
+                .padding(20)
             }
             .navigationTitle("Редактор управления")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Готово") { showControlSettings = false }.foregroundStyle(.white) } }
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Готово") { showControlSettings = false }
+                        .foregroundStyle(.white)
+                }
+            }
         }
         .presentationDetents([.medium, .large])
         .preferredColorScheme(.dark)
     }
+
+    private var controlEditingSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Toggle("Режим перемещения кнопок", isOn: $isEditingControls)
+            Text("Включи режим перемещения и перетаскивай кнопки прямо на игровом экране. Размер каждой кнопки настраивается отдельно.")
+                .font(.system(size: 12))
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private var controlButtonsSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text("Кнопки раскладки")
+                    .font(.system(size: 15, weight: .bold))
+                Spacer()
+                addControlMenu
+            }
+            ForEach($customControls) { $control in
+                controlSizeRow(control: $control)
+            }
+        }
+    }
+
+    private var addControlMenu: some View {
+        Menu {
+            ForEach(TouchControlButton.choices.indices, id: \.self) { index in
+                addControlButton(at: index)
+            }
+        } label: {
+            Label("Добавить", systemImage: "plus.circle.fill")
+                .foregroundStyle(.white)
+        }
+    }
+
+    private func addControlButton(at index: Int) -> some View {
+        let item = TouchControlButton.choices[index]
+        return Button(item.1) {
+            let alreadyExists = customControls.contains { existing in
+                existing.buttonID == item.0
+            }
+            guard !alreadyExists else { return }
+            let newControl = TouchControlButton(
+                id: UUID().uuidString,
+                buttonID: item.0,
+                label: item.1,
+                x: 0.5,
+                y: 0.5,
+                size: 0.09
+            )
+            customControls.append(newControl)
+        }
+    }
+
+    private func controlSizeRow(control: Binding<TouchControlButton>) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text(control.wrappedValue.label)
+                    .font(.system(size: 13, weight: .semibold))
+                Spacer()
+                Text("Размер \(Int(control.wrappedValue.size * 1000))")
+                    .font(.system(size: 10, design: .monospaced))
+                    .foregroundStyle(.secondary)
+                Button(role: .destructive) {
+                    let controlID = control.wrappedValue.id
+                    customControls.removeAll { $0.id == controlID }
+                } label: {
+                    Image(systemName: "trash")
+                }
+            }
+            Slider(value: control.size, in: 0.055...0.20, step: 0.005)
+                .tint(.white)
+        }
+        .padding(10)
+        .background(.white.opacity(0.055), in: RoundedRectangle(cornerRadius: 12))
+    }
+
+    private var controlDisplaySection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Прозрачность")
+                .font(.system(size: 14, weight: .semibold))
+            Slider(value: $padOpacity, in: 0.25...1.0, step: 0.05)
+                .tint(.white)
+            Text("\(Int(padOpacity * 100))%")
+                .font(.system(size: 11, design: .monospaced))
+                .foregroundStyle(.secondary)
+            Toggle("Показывать экранное управление", isOn: $virtualPad)
+            Toggle("Показывать кнопки во время игры", isOn: $showControls)
+            Button("Вернуть стандартную раскладку") {
+                customControls = TouchControlButton.defaults(for: game.system)
+                isEditingControls = false
+            }
+            .foregroundStyle(.white)
+            .font(.system(size: 14, weight: .semibold))
+        }
+    }
+
     private var screenAspect: CGFloat {
         let ext = romURL.pathExtension.lowercased()
         if game.system == "Nintendo DS" { return 2.0 / 3.0 }
