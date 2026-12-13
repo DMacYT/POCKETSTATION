@@ -19,8 +19,24 @@ struct ContentView: View {
     @State private var showTutorial = false
     @State private var tutorialPage = 0
     @State private var logoPulse = false
-    private let appVersion = "1.0.2"
-    private let accent = Color(red: 0.94, green: 0.12, blue: 0.16)
+    @AppStorage("ps_theme") private var theme = "OLED"
+    @AppStorage("ps_accent") private var accentName = "Красный"
+    private let appVersion = "1.0.3"
+    private var accent: Color {
+        switch accentName {
+        case "Синий": return Color(red: 0.20, green: 0.55, blue: 1.0)
+        case "Фиолетовый": return Color(red: 0.67, green: 0.38, blue: 1.0)
+        case "Зелёный": return Color(red: 0.20, green: 0.78, blue: 0.48)
+        default: return Color(red: 0.94, green: 0.12, blue: 0.16)
+        }
+    }
+    private var appBackground: Color {
+        switch theme {
+        case "Тёмная": return Color(red: 0.075, green: 0.082, blue: 0.10)
+        case "Системная": return Color(uiColor: .systemBackground)
+        default: return Color(red: 0.025, green: 0.027, blue: 0.032)
+        }
+    }
     private var visible: [PocketGame] {
         library.games.filter {
             (filter == "Все системы" || $0.system == filter) &&
@@ -31,16 +47,24 @@ struct ContentView: View {
 
     var body: some View {
         ZStack {
-            Color(red: 0.045, green: 0.047, blue: 0.055).ignoresSafeArea()
+            appBackground.ignoresSafeArea()
             VStack(spacing: 0) {
                 header.scaleEffect(logoPulse ? 1.015 : 1.0)
-                if tab == 0 { libraryView.transition(.opacity.combined(with: .move(edge: .trailing))) } else { settingsView.transition(.opacity.combined(with: .move(edge: .leading))) }
+                Group {
+                    if tab == 0 { libraryView.transition(.opacity.combined(with: .move(edge: .trailing))) }
+                    else { settingsView.transition(.opacity.combined(with: .move(edge: .leading))) }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
                 HStack {
                     tabButton("square.grid.2x2.fill", "Библиотека", 0)
                     Spacer()
                     tabButton("gearshape.fill", "Настройки", 1)
-                }.padding(.horizontal, 55).padding(.vertical, 14).background(.black.opacity(0.35))
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.horizontal, 55).padding(.vertical, 11)
+                .background(.black.opacity(theme == "OLED" ? 0.48 : 0.22))
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             if showPatchNotes { patchNotesOverlay.transition(.opacity.combined(with: .scale(scale: 0.94))) }
             if showTutorial { tutorialOverlay.transition(.opacity.combined(with: .scale(scale: 0.94))) }
         }
@@ -53,7 +77,12 @@ struct ContentView: View {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { showPatchNotes = true }
             }
         }
-        .sheet(item: $selected) { EmulatorLaunchView(game: $0).environmentObject(library) }
+        .preferredColorScheme(theme == "Системная" ? nil : .dark)
+        .sheet(item: $selected) {
+            EmulatorLaunchView(game: $0).environmentObject(library)
+                .presentationDetents([.large])
+                .presentationDragIndicator(.visible)
+        }
         .confirmationDialog("Выбери платформу", isPresented: $choosingSystem, titleVisibility: .visible) {
             Button("Автоопределение платформы") { importSystem = "Автоопределение"; importing = true }
             ForEach(library.systems.dropFirst(), id: \.self) { s in Button(s) { importSystem = s; importing = true } }
@@ -175,7 +204,7 @@ struct ContentView: View {
             }
             Spacer()
             Button { if autoImport { importSystem = "Автоопределение"; importing = true } else { choosingSystem = true } } label: { Image(systemName: "plus").font(.title3.bold()).foregroundStyle(.white).frame(width: 45, height: 45).background(accent, in: RoundedRectangle(cornerRadius: 14)) }
-        }.padding(.horizontal, 22).padding(.top, 18).padding(.bottom, 20)
+        }.padding(.horizontal, 22).padding(.top, 7).padding(.bottom, 12)
     }
 
     private var libraryView: some View {
@@ -238,7 +267,7 @@ struct ContentView: View {
                     }
                 }.padding(.horizontal, 22).padding(.bottom, 20)
             }
-        }.padding(.top, 4)
+        }.padding(.top, 2).frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     private var settingsView: some View {
@@ -296,10 +325,18 @@ struct GameDetail: View {
     @Environment(\.dismiss) var dismiss
     let game: PocketGame
     @State private var alert = false
-    private let accent = Color(red: 0.94, green: 0.12, blue: 0.16)
+    @AppStorage("ps_accent") private var accentName = "Красный"
+    private var accent: Color {
+        switch accentName {
+        case "Синий": return Color(red: 0.20, green: 0.55, blue: 1.0)
+        case "Фиолетовый": return Color(red: 0.67, green: 0.38, blue: 1.0)
+        case "Зелёный": return Color(red: 0.20, green: 0.78, blue: 0.48)
+        default: return Color(red: 0.94, green: 0.12, blue: 0.16)
+        }
+    }
     var body: some View {
         ZStack {
-            Color(red: 0.045, green: 0.047, blue: 0.055).ignoresSafeArea()
+            Color.black.ignoresSafeArea()
             VStack(spacing: 17) {
                 HStack { Button("Закрыть") { dismiss() }.foregroundStyle(.white); Spacer(); Button { library.toggleFavorite(game) } label: { Image(systemName: game.isFavorite ? "star.fill" : "star").foregroundStyle(.yellow) } }
                 Spacer()
@@ -307,7 +344,7 @@ struct GameDetail: View {
                 Text(game.title).font(.system(size: 24, weight: .bold)).multilineTextAlignment(.center)
                 Text(game.system.uppercased()).font(.system(size: 11, weight: .bold)).tracking(2).foregroundStyle(.secondary)
                 Text(game.filename).font(.system(size: 11)).foregroundStyle(.secondary)
-                Button { alert = true } label: { Label("Запустить игру", systemImage: "play.fill").font(.system(size: 15, weight: .bold)).frame(maxWidth: .infinity).padding(16).background(accent, in: RoundedRectangle(cornerRadius: 14)) }
+                Button { alert = true } label: { Label("Запустить игру", systemImage: "play.fill").font(.system(size: 15, weight: .bold)).foregroundStyle(.white).frame(maxWidth: .infinity).padding(16).background(accent, in: RoundedRectangle(cornerRadius: 14)) }
                     .alert("Эмуляторные ядра не подключены", isPresented: $alert) { Button("Понятно", role: .cancel) { } } message: { Text("Файл импортирован и хранится на устройстве. Для запуска нужно интегрировать ядро этой платформы.") }
                 Spacer()
             }.padding(24)
@@ -507,7 +544,15 @@ struct EmulatorLaunchView: View {
     let game: PocketGame
     @State private var coreProbe = "Проверка не выполнена"
     @State private var showingPlayer = false
-    private let accent = Color(red: 0.94, green: 0.12, blue: 0.16)
+    @AppStorage("ps_accent") private var accentName = "Красный"
+    private var accent: Color {
+        switch accentName {
+        case "Синий": return Color(red: 0.20, green: 0.55, blue: 1.0)
+        case "Фиолетовый": return Color(red: 0.67, green: 0.38, blue: 1.0)
+        case "Зелёный": return Color(red: 0.20, green: 0.78, blue: 0.48)
+        default: return Color(red: 0.94, green: 0.12, blue: 0.16)
+        }
+    }
 
     private var fileURL: URL { library.fileURL(for: game) }
     private var fileExists: Bool { FileManager.default.fileExists(atPath: fileURL.path) }
@@ -550,6 +595,7 @@ struct EmulatorLaunchView: View {
                             Button { showingPlayer = true } label: {
                                 Label("Запустить игру", systemImage: "play.fill")
                                     .font(.system(size: 15, weight: .bold))
+                                    .foregroundStyle(.white)
                                     .frame(maxWidth: .infinity).padding(16)
                                     .background(accent, in: RoundedRectangle(cornerRadius: 14))
                             }
@@ -599,7 +645,6 @@ struct EmulatorLaunchView: View {
             .toolbarBackground(Color.black, for: .navigationBar)
             .toolbarBackground(.visible, for: .navigationBar)
         }
-        .preferredColorScheme(.dark)
         .fullScreenCover(isPresented: $showingPlayer) {
             MGBAPlayerView(game: game, romURL: fileURL)
         }
