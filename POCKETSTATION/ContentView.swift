@@ -615,7 +615,7 @@ struct GameSettingsView: View {
                     VStack(alignment: .leading, spacing: 12) {
                         Text("ПРОИЗВОДИТЕЛЬНОСТЬ И ГРАФИКА").font(.system(size: 11, weight: .black)).tracking(1)
                         profilePicker("Профиль производительности", value: $profile.performancePreset,
-                                      options: ["Экономия", "Баланс", "Максимальная скорость"])
+                                      options: ["Экономия", "Баланс", "Качество", "Максимальная скорость"])
                             .disabled(game.system != "PlayStation")
                         profilePicker("Внутреннее разрешение", value: $profile.internalResolution,
                                       options: ["1x", "2x", "3x", "4x"])
