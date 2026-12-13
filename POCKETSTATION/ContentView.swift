@@ -473,12 +473,12 @@ struct SettingsPanel: View {
       .font(.system(size: 11)).foregroundStyle(.secondary)
     }
     section("Системы", icon: "cpu") {
-     ForEach(["Game Boy", "Game Boy Color", "Game Boy Advance", "NES", "SNES", "Sega Mega Drive", "Game Gear", "Sega Master System", "SG-1000", "PlayStation", "Nintendo DS", "PSP"], id: \.self) { system in
+     ForEach(["Game Boy", "Game Boy Color", "Game Boy Advance", "NES", "SNES", "Sega Mega Drive", "Game Gear", "Sega Master System", "SG-1000", "PlayStation", "PlayStation 2", "PlayStation Vita", "Nintendo DS", "PSP"], id: \.self) { system in
       HStack {
        Image(systemName: "gamecontroller").foregroundStyle(.white).frame(width: 28)
        Text(system).font(.system(size: 13, weight: .semibold))
        Spacer()
-       Text(["Game Boy", "Game Boy Color", "Game Boy Advance"].contains(system) ? "mGBA • встроено" : (system == "NES" ? "FCEUmm • встроено" : (system == "SNES" ? "Snes9x • встроено" : (["Sega Mega Drive", "Game Gear", "Sega Master System", "SG-1000"].contains(system) ? "Genesis Plus GX • встроено" : "Libretro • встроено")))).font(.system(size: 10)).foregroundStyle(.secondary)
+       Text(systemStatus(system)).font(.system(size: 10)).foregroundStyle(.secondary)
       }.padding(.vertical, 5)
      }
     }
@@ -540,6 +540,17 @@ struct SettingsPanel: View {
    ps2BIOSMessage = String(format: "BIOS скопирован: %@ (%.1f MB). Проверка содержимого — после подключения ядра.", safeName, mb)
   } catch {
    ps2BIOSMessage = "Не удалось импортировать BIOS: \(error.localizedDescription)"
+  }
+ }
+ private func systemStatus(_ system: String) -> String {
+  switch system {
+  case "Game Boy", "Game Boy Color", "Game Boy Advance": return "mGBA • встроено"
+  case "NES": return "FCEUmm • встроено"
+  case "SNES": return "Snes9x • встроено"
+  case "Sega Mega Drive", "Game Gear", "Sega Master System", "SG-1000": return "Genesis Plus GX • встроено"
+  case "PlayStation 2": return "iPSX2 • сборка No-JIT"
+  case "PlayStation Vita": return "No-JIT backend • исследуется"
+  default: return "Libretro • встроено"
   }
  }
  private func section<Content: View>(_ title: String, icon: String, @ViewBuilder content: () -> Content) -> some View {
