@@ -7,7 +7,7 @@ struct ContentView: View {
     @State private var search = ""
     @State private var importing = false
     @State private var choosingSystem = false
-    @State private var importSystem = "PlayStation"
+    @State private var importSystem = "Автоопределение"
     @State private var tab = 0
     @State private var selected: PocketGame?
     @State private var favoritesOnly = false
@@ -38,10 +38,14 @@ struct ContentView: View {
         }
         .sheet(item: $selected) { EmulatorLaunchView(game: $0).environmentObject(library) }
         .confirmationDialog("Выбери платформу", isPresented: $choosingSystem, titleVisibility: .visible) {
+            Button("Автоопределение платформы") { importSystem = "Автоопределение"; importing = true }
             ForEach(library.systems.dropFirst(), id: \.self) { s in Button(s) { importSystem = s; importing = true } }
         }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.item], allowsMultipleSelection: true) { result in
-            if case .success(let urls) = result { library.importFiles(urls, system: importSystem) }
+            if case .success(let urls) = result {
+                if importSystem == "Автоопределение" { library.importFilesAutomatically(urls) }
+                else { library.importFiles(urls, system: importSystem) }
+            }
         }
         .alert("Импорт игр", isPresented: Binding(
             get: { library.importFeedback != nil },
@@ -342,25 +346,25 @@ struct SettingsPanel: View {
      toggleRow("Автоопределение системы", "По расширению файла", $autoImport)
     }
     section("Режим без JIT", icon: "lock.shield") {
-     Text("POCKETSTATION не должен требовать JIT, StikDebug или постоянное подключение к компьютеру. Для PS1 Dynamic Recompiler отключён; используется интерпретатор. PSP и остальные новые платформы будут добавляться только после проверки режима без JIT.")
+     Text("POCKETSTATION v1.0.0 не требует JIT, StikDebug или постоянного подключения к компьютеру. В релиз включены только проверяемые no-JIT ядра: mGBA, FCEUmm, Snes9x и Genesis Plus GX. PS1, PSP, DS, N64 и Xbox не заявляются как поддерживаемые в этой версии.")
       .font(.system(size: 11)).foregroundStyle(.secondary)
     }
     section("Системы", icon: "cpu") {
-     ForEach(["PlayStation", "PSP", "Game Boy", "Game Boy Color", "Game Boy Advance", "Nintendo DS", "Nintendo 64", "SNES", "NES", "Sega Mega Drive", "Xbox (2001)"], id: \.self) { system in
+     ForEach(["Game Boy", "Game Boy Color", "Game Boy Advance", "NES", "SNES", "Sega Mega Drive"], id: \.self) { system in
       HStack {
        Image(systemName: "gamecontroller").foregroundStyle(accent).frame(width: 28)
        Text(system).font(.system(size: 13, weight: .semibold))
        Spacer()
-       Text(system == "PlayStation" ? "PCSX-ReARMed Interpreter • без JIT" : (["Game Boy", "Game Boy Color", "Game Boy Advance"].contains(system) ? "mGBA • frontend подключён" : (system == "NES" ? "FCEUmm • ядро встроено" : (system == "SNES" ? "Snes9x • ядро встроено" : (system == "Sega Mega Drive" ? "Genesis Plus GX • ядро встроено" : (system == "Nintendo DS" ? "melonDS DS • без JIT" : (system == "Xbox (2001)" ? "Xbox • не подключено (JIT)" : "Ядро не подключено"))))))).font(.system(size: 10)).foregroundStyle(.secondary)
+       Text(["Game Boy", "Game Boy Color", "Game Boy Advance"].contains(system) ? "mGBA • встроено" : (system == "NES" ? "FCEUmm • встроено" : (system == "SNES" ? "Snes9x • встроено" : "Genesis Plus GX • встроено"))).font(.system(size: 10)).foregroundStyle(.secondary)
       }.padding(.vertical, 5)
      }
     }
     HStack(spacing: 8) {
      Image(systemName: "info.circle").foregroundStyle(accent)
-     Text("Профиль производительности PlayStation применяется при следующем запуске игры. Остальные графические параметры постепенно подключаются к ядрам.")
+     Text("В v1.0.0 доступны экранное управление, импорт ZIP-архивов, избранное, фильтры и базовые настройки. Часть расширенных графических переключателей сохранена как задел и пока не влияет на ядра.")
       .font(.system(size: 11)).foregroundStyle(.secondary)
     }.padding(14).background(.white.opacity(0.045), in: RoundedRectangle(cornerRadius: 14))
-    Text("POCKETSTATION 0.2 • EARLY BUILD").font(.system(size: 9, weight: .bold)).tracking(1.5).foregroundStyle(.tertiary).frame(maxWidth: .infinity).padding(.bottom, 20)
+    Text("POCKETSTATION 1.0.0 • FIRST RELEASE").font(.system(size: 9, weight: .bold)).tracking(1.5).foregroundStyle(.tertiary).frame(maxWidth: .infinity).padding(.bottom, 20)
    }.padding(.horizontal, 20).padding(.top, 8)
   }
   .onAppear { refreshPS1BIOSStatus() }
