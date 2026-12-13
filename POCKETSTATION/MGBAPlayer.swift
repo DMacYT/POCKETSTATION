@@ -517,17 +517,14 @@ final class MGBAEmulator: ObservableObject {
         setInput(mgbaInputStateCallback)
         initialize()
 
+        // Libretro lifecycle: retro_get_system_av_info must not be called
+        // until retro_load_game succeeds. mGBA dereferences its active core
+        // instance here; querying it immediately after retro_init can crash.
         var avInfo = RetroAVInfo(
             geometry: RetroGeometry(baseWidth: 0, baseHeight: 0, maxWidth: 0, maxHeight: 0, aspectRatio: 0),
             timing: RetroTiming(fps: 60, sampleRate: isPlayStation ? 44100 : 32768)
         )
         let getAVInfo = symbol("retro_get_system_av_info", as: (@convention(c) (UnsafeMutableRawPointer?) -> Void).self)
-        if let getAVInfo {
-            withUnsafeMutablePointer(to: &avInfo) { pointer in
-                getAVInfo(UnsafeMutableRawPointer(pointer))
-            }
-        }
-        coreFPS = (avInfo.timing.fps.isFinite && avInfo.timing.fps >= 20 && avInfo.timing.fps <= 120) ? avInfo.timing.fps : 60
 
         guard let path = strdup(romURL.path) else {
             deinitialize()
