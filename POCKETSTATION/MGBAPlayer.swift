@@ -98,11 +98,11 @@ private enum PCSXPreset {
         case "pcsx_rearmed_frameskip_type":
             return UnsafePointer(frameSkip == "Авто" ? auto : (frameSkip == "Выкл." ? disabled : fixed))
         case "pcsx_rearmed_gpu_thread_rendering":
-            return UnsafePointer(selected == "Максимальная скорость" ? enabled : (selected == "Экономия" ? disabled : auto))
+            return UnsafePointer(["Производительность", "Суперпроизводительность"].contains(selected) ? enabled : auto)
         case "pcsx_rearmed_dithering":
-            return UnsafePointer(selected == "Качество" ? force : ((selected == "Максимальная скорость" || selected == "Экономия") ? disabled : enabled))
+            return UnsafePointer(selected == "Качество" ? force : ((selected == "Производительность" || selected == "Суперпроизводительность") ? disabled : enabled))
         case "pcsx_rearmed_rgb32_output":
-            return UnsafePointer(selected == "Качество" ? enabled : disabled)
+            return UnsafePointer(selected == "Качество" || selected == "Баланс" ? enabled : disabled)
         case "pcsx_rearmed_frameskip_interval":
             return UnsafePointer(frameSkip == "3" ? three : (frameSkip == "2" ? two : one))
         default: return nil
@@ -553,6 +553,9 @@ final class MGBAEmulator: ObservableObject {
         case "SNES": coreName = "snes9x_libretro_ios"
         case "Sega Mega Drive", "Game Gear", "Sega Master System", "SG-1000": coreName = "genesis_plus_gx_libretro_ios"
         case "Nintendo DS": coreName = "melondsds_libretro_ios"
+        case "Atari 2600": coreName = "stella2014_libretro_ios"
+        case "PC Engine": coreName = "mednafen_pce_fast_libretro_ios"
+        case "Atari Lynx": coreName = "handy_libretro_ios"
         default:
             switch ext {
             case "gba", "gb", "gbc": coreName = "mgba_libretro_ios"
@@ -562,6 +565,9 @@ final class MGBAEmulator: ObservableObject {
             case "md", "gen", "bin", "gg", "sms", "sg": coreName = "genesis_plus_gx_libretro_ios"
             case "nds", "dsi", "ids": coreName = "melondsds_libretro_ios"
             case "n64", "z64", "v64": coreName = "mupen64plus_next_libretro_ios"
+            case "a26": coreName = "stella2014_libretro_ios"
+            case "pce": coreName = "mednafen_pce_fast_libretro_ios"
+            case "lnx": coreName = "handy_libretro_ios"
             case "cso": coreName = "ppsspp_libretro_ios"
             default: status = "Для этой системы ядро пока не подключено"; return
             }
@@ -990,7 +996,10 @@ struct MGBAPlayerView: View {
                     ZStack {
                         Color(red: 0.04, green: 0.04, blue: 0.05)
                         if let frame = emulator.frame {
-                            Image(decorative: frame, scale: 1).resizable().interpolation(runtimeProfile.textureFilter == "Линейный" ? .high : .none).aspectRatio(screenAspect, contentMode: .fit)
+                            Image(decorative: frame, scale: 1).resizable()
+                                .interpolation(runtimeProfile.displayFilter == "Высокое качество" ? .high : (runtimeProfile.displayFilter == "Сглаживание" ? .medium : .none))
+                                .aspectRatio(runtimeProfile.aspectRatio == "Растянуть" ? nil : screenAspect,
+                                             contentMode: runtimeProfile.aspectRatio == "Растянуть" ? .fill : .fit)
                                 .overlay {
                                     if game.system == "Nintendo DS" {
                                         GeometryReader { screen in
@@ -1096,7 +1105,8 @@ struct MGBAPlayerView: View {
             virtualPad: virtualPad, showFPS: showFPS, showControls: showControls,
             performancePreset: runtimeProfile.performancePreset, internalResolution: runtimeProfile.internalResolution,
             frameSkip: runtimeProfile.frameSkip, textureFilter: runtimeProfile.textureFilter, textureScale: runtimeProfile.textureScale,
-            smart2DFiltering: runtimeProfile.smart2DFiltering, vsync: runtimeProfile.vsync, threadedVideo: runtimeProfile.threadedVideo, fastMemory: runtimeProfile.fastMemory)
+            smart2DFiltering: runtimeProfile.smart2DFiltering, vsync: runtimeProfile.vsync, threadedVideo: runtimeProfile.threadedVideo, fastMemory: runtimeProfile.fastMemory,
+            aspectRatio: runtimeProfile.aspectRatio, displayFilter: runtimeProfile.displayFilter)
         if let data = try? JSONEncoder().encode(profile) { UserDefaults.standard.set(data, forKey: gameProfileKey) }
     }
 
@@ -1220,6 +1230,12 @@ struct MGBAPlayerView: View {
     }
 
     private var screenAspect: CGFloat {
+        switch runtimeProfile.aspectRatio {
+        case "4:3": return 4.0 / 3.0
+        case "16:9": return 16.0 / 9.0
+        case "16:10": return 16.0 / 10.0
+        default: break
+        }
         let ext = romURL.pathExtension.lowercased()
         if game.system == "Nintendo DS" { return 2.0 / 3.0 }
         if game.system == "Game Gear" { return 10.0 / 9.0 }

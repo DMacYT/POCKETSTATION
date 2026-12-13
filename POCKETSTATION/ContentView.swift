@@ -563,12 +563,17 @@ struct GameSettingsView: View {
 
                     VStack(alignment: .leading, spacing: 12) {
                         Text("ПРОИЗВОДИТЕЛЬНОСТЬ И ГРАФИКА").font(.system(size: 11, weight: .black)).tracking(1)
-                        profilePicker("Профиль производительности", value: $profile.performancePreset,
-                                      options: ["Экономия", "Баланс", "Качество", "Максимальная скорость"])
-                            .disabled(game.system != "PlayStation")
-                        profilePicker("Внутреннее разрешение", value: $profile.internalResolution,
-                                      options: ["1x", "2x", "3x", "4x"])
+                        profilePicker("Профиль производительности", value: Binding(
+                            get: { profile.performancePreset },
+                            set: { applyPerformancePreset($0) }
+                        ), options: ["Качество", "Баланс", "Производительность", "Суперпроизводительность"])
+                        profilePicker("Внутреннее разрешение PSP", value: $profile.internalResolution,
+                                      options: (1...10).map { "\($0)x" })
                             .disabled(game.system != "PSP")
+                        profilePicker("Формат экрана", value: $profile.aspectRatio,
+                                      options: ["Оригинал", "4:3", "16:9", "16:10", "Растянуть"])
+                        profilePicker("Фильтр изображения", value: $profile.displayFilter,
+                                      options: ["Пиксельная", "Сглаживание", "Высокое качество"])
                         profilePicker("Пропуск кадров", value: $profile.frameSkip,
                                       options: ["Выкл.", "Авто", "1", "2", "3"])
                             .disabled(!["PSP", "PlayStation"].contains(game.system))
@@ -593,7 +598,7 @@ struct GameSettingsView: View {
                             }
                         }
                         if game.system != "PSP" && game.system != "PlayStation" {
-                            Text("Дополнительные параметры рендера для этой платформы появятся после подключения соответствующих опций ядра.")
+                            Text("Разрешение самого кадра задаётся ядром консоли. Формат экрана и фильтр применяются на уровне вывода POCKETSTATION.")
                                 .font(.system(size: 10)).foregroundStyle(.secondary)
                         }
                     }
@@ -717,6 +722,53 @@ struct GameSettingsView: View {
         .onDisappear(perform: saveProfile)
     }
 
+    private func applyPerformancePreset(_ preset: String) {
+        profile.performancePreset = preset
+        switch preset {
+        case "Качество":
+            profile.internalResolution = "10x"
+            profile.frameSkip = "Выкл."
+            profile.textureFilter = "Линейный"
+            profile.textureScale = "5x"
+            profile.smart2DFiltering = true
+            profile.fastMemory = true
+            profile.vsync = true
+            profile.threadedVideo = true
+            profile.displayFilter = "Высокое качество"
+        case "Баланс":
+            profile.internalResolution = "2x"
+            profile.frameSkip = "Выкл."
+            profile.textureFilter = "Авто"
+            profile.textureScale = "Выкл."
+            profile.smart2DFiltering = true
+            profile.fastMemory = true
+            profile.vsync = true
+            profile.threadedVideo = true
+            profile.displayFilter = "Пиксельная"
+        case "Производительность":
+            profile.internalResolution = "1x"
+            profile.frameSkip = "Авто"
+            profile.textureFilter = "Ближайший"
+            profile.textureScale = "Выкл."
+            profile.smart2DFiltering = false
+            profile.fastMemory = true
+            profile.vsync = false
+            profile.threadedVideo = true
+            profile.displayFilter = "Пиксельная"
+        default:
+            profile.performancePreset = "Суперпроизводительность"
+            profile.internalResolution = "1x"
+            profile.frameSkip = "3"
+            profile.textureFilter = "Ближайший"
+            profile.textureScale = "Выкл."
+            profile.smart2DFiltering = false
+            profile.fastMemory = true
+            profile.vsync = false
+            profile.threadedVideo = true
+            profile.displayFilter = "Пиксельная"
+        }
+    }
+
     private func profilePicker(_ title: String, value: Binding<String>, options: [String]) -> some View {
         HStack {
             Text(title).font(.system(size: 12, weight: .semibold))
@@ -776,6 +828,9 @@ struct EmulatorLaunchView: View {
         case "Nintendo DS": return "melondsds_libretro_ios"
         case "PSP": return "ppsspp_libretro_ios"
         case "Nintendo 64": return "mupen64plus_next_libretro_ios"
+        case "Atari 2600": return "stella2014_libretro_ios"
+        case "PC Engine": return "mednafen_pce_fast_libretro_ios"
+        case "Atari Lynx": return "handy_libretro_ios"
         default: return ""
         }
     }
@@ -795,7 +850,7 @@ struct EmulatorLaunchView: View {
                             Text(game.system.uppercased()).font(.system(size: 10, weight: .bold)).tracking(2).foregroundStyle(.secondary)
                         }
                         statusCard
-                        if ["PlayStation", "PSP", "Game Boy", "Game Boy Color", "Game Boy Advance", "NES", "SNES", "Sega Mega Drive", "Game Gear", "Sega Master System", "SG-1000", "Nintendo DS", "Nintendo 64"].contains(game.system), coreBinaryAvailable, fileExists {
+                        if ["PlayStation", "PSP", "Game Boy", "Game Boy Color", "Game Boy Advance", "NES", "SNES", "Sega Mega Drive", "Game Gear", "Sega Master System", "SG-1000", "Nintendo DS", "Nintendo 64", "Atari 2600", "PC Engine", "Atari Lynx"].contains(game.system), coreBinaryAvailable, fileExists {
                             Button { showingPlayer = true } label: {
                                 Label("Запустить игру", systemImage: "play.fill")
                                     .font(.system(size: 15, weight: .bold))
@@ -867,7 +922,7 @@ struct EmulatorLaunchView: View {
             GameSettingsView(game: game)
         }
         .onAppear {
-            guard ["PlayStation", "PSP", "Game Boy", "Game Boy Color", "Game Boy Advance", "NES", "SNES", "Sega Mega Drive", "Nintendo DS", "Nintendo 64"].contains(game.system) else { return }
+            guard ["PlayStation", "PSP", "Game Boy", "Game Boy Color", "Game Boy Advance", "NES", "SNES", "Sega Mega Drive", "Nintendo DS", "Nintendo 64", "Atari 2600", "PC Engine", "Atari Lynx"].contains(game.system) else { return }
             guard let url = Bundle.main.url(forResource: coreResourceName, withExtension: "dylib", subdirectory: "Frameworks") else {
                 coreProbe = "Бинарник не найден в Frameworks"
                 return

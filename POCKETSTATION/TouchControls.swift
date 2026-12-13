@@ -139,6 +139,8 @@ struct GameSettingsProfile: Codable {
     var vsync: Bool
     var threadedVideo: Bool
     var fastMemory: Bool
+    var aspectRatio: String
+    var displayFilter: String
 
     static func defaults(for system: String) -> GameSettingsProfile {
         GameSettingsProfile(
@@ -156,20 +158,23 @@ struct GameSettingsProfile: Codable {
             smart2DFiltering: true,
             vsync: true,
             threadedVideo: true,
-            fastMemory: true
+            fastMemory: true,
+            aspectRatio: "Оригинал",
+            displayFilter: "Пиксельная"
         )
     }
 
     private enum CodingKeys: String, CodingKey {
         case controls, opacity, buttonScale, virtualPad, showFPS, showControls
-        case performancePreset, internalResolution, frameSkip, textureFilter, textureScale, smart2DFiltering, vsync, threadedVideo, fastMemory
+        case performancePreset, internalResolution, frameSkip, textureFilter, textureScale, smart2DFiltering, vsync, threadedVideo, fastMemory, aspectRatio, displayFilter
     }
 
     init(controls: [TouchControlButton], opacity: Double, buttonScale: Double,
          virtualPad: Bool, showFPS: Bool, showControls: Bool,
          performancePreset: String = "Баланс", internalResolution: String = "2x",
          frameSkip: String = "Выкл.", textureFilter: String = "Авто", textureScale: String = "Выкл.",
-         smart2DFiltering: Bool = true, vsync: Bool = true, threadedVideo: Bool = true, fastMemory: Bool = true) {
+         smart2DFiltering: Bool = true, vsync: Bool = true, threadedVideo: Bool = true, fastMemory: Bool = true,
+         aspectRatio: String = "Оригинал", displayFilter: String = "Пиксельная") {
         self.controls = controls
         self.opacity = opacity
         self.buttonScale = buttonScale
@@ -185,6 +190,8 @@ struct GameSettingsProfile: Codable {
         self.vsync = vsync
         self.threadedVideo = threadedVideo
         self.fastMemory = fastMemory
+        self.aspectRatio = aspectRatio
+        self.displayFilter = displayFilter
     }
 
     init(from decoder: Decoder) throws {
@@ -204,5 +211,7 @@ struct GameSettingsProfile: Codable {
         vsync = try values.decodeIfPresent(Bool.self, forKey: .vsync) ?? true
         threadedVideo = try values.decodeIfPresent(Bool.self, forKey: .threadedVideo) ?? true
         fastMemory = try values.decodeIfPresent(Bool.self, forKey: .fastMemory) ?? true
+        aspectRatio = try values.decodeIfPresent(String.self, forKey: .aspectRatio) ?? "Оригинал"
+        displayFilter = try values.decodeIfPresent(String.self, forKey: .displayFilter) ?? "Пиксельная"
     }
 }

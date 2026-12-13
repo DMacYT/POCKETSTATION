@@ -14,7 +14,7 @@ struct PocketGame: Identifiable, Codable, Equatable {
 final class GameLibrary: ObservableObject {
     @Published var games: [PocketGame] = [] { didSet { save() } }
     @Published var importFeedback: String?
-    let systems = ["Все системы", "Game Boy", "Game Boy Color", "Game Boy Advance", "NES", "SNES", "Sega Mega Drive", "Game Gear", "Sega Master System", "SG-1000", "PlayStation", "PSP", "Nintendo DS", "Nintendo 64"]
+    let systems = ["Все системы", "Game Boy", "Game Boy Color", "Game Boy Advance", "NES", "SNES", "Sega Mega Drive", "Game Gear", "Sega Master System", "SG-1000", "PlayStation", "PSP", "Nintendo DS", "Nintendo 64", "Atari 2600", "PC Engine", "Atari Lynx"]
     private let folder: URL
     private let metadata: URL
     private var missingArtworkIDs = Set<UUID>()
@@ -56,7 +56,10 @@ final class GameLibrary: ObservableObject {
             "ids": "Nintendo DS",
             "n64": "Nintendo 64",
             "z64": "Nintendo 64",
-            "v64": "Nintendo 64"
+            "v64": "Nintendo 64",
+            "a26": "Atari 2600",
+            "pce": "PC Engine",
+            "lnx": "Atari Lynx"
         ]
         if let system = byExtension[ext] { return system }
 
@@ -84,7 +87,8 @@ final class GameLibrary: ObservableObject {
                 "gg": "Game Gear", "sms": "Sega Master System", "sg": "SG-1000",
                 "cue": "PlayStation", "cso": "PSP",
                 "nds": "Nintendo DS", "dsi": "Nintendo DS", "ids": "Nintendo DS",
-                "n64": "Nintendo 64", "z64": "Nintendo 64", "v64": "Nintendo 64"
+                "n64": "Nintendo 64", "z64": "Nintendo 64", "v64": "Nintendo 64",
+                "a26": "Atari 2600", "pce": "PC Engine", "lnx": "Atari Lynx"
             ]
             let candidates = Set(archive.compactMap { entry -> String? in
                 guard entry.type == .file else { return nil }
