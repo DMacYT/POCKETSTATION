@@ -884,7 +884,7 @@ struct MGBAPlayerView: View {
                     Color(red: 0.04, green: 0.04, blue: 0.05)
                     if let frame = emulator.frame {
                         Image(decorative: frame, scale: 1).resizable().interpolation(.none)
-                            .aspectRatio(game.system == "Nintendo DS" ? 2/3 : (["gba", "gb", "gbc"].contains(romURL.pathExtension.lowercased()) ? 3/2 : 4/3), contentMode: .fit)
+                            .aspectRatio(screenAspect, contentMode: .fit)
                             .overlay {
                                 if game.system == "Nintendo DS" {
                                     GeometryReader { geometry in
@@ -933,7 +933,6 @@ struct MGBAPlayerView: View {
                     }
                 }
                 HStack { Text(emulator.status); Spacer(); if showFPS { Text("\(emulator.fps) FPS · \(emulator.frameTimeMs, specifier: "%.1f") ms") } }.font(.system(size: 10, weight: .medium, design: .monospaced)).foregroundStyle(.white.opacity(0.5)).padding(.horizontal, 16).padding(.bottom, 8)
-            }
             }
             }
         }
