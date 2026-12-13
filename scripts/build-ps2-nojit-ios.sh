@@ -95,7 +95,7 @@ ios_section = cmake_text[ios_start:app_target]
 if "enable_language(OBJCXX)" not in ios_section:
     insertion = ios_start + len(ios_marker)
     cmake_text = (cmake_text[:insertion] +
-                  '\\n    enable_language(OBJC)\\n    enable_language(OBJCXX)' +
+                  '\n    enable_language(OBJC)\n    enable_language(OBJCXX)' +
                   cmake_text[insertion:])
     cmake_file.write_text(cmake_text)
 
