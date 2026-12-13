@@ -559,7 +559,7 @@ struct SettingsPanel: View {
   case "NES": return "FCEUmm • встроено"
   case "SNES": return "Snes9x • встроено"
   case "Sega Mega Drive", "Game Gear", "Sega Master System", "SG-1000": return "Genesis Plus GX • встроено"
-  case "PlayStation 2": return "iPSX2 • сборка No-JIT"
+  case "PlayStation 2": return "PCSX2 arm64 • собрано, не встроено"
   case "PlayStation Vita": return "No-JIT backend • исследуется"
   default: return "Libretro • встроено"
   }
