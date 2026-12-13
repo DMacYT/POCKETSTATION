@@ -55,13 +55,13 @@ jobs:
         run: |
           git clone https://github.com/libretro/libretro-super.git build/libretro-super
           cd build/libretro-super
-          ./libretro-fetch.sh fceumm snes9x genesis_plus_gx pcsx_rearmed melondsds
+          ./libretro-fetch.sh fceumm snes9x genesis_plus_gx pcsx_rearmed melondsds mupen64plus_next
           sed -i '' -e 's/ -marm//g' -e 's/ -mno-thumb//g' libretro-config.sh
           find . -type f \( -name 'Makefile' -o -name 'Makefile.libretro' \) -print0 | xargs -0 sed -i '' -e 's/-mno-thumb//g' -e 's/-marm//g'
-          ./libretro-build-ios-arm64.sh fceumm snes9x genesis_plus_gx pcsx_rearmed melondsds
+          ./libretro-build-ios-arm64.sh fceumm snes9x genesis_plus_gx pcsx_rearmed melondsds mupen64plus_next
           cd ../..
           mkdir -p POCKETSTATION/Cores
-          for core in fceumm snes9x genesis_plus_gx melondsds; do
+          for core in fceumm snes9x genesis_plus_gx melondsds mupen64plus_next; do
             CORE_PATH="$(find build/libretro-super/dist/ios-arm64 -type f -name "${core}_libretro_ios.dylib" -print -quit)"
             if [ -z "$CORE_PATH" ]; then
               echo "Missing iOS arm64 core: $core"
@@ -123,7 +123,7 @@ jobs:
         run: |
           APP="build/DerivedData/Build/Products/Release-iphoneos/POCKETSTATION.app"
           mkdir -p "$APP/Frameworks"
-          for CORE in mgba_libretro_ios fceumm_libretro_ios snes9x_libretro_ios genesis_plus_gx_libretro_ios pcsx_rearmed_libretro_ios melondsds_libretro_ios ppsspp_libretro_ios; do
+          for CORE in mgba_libretro_ios fceumm_libretro_ios snes9x_libretro_ios genesis_plus_gx_libretro_ios pcsx_rearmed_libretro_ios melondsds_libretro_ios mupen64plus_next_libretro_ios ppsspp_libretro_ios; do
             # XcodeGen may preserve the Cores resource directory in the app bundle.
             # Find each core regardless of whether it was copied to the bundle root or Cores/.
             CORE_SOURCE="$(find "$APP" -path "$APP/Frameworks" -prune -o -type f -name "$CORE.dylib" -print -quit)"
@@ -148,7 +148,7 @@ jobs:
           /usr/bin/unzip -t POCKETSTATION-v1.0.9-unsigned.ipa
           test -d Payload/POCKETSTATION.app
           test -f Payload/POCKETSTATION.app/Info.plist
-          for CORE in mgba_libretro_ios fceumm_libretro_ios snes9x_libretro_ios genesis_plus_gx_libretro_ios pcsx_rearmed_libretro_ios melondsds_libretro_ios ppsspp_libretro_ios; do
+          for CORE in mgba_libretro_ios fceumm_libretro_ios snes9x_libretro_ios genesis_plus_gx_libretro_ios pcsx_rearmed_libretro_ios melondsds_libretro_ios mupen64plus_next_libretro_ios ppsspp_libretro_ios; do
             test -s "Payload/POCKETSTATION.app/Frameworks/$CORE.dylib"
           done
           /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' Payload/POCKETSTATION.app/Info.plist
