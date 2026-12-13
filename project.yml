@@ -2,7 +2,7 @@ name: POCKETSTATION
 options:
   bundleIdPrefix: com.dmac
   deploymentTarget:
-    iOS: "16.0"
+    iOS: "18.0"
 settings:
   base:
     SWIFT_VERSION: "5.0"
