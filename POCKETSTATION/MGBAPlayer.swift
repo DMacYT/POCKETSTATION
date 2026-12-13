@@ -829,6 +829,7 @@ struct MGBAPlayerView: View {
     @State private var showControlSettings = false
     @State private var customControls: [TouchControlButton] = []
     @State private var profileLoaded = false
+    @State private var profileSaveWorkItem: DispatchWorkItem?
     @State private var isEditingControls = false
     @State private var useAnalogTouch = false
     @State private var analogTouchPosition = CGSize.zero
@@ -915,12 +916,12 @@ struct MGBAPlayerView: View {
             loadGameProfile()
             emulator.start(romURL: romURL, system: game.system)
         }
-        .onChange(of: customControls) { _ in saveGameProfile() }
+        .onChange(of: customControls) { _ in scheduleProfileSave() }
         .onChange(of: padOpacity) { _ in saveGameProfile() }
         .onChange(of: buttonScale) { _ in saveGameProfile() }
         .onChange(of: virtualPad) { _ in saveGameProfile() }
         .onChange(of: showFPS) { _ in saveGameProfile() }
-        .onDisappear { emulator.stop() }
+        .onDisappear { profileSaveWorkItem?.cancel(); saveGameProfile(); emulator.stop() }
         .sheet(isPresented: $showControlSettings) { controlSettingsSheet }
     }
 
@@ -952,6 +953,13 @@ struct MGBAPlayerView: View {
             showFPS = defaults.showFPS
         }
         profileLoaded = true
+    }
+
+    private func scheduleProfileSave() {
+        profileSaveWorkItem?.cancel()
+        let work = DispatchWorkItem { saveGameProfile() }
+        profileSaveWorkItem = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35, execute: work)
     }
 
     private func saveGameProfile() {
