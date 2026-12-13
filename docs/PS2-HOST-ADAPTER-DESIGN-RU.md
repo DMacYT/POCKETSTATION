@@ -18,6 +18,19 @@ Pinned revision: `f6354b417efc7e48f6e51586d48e3c61749b5e7d`
 - Upstream iOS CMake target линкует `PCSX2`, `SDL3::SDL3` и UIKit/Metal/MetalKit/QuartzCore/CoreText/CoreGraphics. Одного `libPCSX2.a` недостаточно.
 - Upstream bridge имеет GPL-3.0+ SPDX заголовок. До распространения связанного бинарника нужно проверить GPL-совместимость всего приложения и выполнить применимые требования к исходному коду/лицензиям.
 
+## Подтверждённая структура upstream iOS target
+
+Проверен `src/cpp/CMakeLists.txt` в pinned revision `f6354b417efc7e48f6e51586d48e3c61749b5e7d`:
+
+- iOS target `iPSX2` — это отдельный executable/bundle, а не только `PCSX2` library.
+- В target входят `ios_main.mm`, `iPSX2Bridge.mm`, `HostCpuQueue.cpp`, `HostSettings.cpp`, `HostGameList.mm`, `HostSaveState.mm` и upstream Swift sources.
+- Он линкует `PCSX2` и `SDL3::SDL3`, а также UIKit, Metal, MetalKit, QuartzCore, CoreText и CoreGraphics.
+- В target добавляются Metal shaders и runtime resources: GameIndex.yaml, patches.zip, game_controller_db.txt, cover-placeholder.png, fonts, fullscreen UI, icons и sounds.
+- `iPSX2Bridge.mm` обращается к глобальным `g_gameRenderView`, `s_requestVMStop` и функции `iPSX2_SetSDLFullscreen`; это означает, что механически перенести только bridge нельзя.
+- `ios_main.mm` владеет app entry point, SDL init, render window, VM thread и iOS lifecycle. Его нельзя добавлять в POCKETSTATION, где lifecycle принадлежит SwiftUI.
+
+Следствие: отдельная сборка `PCSX2` — только первый compile milestone. Для интеграции потребуется выделить из upstream минимальный набор host support, переписать render/lifecycle ownership под POCKETSTATION и отдельно связать SDL3/PCSX2/resources. Полный upstream iOS executable как вложенное приложение не является корректной архитектурой.
+
 ## Границы host adapter
 
 POCKETSTATION должен оставаться владельцем UIApplication lifecycle и SwiftUI навигации. От upstream переносится только runtime host слой, необходимый для запуска PCSX2 VM.
