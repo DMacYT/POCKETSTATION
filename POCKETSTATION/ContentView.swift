@@ -21,7 +21,7 @@ struct ContentView: View {
     @State private var logoPulse = false
     @AppStorage("ps_theme") private var theme = "OLED"
     @AppStorage("ps_accent") private var accentName = "Красный"
-    private let appVersion = "1.0.7"
+    private let appVersion = "1.0.8"
     private var accent: Color {
         switch accentName {
         case "Синий": return Color(red: 0.20, green: 0.55, blue: 1.0)
@@ -120,10 +120,10 @@ struct ContentView: View {
                     Image(systemName: "sparkles").font(.system(size: 22, weight: .bold)).foregroundStyle(accent)
                 }
                 Text("Что нового").font(.system(size: 27, weight: .heavy, design: .rounded))
-                patchLine("checkmark.circle.fill", "Умный импорт", "Повторы игр автоматически пропускаются.")
-                patchLine("folder.badge.gearshape", "Проверка библиотеки", "Поиск записей, у которых отсутствует файл.")
-                patchLine("gamecontroller.fill", "Быстрый запуск", "Можно открыть случайную игру из коллекции.")
-                patchLine("sparkles", "Обновлённый интерфейс", "Плавные переходы, микроанимации и обучение.")
+                patchLine("gamecontroller.fill", "Управление поверх игры", "В горизонтальном режиме кнопки накладываются на игровой экран, как в PPSSPP.")
+                patchLine("slider.horizontal.3", "Настройка кнопок", "Размер, прозрачность и отображение экранного управления.")
+                patchLine("iphone", "Вертикальный режим", "В портретной ориентации кнопки остаются под игровым экраном.")
+                patchLine("hand.tap.fill", "Мультитач", "Можно одновременно нажимать направления и игровые кнопки.")
                 Button {
                     UserDefaults.standard.set(appVersion, forKey: "ps_lastPatchNotesVersion")
                     withAnimation { showPatchNotes = false }
