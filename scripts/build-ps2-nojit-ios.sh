@@ -87,6 +87,7 @@ cp "$LIBRARY" "$ARTIFACT_DIR/libPCSX2.a"
 python3 - "$BUILD_DIR" "$ARTIFACT_DIR/lib" "$ARTIFACT_DIR/STATIC-LIBRARIES.txt" <<'PY'
 from pathlib import Path
 import shutil
+import subprocess
 import sys
 
 build, out, manifest = Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3])
@@ -96,7 +97,6 @@ if not libraries:
 seen = {}
 lines = []
 for source in libraries:
-    import subprocess
     subprocess.run(["lipo", str(source), "-verify_arch", "arm64"], check=True)
     name = source.name
     if name in seen and seen[name] != source:
