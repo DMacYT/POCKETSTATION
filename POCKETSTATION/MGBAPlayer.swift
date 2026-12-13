@@ -941,6 +941,16 @@ struct MGBAPlayerView: View {
             showFPS = saved.showFPS
             frameskip = saved.frameskip
             audioQuality = saved.audioQuality
+        } else if let legacyData = UserDefaults.standard.data(forKey: "ps_custom_controls_\\(game.id.uuidString)"),
+                  let legacyControls = try? JSONDecoder().decode([TouchControlButton].self, from: legacyData) {
+            let defaults = GameSettingsProfile.defaults(for: game.system)
+            customControls = legacyControls
+            padOpacity = defaults.opacity
+            buttonScale = defaults.buttonScale
+            virtualPad = defaults.virtualPad
+            showFPS = defaults.showFPS
+            frameskip = defaults.frameskip
+            audioQuality = defaults.audioQuality
         } else {
             let defaults = GameSettingsProfile.defaults(for: game.system)
             customControls = defaults.controls
@@ -1071,6 +1081,16 @@ struct MGBAPlayerView: View {
                 .foregroundStyle(.secondary)
             Toggle("Показывать экранное управление", isOn: $virtualPad)
             Toggle("Показывать кнопки во время игры", isOn: $showControls)
+            HStack {
+                Text("Пропуск кадров").font(.system(size: 13, weight: .semibold))
+                Spacer()
+                Menu { ForEach(["Выкл.", "Авто", "1", "2", "3"], id: \\.self) { value in Button(value) { frameskip = value } } } label: { Text(frameskip).foregroundStyle(.white) }
+            }
+            HStack {
+                Text("Качество звука").font(.system(size: 13, weight: .semibold))
+                Spacer()
+                Menu { ForEach(["Экономное", "Стандартное", "Высокое"], id: \\.self) { value in Button(value) { audioQuality = value } } } label: { Text(audioQuality).foregroundStyle(.white) }
+            }
             Button("Вернуть стандартную раскладку") {
                 customControls = TouchControlButton.defaults(for: game.system)
                 isEditingControls = false
