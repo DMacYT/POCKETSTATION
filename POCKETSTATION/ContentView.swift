@@ -22,7 +22,7 @@ struct ContentView: View {
     @AppStorage("ps_theme") private var theme = "OLED"
     @AppStorage("ps_language") private var language = "Русский"
     @AppStorage("ps_accent") private var accentName = "Красный"
-    private let appVersion = "1.3.0"
+    private let appVersion = "1.4.0"
     private var accent: Color { Color(red: 0.94, green: 0.12, blue: 0.16) }
     private var appBackground: Color {
         switch theme {
@@ -462,7 +462,7 @@ struct SettingsPanel: View {
       .font(.system(size: 11)).foregroundStyle(.secondary)
     }
     section("Режим без JIT", icon: "lock.shield") {
-     Text("POCKETSTATION не требует JIT, StikDebug или постоянного подключения к компьютеру. В сборку включены ядра mGBA, FCEUmm, Snes9x, Genesis Plus GX, PCSX-ReARMed, melonDS DS и PPSSPP. Nintendo 64 и Xbox пока не встроены. Совместимость ROM и производительность нужно проверять на устройстве.")
+     Text("POCKETSTATION не требует JIT, StikDebug или постоянного подключения к компьютеру. В сборку включены ядра mGBA, FCEUmm, Snes9x, Genesis Plus GX, PCSX-ReARMed, melonDS DS, PPSSPP, Mupen64Plus-Next, Stella 2014, Mednafen PCE Fast и Handy. Совместимость ROM и производительность нужно проверять на устройстве.")
       .font(.system(size: 11)).foregroundStyle(.secondary)
     }
     section("Системы", icon: "cpu") {
@@ -719,6 +719,8 @@ struct GameSettingsView: View {
         .onChange(of: profile.vsync) { _ in saveProfile() }
         .onChange(of: profile.threadedVideo) { _ in saveProfile() }
         .onChange(of: profile.fastMemory) { _ in saveProfile() }
+        .onChange(of: profile.aspectRatio) { _ in saveProfile() }
+        .onChange(of: profile.displayFilter) { _ in saveProfile() }
         .onDisappear(perform: saveProfile)
     }
 

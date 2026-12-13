@@ -155,7 +155,7 @@ jobs:
           /usr/bin/unzip -t POCKETSTATION-v1.4.0-unsigned.ipa
           test -d Payload/POCKETSTATION.app
           test -f Payload/POCKETSTATION.app/Info.plist
-          for CORE in mgba_libretro_ios fceumm_libretro_ios snes9x_libretro_ios genesis_plus_gx_libretro_ios pcsx_rearmed_libretro_ios melondsds_libretro_ios ppsspp_libretro_ios; do
+          for CORE in mgba_libretro_ios fceumm_libretro_ios snes9x_libretro_ios genesis_plus_gx_libretro_ios pcsx_rearmed_libretro_ios melondsds_libretro_ios ppsspp_libretro_ios mupen64plus_next_libretro_ios stella2014_libretro_ios mednafen_pce_fast_libretro_ios handy_libretro_ios; do
             test -s "Payload/POCKETSTATION.app/Frameworks/$CORE.dylib"
           done
           /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' Payload/POCKETSTATION.app/Info.plist
