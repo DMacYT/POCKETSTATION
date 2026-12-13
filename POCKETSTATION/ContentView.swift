@@ -271,7 +271,7 @@ struct ContentView: View {
     private func setting(_ title: String, _ detail: String, _ icon: String) -> some View {
         HStack(spacing: 13) {
             Image(systemName: icon).foregroundStyle(.white).frame(width: 42, height: 42).background(accent.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
-            VStack(alignment: .leading, spacing: 4) { Text(LocalizedStringKey(title)).font(.system(size: 14, weight: .semibold)); Text(detail).font(.system(size: 11)).foregroundStyle(.secondary) }
+            VStack(alignment: .leading, spacing: 4) { Text(LocalizedStringKey(title)).font(.system(size: 14, weight: .semibold)); Text(LocalizedStringKey(detail)).font(.system(size: 11)).foregroundStyle(.secondary) }
             Spacer()
         }.padding(13).background(.white.opacity(0.055), in: RoundedRectangle(cornerRadius: 15))
     }
@@ -561,7 +561,7 @@ struct SettingsPanel: View {
  }
  private func pickerRow(_ title: String, selection: Binding<String>, options: [String]) -> some View {
   HStack {
-   Text(title).font(.system(size: 12, weight: .semibold))
+   Text(LocalizedStringKey(title)).font(.system(size: 12, weight: .semibold))
    Spacer()
    Menu {
     ForEach(options, id: \.self) { option in Button(option) { selection.wrappedValue = option } }
