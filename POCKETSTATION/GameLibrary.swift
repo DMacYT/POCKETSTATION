@@ -56,8 +56,8 @@ final class GameLibrary: ObservableObject {
         }
         let added = games.count - before
         if added > 0 {
-            importFeedback = "Автоимпорт завершён. Добавлено игр: \\(added)." +
-                (unknown.isEmpty ? "" : " Пропущено файлов с неоднозначным или неподдерживаемым форматом: \\(unknown.count). ZIP-архивы импортируй, выбрав платформу вручную.")
+            importFeedback = "Автоимпорт завершён. Добавлено игр: \(added)." +
+                (unknown.isEmpty ? "" : " Пропущено файлов с неоднозначным или неподдерживаемым форматом: \(unknown.count). ZIP-архивы импортируй, выбрав платформу вручную.")
         } else {
             importFeedback = "Не удалось определить поддерживаемую платформу. Выбери её вручную для ZIP, BIN и ISO."
         }
