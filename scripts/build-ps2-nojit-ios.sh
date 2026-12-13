@@ -92,12 +92,17 @@ if not ios_positions or app_target < 0:
 # Patch the nearest enclosing iOS branch immediately before add_executable().
 ios_start = max(position for position in ios_positions if position < app_target)
 ios_section = cmake_text[ios_start:app_target]
-if "enable_language(OBJCXX)" not in ios_section:
+required_languages = ("enable_language(OBJC)", "enable_language(OBJCXX)")
+if not all(language in ios_section for language in required_languages):
     insertion = ios_start + len(ios_marker)
     cmake_text = (cmake_text[:insertion] +
                   '\n    enable_language(OBJC)\n    enable_language(OBJCXX)' +
                   cmake_text[insertion:])
     cmake_file.write_text(cmake_text)
+    ios_section = cmake_text[insertion:app_target]
+missing_languages = [language for language in required_languages if language not in ios_section]
+if missing_languages:
+    raise SystemExit("iOS CMake language audit failed: " + repr(missing_languages))
 
 print("POCKETSTATION No-JIT audit passed: EE, IOP, VU0 and VU1 JIT modes are clamped to IV2.")
 print("iOS app target language audit passed: Objective-C and Objective-C++ enabled.")
