@@ -465,7 +465,7 @@ struct SettingsPanel: View {
       Label("Импортировать BIOS PS2", systemImage: "square.and.arrow.down")
        .font(.system(size: 13, weight: .semibold)).foregroundStyle(.white)
      }
-     Text("Выбери собственный BIOS-файл PS2. Он будет храниться локально в Application Support и не попадёт в IPA или репозиторий. Сейчас проверяется размер файла; проверка совместимости будет доступна после подключения ядра.")
+     Text("Выбери собственный BIOS-файл PS2. Он будет храниться локально в Application Support и не попадёт в IPA или репозиторий. Проверяются размер и сигнатуры ROMDIR/ROMVER/RESET. Это предварительная проверка дампа, а регион и совместимость подтвердит только подключённое ядро.")
       .font(.system(size: 11)).foregroundStyle(.secondary)
     }
     section("Режим без JIT", icon: "lock.shield") {
