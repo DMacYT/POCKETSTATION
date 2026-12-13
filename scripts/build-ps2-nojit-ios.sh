@@ -96,6 +96,8 @@ if not libraries:
 seen = {}
 lines = []
 for source in libraries:
+    import subprocess
+    subprocess.run(["lipo", str(source), "-verify_arch", "arm64"], check=True)
     name = source.name
     if name in seen and seen[name] != source:
         raise SystemExit(f"Duplicate static library basename: {name}")
