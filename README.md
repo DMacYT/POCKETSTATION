@@ -2,7 +2,7 @@
 
 POCKETSTATION is an iOS game library and Libretro-based emulator frontend.
 
-## Version 1.0.0 scope
+## Version 1.0.1 scope
 
 The first release targets iPhone and iPad running iOS 16 or newer. It is designed to run without JIT.
 
@@ -12,7 +12,7 @@ Bundled systems:
 - Super Nintendo — Snes9x
 - Sega Mega Drive / Genesis — Genesis Plus GX
 
-PlayStation and Nintendo DS are not part of the v1.0.0 release. Their no-JIT cores have not yet passed build and device validation. PSP, Nintendo 64 and Xbox are not integrated.
+PlayStation and Nintendo DS are not part of the v1.0.1 release. Their no-JIT cores have not yet passed build and device validation. PSP, Nintendo 64 and Xbox are not integrated.
 
 ## Build
 
