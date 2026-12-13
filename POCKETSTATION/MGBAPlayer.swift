@@ -836,7 +836,6 @@ struct MGBAPlayerView: View {
             Color.black.ignoresSafeArea()
             GeometryReader { geometry in
             let isLandscape = geometry.size.width > geometry.size.height
-            let isGBA = game.system == "Game Boy Advance" || romURL.pathExtension.lowercased() == "gba"
             let screenHeight = isLandscape
                 ? max(180, geometry.size.height - 88)
                 : min(geometry.size.width / screenAspect, geometry.size.height * 0.40)
@@ -963,7 +962,8 @@ struct MGBAPlayerView: View {
                         Text("Кнопки раскладки").font(.system(size: 15, weight: .bold))
                         Spacer()
                         Menu {
-                            ForEach(TouchControlButton.choices, id: \\.0) { item in
+                            ForEach(TouchControlButton.choices.indices, id: \\.self) { index in
+                                let item = TouchControlButton.choices[index]
                                 Button(item.1) {
                                     guard !customControls.contains(where: { $0.buttonID == item.0 }) else { return }
                                     customControls.append(TouchControlButton(id: UUID().uuidString, buttonID: item.0, label: item.1, x: 0.5, y: 0.5, size: 0.09))
