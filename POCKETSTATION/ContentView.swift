@@ -23,7 +23,7 @@ struct ContentView: View {
     @AppStorage("ps_theme") private var theme = "OLED"
     @AppStorage("ps_language") private var language = "Русский"
     @AppStorage("ps_accent") private var accentName = "Красный"
-    private let appVersion = "1.1.0"
+    private let appVersion = "1.2.0"
     private var accent: Color { Color(red: 0.94, green: 0.12, blue: 0.16) }
     private var appBackground: Color {
         switch theme {
@@ -59,6 +59,7 @@ struct ContentView: View {
                 .padding(.horizontal, 55).padding(.vertical, 11)
                 .background(appBackground.opacity(0.98))
             }
+            .frame(maxWidth: min(430, UIScreen.main.bounds.height * 5.0 / 9.0))
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             if showPatchNotes { patchNotesOverlay.transition(.opacity.combined(with: .scale(scale: 0.94))) }
             if showTutorial { tutorialOverlay.transition(.opacity.combined(with: .scale(scale: 0.94))) }
@@ -117,9 +118,9 @@ struct ContentView: View {
                     Image(systemName: "sparkles").font(.system(size: 22, weight: .bold)).foregroundStyle(.white)
                 }
                 Text("Что нового").font(.system(size: 27, weight: .heavy, design: .rounded))
-                patchLine("hand.draw", "Своя раскладка", "Перетаскивай экранные кнопки в удобные места прямо поверх игры.")
-                patchLine("plus.circle", "Добавление кнопок", "Добавляй недостающие клавиши и удаляй лишние.")
-                patchLine("arrow.up.left.and.arrow.down.right", "Размер каждой кнопки", "Настраивай размер каждой клавиши отдельно и сохраняй раскладку для игры.")
+                patchLine("hand.draw", "Профили для каждой игры", "Раскладки и параметры управления сохраняются отдельно для каждой игры.")
+                patchLine("arrow.left.and.right", "Боковые зоны в альбомном режиме", "Кнопки можно вынести за пределы игрового изображения — влево и вправо.")
+                patchLine("speedometer", "Оптимизация", "Повторные поиски обложек ROM кэшируются, интерфейс стал легче.")
                 patchLine("paintbrush", "Обновлённая тема", "Белый текст и красные акценты вместо синих элементов.")
                 Button {
                     UserDefaults.standard.set(appVersion, forKey: "ps_lastPatchNotesVersion")
