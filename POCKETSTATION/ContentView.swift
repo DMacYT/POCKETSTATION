@@ -108,9 +108,9 @@ struct ContentView: View {
             Color.black.opacity(0.72).ignoresSafeArea()
             VStack(alignment: .leading, spacing: 15) {
                 HStack {
-                    Text("ОБНОВЛЕНИЕ \(appVersion)").font(.system(size: 10, weight: .black)).tracking(2).foregroundStyle(accent)
+                    Text("ОБНОВЛЕНИЕ \(appVersion)").font(.system(size: 10, weight: .black)).tracking(2).foregroundStyle(.white)
                     Spacer()
-                    Image(systemName: "sparkles").font(.system(size: 22, weight: .bold)).foregroundStyle(accent)
+                    Image(systemName: "sparkles").font(.system(size: 22, weight: .bold)).foregroundStyle(.white)
                 }
                 Text("Что нового").font(.system(size: 27, weight: .heavy, design: .rounded))
                 patchLine("hand.draw", "Своя раскладка", "Перетаскивай экранные кнопки в удобные места прямо поверх игры.")
@@ -137,7 +137,7 @@ struct ContentView: View {
 
     private func patchLine(_ icon: String, _ title: String, _ detail: String) -> some View {
         HStack(alignment: .top, spacing: 12) {
-            Image(systemName: icon).font(.system(size: 16, weight: .semibold)).foregroundStyle(accent).frame(width: 24)
+            Image(systemName: icon).font(.system(size: 16, weight: .semibold)).foregroundStyle(.white).frame(width: 24)
             VStack(alignment: .leading, spacing: 3) {
                 Text(title).font(.system(size: 13, weight: .bold))
                 Text(detail).font(.system(size: 11)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
@@ -157,11 +157,11 @@ struct ContentView: View {
             Color.black.opacity(0.72).ignoresSafeArea()
             VStack(spacing: 18) {
                 HStack {
-                    Text("БЫСТРЫЙ СТАРТ").font(.system(size: 10, weight: .black)).tracking(2).foregroundStyle(accent)
+                    Text("БЫСТРЫЙ СТАРТ").font(.system(size: 10, weight: .black)).tracking(2).foregroundStyle(.white)
                     Spacer()
                     Button("Пропустить") { finishTutorial() }.font(.system(size: 12, weight: .semibold)).foregroundStyle(.secondary)
                 }
-                Image(systemName: pages[tutorialPage].2).font(.system(size: 46, weight: .light)).foregroundStyle(accent)
+                Image(systemName: pages[tutorialPage].2).font(.system(size: 46, weight: .light)).foregroundStyle(.white)
                     .frame(height: 76)
                 Text(pages[tutorialPage].0).font(.system(size: 23, weight: .heavy, design: .rounded))
                 Text(pages[tutorialPage].1).font(.system(size: 13)).foregroundStyle(.secondary).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true).frame(minHeight: 54)
@@ -190,7 +190,7 @@ struct ContentView: View {
     private var header: some View {
         HStack {
             VStack(alignment: .leading, spacing: 1) {
-                Text("POCKET").font(.system(size: 11, weight: .black)).tracking(4).foregroundStyle(accent)
+                Text("POCKET").font(.system(size: 11, weight: .black)).tracking(4).foregroundStyle(.white)
                 Text("STATION").font(.system(size: 28, weight: .heavy, design: .rounded)).tracking(1)
             }
             Spacer()
@@ -227,7 +227,7 @@ struct ContentView: View {
             if visible.isEmpty {
                 Spacer()
                 VStack(spacing: 13) {
-                    Image(systemName: "gamecontroller").font(.system(size: 50, weight: .light)).foregroundStyle(accent)
+                    Image(systemName: "gamecontroller").font(.system(size: 50, weight: .light)).foregroundStyle(.white)
                     Text("Библиотека пуста").font(.system(size: 20, weight: .bold))
                     Text("Добавь свои игровые файлы через кнопку +").font(.system(size: 13)).foregroundStyle(.secondary).multilineTextAlignment(.center)
                     Button("Добавить игру") { choosingSystem = true }.font(.system(size: 14, weight: .bold)).padding(.horizontal, 20).padding(.vertical, 12).background(accent, in: Capsule())
@@ -266,13 +266,13 @@ struct ContentView: View {
     }
     private func setting(_ title: String, _ detail: String, _ icon: String) -> some View {
         HStack(spacing: 13) {
-            Image(systemName: icon).foregroundStyle(accent).frame(width: 42, height: 42).background(accent.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
+            Image(systemName: icon).foregroundStyle(.white).frame(width: 42, height: 42).background(accent.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
             VStack(alignment: .leading, spacing: 4) { Text(title).font(.system(size: 14, weight: .semibold)); Text(detail).font(.system(size: 11)).foregroundStyle(.secondary) }
             Spacer()
         }.padding(13).background(.white.opacity(0.055), in: RoundedRectangle(cornerRadius: 15))
     }
     private func tabButton(_ icon: String, _ title: String, _ index: Int) -> some View {
-        Button { tab = index } label: { VStack(spacing: 5) { Image(systemName: icon).font(.system(size: 18)); Text(title).font(.system(size: 10, weight: .semibold)) }.foregroundStyle(tab == index ? accent : .secondary) }
+        Button { tab = index } label: { VStack(spacing: 5) { Image(systemName: icon).font(.system(size: 18)); Text(title).font(.system(size: 10, weight: .semibold)) }.foregroundStyle(tab == index ? .white : .secondary) }
     }
 }
 
@@ -283,7 +283,7 @@ struct GameGridCard: View {
         VStack(alignment: .leading, spacing: 8) {
             ZStack(alignment: .topTrailing) {
                 RoundedRectangle(cornerRadius: 14).fill(accent.opacity(0.13))
-                Image(systemName: "gamecontroller.fill").font(.system(size: 34)).foregroundStyle(accent)
+                Image(systemName: "gamecontroller.fill").font(.system(size: 34)).foregroundStyle(.white)
                 if game.isFavorite { Image(systemName: "star.fill").font(.system(size: 11)).foregroundStyle(.yellow).padding(9) }
             }.frame(height: 92)
             Text(game.title).font(.system(size: 12, weight: .bold)).lineLimit(2).multilineTextAlignment(.leading)
@@ -298,7 +298,7 @@ struct GameRow: View {
     let accent: Color
     var body: some View {
         HStack(spacing: 12) {
-            Image(systemName: "gamecontroller.fill").font(.system(size: 23)).foregroundStyle(accent).frame(width: 57, height: 57).background(accent.opacity(0.13), in: RoundedRectangle(cornerRadius: 13))
+            Image(systemName: "gamecontroller.fill").font(.system(size: 23)).foregroundStyle(.white).frame(width: 57, height: 57).background(accent.opacity(0.13), in: RoundedRectangle(cornerRadius: 13))
             VStack(alignment: .leading, spacing: 4) {
                 Text(game.title).font(.system(size: 14, weight: .bold)).lineLimit(1)
                 Text(game.system.uppercased()).font(.system(size: 9, weight: .bold)).tracking(1).foregroundStyle(.secondary)
@@ -324,7 +324,7 @@ struct GameDetail: View {
             VStack(spacing: 17) {
                 HStack { Button("Закрыть") { dismiss() }.foregroundStyle(.white); Spacer(); Button { library.toggleFavorite(game) } label: { Image(systemName: game.isFavorite ? "star.fill" : "star").foregroundStyle(.yellow) } }
                 Spacer()
-                Image(systemName: "gamecontroller.fill").font(.system(size: 70)).foregroundStyle(accent).frame(width: 160, height: 160).background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 26))
+                Image(systemName: "gamecontroller.fill").font(.system(size: 70)).foregroundStyle(.white).frame(width: 160, height: 160).background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 26))
                 Text(game.title).font(.system(size: 24, weight: .bold)).multilineTextAlignment(.center)
                 Text(game.system.uppercased()).font(.system(size: 11, weight: .bold)).tracking(2).foregroundStyle(.secondary)
                 Text(game.filename).font(.system(size: 11)).foregroundStyle(.secondary)
@@ -426,7 +426,7 @@ struct SettingsPanel: View {
     }
     section("Помощь", icon: "questionmark.circle") {
      Button { tutorialPage = 0; showTutorial = true } label: {
-      Label("Открыть обучение", systemImage: "play.circle.fill").font(.system(size: 13, weight: .semibold)).foregroundStyle(accent)
+      Label("Открыть обучение", systemImage: "play.circle.fill").font(.system(size: 13, weight: .semibold)).foregroundStyle(.white)
      }
      Text("Короткая инструкция по библиотеке, управлению и сохранениям. Её можно открыть повторно в любой момент.")
       .font(.system(size: 11)).foregroundStyle(.secondary)
@@ -439,7 +439,7 @@ struct SettingsPanel: View {
       libraryMaintenanceMessage = removed == 0 ? "Все записи библиотеки в порядке." : "Удалено записей без файлов: \\(removed). Сами файлы не затрагивались."
      } label: {
       Label("Проверить библиотеку", systemImage: "checkmark.icloud")
-       .font(.system(size: 12, weight: .semibold)).foregroundStyle(accent)
+       .font(.system(size: 12, weight: .semibold)).foregroundStyle(.white)
      }
      if !libraryMaintenanceMessage.isEmpty {
       Text(libraryMaintenanceMessage).font(.system(size: 11)).foregroundStyle(.secondary)
@@ -454,7 +454,7 @@ struct SettingsPanel: View {
     section("Системы", icon: "cpu") {
      ForEach(["Game Boy", "Game Boy Color", "Game Boy Advance", "NES", "SNES", "Sega Mega Drive"], id: \.self) { system in
       HStack {
-       Image(systemName: "gamecontroller").foregroundStyle(accent).frame(width: 28)
+       Image(systemName: "gamecontroller").foregroundStyle(.white).frame(width: 28)
        Text(system).font(.system(size: 13, weight: .semibold))
        Spacer()
        Text(["Game Boy", "Game Boy Color", "Game Boy Advance"].contains(system) ? "mGBA • встроено" : (system == "NES" ? "FCEUmm • встроено" : (system == "SNES" ? "Snes9x • встроено" : "Genesis Plus GX • встроено"))).font(.system(size: 10)).foregroundStyle(.secondary)
@@ -462,7 +462,7 @@ struct SettingsPanel: View {
      }
     }
     HStack(spacing: 8) {
-     Image(systemName: "info.circle").foregroundStyle(accent)
+     Image(systemName: "info.circle").foregroundStyle(.white)
      Text("В v1.0.2 доступны экранное управление, импорт ZIP-архивов, избранное, фильтры и базовые настройки. Часть расширенных графических переключателей сохранена как задел и пока не влияет на ядра.")
       .font(.system(size: 11)).foregroundStyle(.secondary)
     }.padding(14).background(.white.opacity(0.045), in: RoundedRectangle(cornerRadius: 14))
@@ -480,7 +480,7 @@ struct SettingsPanel: View {
  private func section<Content: View>(_ title: String, icon: String, @ViewBuilder content: () -> Content) -> some View {
   VStack(alignment: .leading, spacing: 12) {
    HStack(spacing: 9) {
-    Image(systemName: icon).foregroundStyle(accent)
+    Image(systemName: icon).foregroundStyle(.white)
     Text(title).font(.system(size: 15, weight: .bold))
    }
    content()
@@ -504,7 +504,7 @@ struct SettingsPanel: View {
     ForEach(options, id: \.self) { option in Button(option) { selection.wrappedValue = option } }
    } label: {
     HStack(spacing: 5) {
-     Text(selection.wrappedValue).foregroundStyle(accent)
+     Text(selection.wrappedValue).foregroundStyle(.white)
      Image(systemName: "chevron.up.chevron.down").font(.system(size: 9, weight: .bold)).foregroundStyle(.secondary)
     }.font(.system(size: 11, weight: .semibold))
    }
@@ -515,7 +515,7 @@ struct SettingsPanel: View {
    HStack {
     Text(title).font(.system(size: 12, weight: .semibold))
     Spacer()
-    Text(valueText).font(.system(size: 11, weight: .bold, design: .rounded)).foregroundStyle(accent)
+    Text(valueText).font(.system(size: 11, weight: .bold, design: .rounded)).foregroundStyle(.white)
    }
    Slider(value: value, in: range).tint(accent)
   }.padding(.vertical, 3)
@@ -566,7 +566,7 @@ struct EmulatorLaunchView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 17) {
                         VStack(alignment: .leading, spacing: 6) {
-                            Text("EMULATION CENTER").font(.system(size: 10, weight: .black)).tracking(2).foregroundStyle(accent)
+                            Text("EMULATION CENTER").font(.system(size: 10, weight: .black)).tracking(2).foregroundStyle(.white)
                             Text(game.title).font(.system(size: 25, weight: .bold))
                             Text(game.system.uppercased()).font(.system(size: 10, weight: .bold)).tracking(2).foregroundStyle(.secondary)
                         }
@@ -604,7 +604,7 @@ struct EmulatorLaunchView: View {
                                     Link(destination: URL(string: "https://github.com/MaftyManicEMU/DukeX/releases")!) {
                                         Label("Открыть релизы DukeX", systemImage: "arrow.up.right.square")
                                             .font(.system(size: 12, weight: .semibold))
-                                            .foregroundStyle(accent)
+                                            .foregroundStyle(.white)
                                     }
                                 }.padding(14).frame(maxWidth: .infinity, alignment: .leading).background(accent.opacity(0.08), in: RoundedRectangle(cornerRadius: 13))
                             }
@@ -622,7 +622,7 @@ struct EmulatorLaunchView: View {
                 }
             }
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) { Button("Готово") { dismiss() }.foregroundStyle(accent) }
+                ToolbarItem(placement: .topBarTrailing) { Button("Готово") { dismiss() }.foregroundStyle(.white) }
             }
             .toolbarBackground(Color.black, for: .navigationBar)
             .toolbarBackground(.visible, for: .navigationBar)
