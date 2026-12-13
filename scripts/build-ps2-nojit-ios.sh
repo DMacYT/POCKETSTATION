@@ -173,6 +173,7 @@ if [[ -z "$HOST_ADAPTER_LIBRARY" || ! -s "$HOST_ADAPTER_LIBRARY" ]]; then
   find "$BUILD_DIR" -maxdepth 7 -type f -name '*.a' -print
   exit 1
 fi
+lipo "$HOST_ADAPTER_LIBRARY" -verify_arch arm64
 
 LIBRARY="$(find "$BUILD_DIR" -type f -name 'libPCSX2.a' -print -quit)"
 if [[ -z "$LIBRARY" || ! -s "$LIBRARY" ]]; then
