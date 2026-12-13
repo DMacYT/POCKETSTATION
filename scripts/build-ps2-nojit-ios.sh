@@ -203,5 +203,7 @@ ditto "$UPSTREAM_APP" "$ARTIFACT_DIR/upstream-reference/iPSX2.app"
   echo "Role: reference-only; NOT embedded in POCKETSTATION"
   echo "Contains upstream app entry point and lifecycle; do not merge as a second app."
 } > "$ARTIFACT_DIR/UPSTREAM-APP-REFERENCE-REPORT.txt"
+find "$ARTIFACT_DIR/upstream-reference" -type f -exec shasum -a 256 {} \\; >> "$ARTIFACT_DIR/SHA256SUMS.txt"
+shasum -a 256 "$ARTIFACT_DIR/UPSTREAM-APP-REFERENCE-REPORT.txt" >> "$ARTIFACT_DIR/SHA256SUMS.txt"
 
 echo "PS2 engine and separate upstream iPSX2 reference app built. Neither proves POCKETSTATION runtime integration or game boot."
