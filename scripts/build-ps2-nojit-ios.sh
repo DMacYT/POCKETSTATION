@@ -76,19 +76,27 @@ if 'if (v == "jit")    return ENG_IV2; // POCKETSTATION: never select JIT' not i
 # Objective-C languages before declaring that target, as the macOS branch does.
 cmake_file = root / "src/cpp/CMakeLists.txt"
 cmake_text = cmake_file.read_text()
-ios_marker = 'if(CMAKE_SYSTEM_NAME STREQUAL "iOS")\n'
-if cmake_text.count(ios_marker) != 1:
-    raise SystemExit("iOS CMake language patch failed: expected one iOS branch")
-objc_setup = ('if(CMAKE_SYSTEM_NAME STREQUAL "iOS")\n'
-              '    enable_language(OBJC)\n'
-              '    enable_language(OBJCXX)\n')
-ios_start = cmake_text.index(ios_marker)
-app_target = cmake_text.find("add_executable(iPSX2", ios_start)
-if app_target < 0:
-    raise SystemExit("iOS CMake language patch failed: app target not found")
+ios_marker = 'if(CMAKE_SYSTEM_NAME STREQUAL "iOS")'
+ios_positions = []
+search_from = 0
+while True:
+    position = cmake_text.find(ios_marker, search_from)
+    if position < 0:
+        break
+    ios_positions.append(position)
+    search_from = position + len(ios_marker)
+app_target = cmake_text.find("add_executable(iPSX2")
+if not ios_positions or app_target < 0:
+    raise SystemExit("iOS CMake language patch failed: iOS branch or app target not found")
+# The file has an earlier iOS architecture branch and a later app-target branch.
+# Patch the nearest enclosing iOS branch immediately before add_executable().
+ios_start = max(position for position in ios_positions if position < app_target)
 ios_section = cmake_text[ios_start:app_target]
 if "enable_language(OBJCXX)" not in ios_section:
-    cmake_text = cmake_text[:ios_start] + objc_setup + cmake_text[ios_start + len(ios_marker):]
+    insertion = ios_start + len(ios_marker)
+    cmake_text = (cmake_text[:insertion] +
+                  '\\n    enable_language(OBJC)\\n    enable_language(OBJCXX)' +
+                  cmake_text[insertion:])
     cmake_file.write_text(cmake_text)
 
 print("POCKETSTATION No-JIT audit passed: EE, IOP, VU0 and VU1 JIT modes are clamped to IV2.")
