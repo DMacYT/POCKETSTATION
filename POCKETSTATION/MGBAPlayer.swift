@@ -819,6 +819,7 @@ struct MGBAPlayerView: View {
     @Environment(\.dismiss) private var dismiss
     @StateObject private var emulator = MGBAEmulator()
     @State private var showControls = true
+    @State private var showControlSettings = false
     @State private var useAnalogTouch = false
     @State private var analogTouchPosition = CGSize.zero
     @AppStorage("ps_virtualPad") private var virtualPad = true
@@ -840,8 +841,10 @@ struct MGBAPlayerView: View {
             Color.black.ignoresSafeArea()
             GeometryReader { geometry in
             let isLandscape = geometry.size.width > geometry.size.height
-            let screenHeight = min(geometry.size.width / screenAspect,
-                                  geometry.size.height * (isLandscape ? 0.55 : 0.40))
+            let isGBA = game.system == "Game Boy Advance" || romURL.pathExtension.lowercased() == "gba"
+            let screenHeight = isLandscape
+                ? max(180, geometry.size.height - 88)
+                : min(geometry.size.width / screenAspect, geometry.size.height * 0.40)
             VStack(spacing: isLandscape ? 5 : 8) {
                 HStack {
                     Button { emulator.stop(); dismiss() } label: { Label("Назад", systemImage: "chevron.left").font(.system(size: 13, weight: .semibold)) }
@@ -860,6 +863,10 @@ struct MGBAPlayerView: View {
                         Divider()
                         Button("Отменить последнюю загрузку") { emulator.restorePreviousState(slot: 1) }
                     } label: { Image(systemName: "arrow.down.to.line").font(.system(size: 16)) }
+                    Button { showControlSettings = true } label: {
+                        Image(systemName: "slider.horizontal.3").font(.system(size: 16))
+                    }
+                    .accessibilityLabel("Настроить управление")
                     if game.system == "PlayStation", emulator.discCount > 1 {
                         Menu {
                             ForEach(0..<emulator.discCount, id: \.self) { index in
@@ -905,13 +912,21 @@ struct MGBAPlayerView: View {
                         VStack(spacing: 8) { Image(systemName: "gameboy").font(.system(size: 42)); Text(emulator.status).font(.system(size: 12)).multilineTextAlignment(.center) }
                             .foregroundStyle(.white.opacity(0.65)).padding()
                     }
+                    // Landscape GBA controls are layered over the game viewport,
+                    // like PPSSPP. They never consume a separate row below it.
+                    if isLandscape && isGBA && showControls && virtualPad {
+                        gbaControls
+                            .frame(maxWidth: .infinity)
+                            .frame(height: screenHeight)
+                            .transition(.opacity)
+                    }
                 }
                 .frame(maxWidth: .infinity)
                 .frame(height: screenHeight)
                 .clipShape(RoundedRectangle(cornerRadius: 10))
                 if showControls && virtualPad {
-                    if game.system == "Game Boy Advance" || romURL.pathExtension.lowercased() == "gba" {
-                        gbaControls
+                    if isGBA {
+                        if !isLandscape { gbaControls }
                     } else {
                         HStack(alignment: .center, spacing: 8) {
                             VStack(spacing: 7) {
@@ -939,6 +954,45 @@ struct MGBAPlayerView: View {
         .statusBarHidden()
         .onAppear { emulator.start(romURL: romURL, system: game.system) }
         .onDisappear { emulator.stop() }
+        .sheet(isPresented: $showControlSettings) { controlSettingsSheet }
+    }
+
+    private var controlSettingsSheet: some View {
+        NavigationStack {
+            VStack(alignment: .leading, spacing: 22) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Размер кнопок").font(.system(size: 15, weight: .semibold))
+                    Slider(value: $buttonScale, in: 0.65...1.35, step: 0.05)
+                    Text("\(Int(buttonScale * 100))%").font(.system(size: 12, design: .monospaced)).foregroundStyle(.secondary)
+                }
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Прозрачность").font(.system(size: 15, weight: .semibold))
+                    Slider(value: $padOpacity, in: 0.25...1.0, step: 0.05)
+                    Text("\(Int(padOpacity * 100))%").font(.system(size: 12, design: .monospaced)).foregroundStyle(.secondary)
+                }
+                Toggle("Показывать экранное управление", isOn: $virtualPad)
+                Toggle("Показывать кнопки во время игры", isOn: $showControls)
+                Button("Сбросить настройки") {
+                    buttonScale = 1.0
+                    padOpacity = 0.75
+                    virtualPad = true
+                    showControls = true
+                }
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(accent)
+                Spacer()
+            }
+            .padding(20)
+            .navigationTitle("Управление")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Готово") { showControlSettings = false }.foregroundStyle(accent)
+                }
+            }
+        }
+        .presentationDetents([.medium])
+        .preferredColorScheme(.dark)
     }
 
     private var screenAspect: CGFloat {
