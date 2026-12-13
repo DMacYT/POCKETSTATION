@@ -55,3 +55,7 @@ POCKETSTATION contains emulator code only. Users must provide firmware, BIOS, ke
 ## PS2 host adapter
 
 Подробные границы интеграции, зависимости, lifecycle, Metal host, input, BIOS/save data и no-JIT инварианты описаны в [PS2-HOST-ADAPTER-DESIGN-RU.md](PS2-HOST-ADAPTER-DESIGN-RU.md). Upstream `ios_main.mm` нельзя включать целиком: он содержит собственные `main()`/UIApplication lifecycle. Статус PS2 остаётся `notIntegrated` до device test.
+
+## PS2 performance profiles
+
+Карта реальных параметров PCSX2 и безопасная политика четырёх профилей описаны в [PS2-PERFORMANCE-PROFILES-RU.md](PS2-PERFORMANCE-PROFILES-RU.md). Профили пока являются планом интеграции, а не работающими настройками ядра; каждый параметр должен быть передан native adapter и проверен на устройстве. No-JIT нельзя отключать ни в одном профиле.
