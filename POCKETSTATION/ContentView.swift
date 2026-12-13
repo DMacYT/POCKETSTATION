@@ -852,7 +852,7 @@ struct EmulatorLaunchView: View {
                             Text(game.system.uppercased()).font(.system(size: 10, weight: .bold)).tracking(2).foregroundStyle(.secondary)
                         }
                         statusCard
-                        if ["PlayStation", "PSP", "Game Boy", "Game Boy Color", "Game Boy Advance", "NES", "SNES", "Sega Mega Drive", "Game Gear", "Sega Master System", "SG-1000", "Nintendo DS", "Nintendo 64", "Atari 2600", "PC Engine", "Atari Lynx"].contains(game.system), coreBinaryAvailable, fileExists {
+                        if ["PlayStation", "PSP", "Game Boy", "Game Boy Color", "Game Boy Advance", "NES", "SNES", "Sega Mega Drive", "Game Gear", "Sega Master System", "SG-1000", "Nintendo DS", "Atari 2600", "Atari Lynx"].contains(game.system), coreBinaryAvailable, fileExists {
                             Button { showingPlayer = true } label: {
                                 Label("Запустить игру", systemImage: "play.fill")
                                     .font(.system(size: 15, weight: .bold))
@@ -901,7 +901,7 @@ struct EmulatorLaunchView: View {
                         }
                         VStack(alignment: .leading, spacing: 8) {
                             Label("Что дальше", systemImage: "hammer").font(.system(size: 14, weight: .bold))
-                            Text(["Game Boy", "Game Boy Color", "Game Boy Advance", "NES", "SNES", "Sega Mega Drive", "Game Gear", "Sega Master System", "SG-1000", "Nintendo DS", "PSP", "Nintendo 64", "PlayStation"].contains(game.system)
+                            Text(["Game Boy", "Game Boy Color", "Game Boy Advance", "NES", "SNES", "Sega Mega Drive", "Game Gear", "Sega Master System", "SG-1000", "Nintendo DS", "PSP", "PlayStation"].contains(game.system)
                                  ? "Для этой платформы встроено Libretro-ядро и используется общий игровой frontend: загрузка ROM, игровой цикл, вывод кадров, экранное управление, физические контроллеры и сохранение/загрузка состояния. Реальную совместимость конкретных ROM и работу звука нужно проверить на устройстве."
                                  : game.system == "PlayStation Vita"
                                    ? "Подготовлен каталог и импорт форматов VPK/PKG/ZIP. Ядро Vita3K пока не встроено, поэтому запуск игр в POCKETSTATION недоступен. Следующий этап — адаптация iOS-порта Tsubomi/Vita3K и проверка JIT/графического backend."
@@ -928,7 +928,7 @@ struct EmulatorLaunchView: View {
             GameSettingsView(game: game)
         }
         .onAppear {
-            guard ["PlayStation", "PSP", "Game Boy", "Game Boy Color", "Game Boy Advance", "NES", "SNES", "Sega Mega Drive", "Nintendo DS", "Nintendo 64", "Atari 2600", "PC Engine", "Atari Lynx"].contains(game.system) else { return }
+            guard ["PlayStation", "PSP", "Game Boy", "Game Boy Color", "Game Boy Advance", "NES", "SNES", "Sega Mega Drive", "Nintendo DS", "Atari 2600", "Atari Lynx"].contains(game.system) else { return }
             guard let url = Bundle.main.url(forResource: coreResourceName, withExtension: "dylib", subdirectory: "Frameworks") else {
                 coreProbe = "Бинарник не найден в Frameworks"
                 return
