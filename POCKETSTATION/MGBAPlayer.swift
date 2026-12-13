@@ -96,7 +96,7 @@ private enum PCSXPreset {
         let name = String(cString: key)
         switch name {
         case "pcsx_rearmed_frameskip_type":
-            return UnsafePointer(frameSkip == "Выкл." ? (selected == "Экономия" ? auto : disabled) : fixed)
+            return UnsafePointer(frameSkip == "Авто" ? auto : (frameSkip == "Выкл." ? disabled : fixed))
         case "pcsx_rearmed_gpu_thread_rendering":
             return UnsafePointer(selected == "Максимальная скорость" ? enabled : (selected == "Экономия" ? disabled : auto))
         case "pcsx_rearmed_dithering":
@@ -319,6 +319,8 @@ private enum PPSSPPOptions {
     static let frameskipDescription = strdup("Frameskip; disabled|1|2|3|4|5|6|7|8")!
     static let textureKey = strdup("ppsspp_texture_filtering")!
     static let textureDescription = strdup("Texture Filtering; Auto|Nearest|Linear")!
+    static let autoFrameskipKey = strdup("ppsspp_auto_frameskip")!
+    static let autoFrameskipDescription = strdup("Auto Frameskip; enabled|disabled")!
     static let fastMemoryKey = strdup("ppsspp_fast_memory")!
     static let fastMemoryDescription = strdup("Fast Memory; enabled|disabled")!
     static let textureScaleKey = strdup("ppsspp_texture_scaling_level")!
@@ -330,6 +332,7 @@ private enum PPSSPPOptions {
         RetroVariable(key: UnsafePointer(frameskipKey), value: UnsafePointer(frameskipDescription)),
         RetroVariable(key: UnsafePointer(textureKey), value: UnsafePointer(textureDescription)),
         RetroVariable(key: UnsafePointer(fastMemoryKey), value: UnsafePointer(fastMemoryDescription)),
+        RetroVariable(key: UnsafePointer(autoFrameskipKey), value: UnsafePointer(autoFrameskipDescription)),
         RetroVariable(key: UnsafePointer(textureScaleKey), value: UnsafePointer(textureScaleDescription)),
         RetroVariable(key: UnsafePointer(smart2DKey), value: UnsafePointer(smart2DDescription)),
         RetroVariable(key: nil, value: nil)
@@ -378,7 +381,9 @@ private enum PPSSPPOptions {
         case "ppsspp_internal_resolution":
             return values[profile.internalResolution] ?? values["2x"]
         case "ppsspp_frameskip":
-            return values[profile.frameSkip] ?? values["Выкл."]
+            return values[profile.frameSkip == "Авто" ? "Выкл." : profile.frameSkip] ?? values["Выкл."]
+        case "ppsspp_auto_frameskip":
+            return values[profile.frameSkip == "Авто" ? "enabled" : "disabled"]
         case "ppsspp_texture_filtering":
             return values[profile.textureFilter] ?? values["Авто"]
         case "ppsspp_fast_memory":
