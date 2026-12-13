@@ -113,10 +113,10 @@ struct ContentView: View {
                     Image(systemName: "sparkles").font(.system(size: 22, weight: .bold)).foregroundStyle(accent)
                 }
                 Text("Что нового").font(.system(size: 27, weight: .heavy, design: .rounded))
-                patchLine("gamecontroller.fill", "Управление поверх игры", "В горизонтальном режиме кнопки накладываются на игровой экран, как в PPSSPP.")
-                patchLine("slider.horizontal.3", "Настройка кнопок", "Размер, прозрачность и отображение экранного управления.")
-                patchLine("iphone", "Вертикальный режим", "В портретной ориентации кнопки остаются под игровым экраном.")
-                patchLine("hand.tap.fill", "Мультитач", "Можно одновременно нажимать направления и игровые кнопки.")
+                patchLine("hand.draw", "Своя раскладка", "Перетаскивай экранные кнопки в удобные места прямо поверх игры.")
+                patchLine("plus.circle", "Добавление кнопок", "Добавляй недостающие клавиши и удаляй лишние.")
+                patchLine("arrow.up.left.and.arrow.down.right", "Размер каждой кнопки", "Настраивай размер каждой клавиши отдельно и сохраняй раскладку для игры.")
+                patchLine("paintbrush", "Обновлённая тема", "Белый текст и красные акценты вместо синих элементов.")
                 Button {
                     UserDefaults.standard.set(appVersion, forKey: "ps_lastPatchNotesVersion")
                     withAnimation { showPatchNotes = false }
