@@ -785,7 +785,15 @@ struct MGBAPlayerView: View {
     @AppStorage("ps_opacity") private var padOpacity = 0.75
     @AppStorage("ps_buttonScale") private var buttonScale = 1.0
     @AppStorage("ps_fps") private var showFPS = true
-    private let accent = Color(red: 0.94, green: 0.12, blue: 0.16)
+    @AppStorage("ps_accent") private var accentName = "Красный"
+    private var accent: Color {
+        switch accentName {
+        case "Синий": return Color(red: 0.20, green: 0.55, blue: 1.0)
+        case "Фиолетовый": return Color(red: 0.67, green: 0.38, blue: 1.0)
+        case "Зелёный": return Color(red: 0.20, green: 0.78, blue: 0.48)
+        default: return Color(red: 0.94, green: 0.12, blue: 0.16)
+        }
+    }
 
     var body: some View {
         ZStack {
