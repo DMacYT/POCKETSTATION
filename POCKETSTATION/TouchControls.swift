@@ -65,6 +65,7 @@ final class CustomTouchPadView: UIView {
     private func center(_ item: TouchControlButton) -> CGPoint { CGPoint(x: CGFloat(item.x) * bounds.width, y: CGFloat(item.y) * bounds.height) }
     private func radius(_ item: TouchControlButton) -> CGFloat { max(16, min(bounds.width, bounds.height) * CGFloat(item.size)) }
     private func hit(_ point: CGPoint) -> TouchControlButton? { controls.reversed().first { hypot(point.x-center($0).x, point.y-center($0).y) <= radius($0) * 1.3 } }
+    override func point(inside point: CGPoint, with event: UIEvent?) -> Bool { hit(point) != nil }
     private func refreshPressed() { let next = Set(active.values); for id in pressed.subtracting(next) { onButton?(id, false) }; for id in next.subtracting(pressed) { onButton?(id, true) }; pressed = next }
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
         for touch in touches { let key = ObjectIdentifier(touch); let point = touch.location(in: self);
