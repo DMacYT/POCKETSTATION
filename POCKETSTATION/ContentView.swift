@@ -1,5 +1,6 @@
 import SwiftUI
 import UniformTypeIdentifiers
+import UIKit
 
 struct ContentView: View {
     @EnvironmentObject var library: GameLibrary
@@ -283,6 +284,7 @@ struct GameArtwork: View {
     @EnvironmentObject private var library: GameLibrary
     let game: PocketGame
     @State private var seed: UInt64 = 0
+    @State private var embeddedArtwork: UIImage?
 
     private var hue: Double { Double(seed % 360) / 360.0 }
     private var systemSymbol: String {
@@ -303,6 +305,9 @@ struct GameArtwork: View {
     }
     var body: some View {
         ZStack {
+            if let embeddedArtwork {
+                Image(uiImage: embeddedArtwork).resizable().scaledToFill()
+            } else {
             LinearGradient(colors: [
                 Color(hue: hue, saturation: 0.62, brightness: 0.48),
                 Color(hue: (hue + 0.12).truncatingRemainder(dividingBy: 1), saturation: 0.78, brightness: 0.18)
@@ -314,8 +319,13 @@ struct GameArtwork: View {
                 Text(URL(fileURLWithPath: game.filename).pathExtension.uppercased())
                     .font(.system(size: 8, weight: .heavy)).tracking(1.5).foregroundStyle(.white.opacity(0.68))
             }.padding(6)
+            }
         }
+        .clipped()
         .onAppear {
+            if let artworkURL = library.artworkURL(for: game) {
+                embeddedArtwork = UIImage(contentsOfFile: artworkURL.path)
+            }
             let url = library.fileURL(for: game)
             if let handle = try? FileHandle(forReadingFrom: url) {
                 let bytes = (try? handle.read(upToCount: 4096)) ?? nil
