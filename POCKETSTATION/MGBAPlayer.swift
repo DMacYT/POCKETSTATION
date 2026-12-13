@@ -950,40 +950,10 @@ struct MGBAPlayerView: View {
     }
 
     private var gbaControls: some View {
-        HStack(alignment: .center, spacing: 4) {
-            VStack(spacing: 3) {
-                padButton("arrow.up", 4)
-                HStack(spacing: 3) {
-                    padButton("arrow.left", 6)
-                    padButton("arrow.right", 7)
-                }
-                padButton("arrow.down", 5)
-            }
-            Spacer(minLength: 0)
-            VStack(spacing: 10) {
-                HStack(spacing: 7) {
-                    padButton("minus", 2)
-                    padButton("plus", 3)
-                }
-                Text("SELECT     START")
-                    .font(.system(size: 7, weight: .bold, design: .rounded))
-                    .foregroundStyle(.white.opacity(0.45))
-            }
-            Spacer(minLength: 0)
-            VStack(spacing: 8) {
-                HStack(spacing: 10) {
-                    padButton("l", 10)
-                    padButton("r", 11)
-                }
-                HStack(spacing: 8) {
-                    padButton("b", 0)
-                    padButton("a", 8)
-                }
-            }
-        }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
-        .opacity(padOpacity)
+        GBATouchController(opacity: padOpacity, scale: buttonScale)
+            .frame(maxWidth: .infinity)
+            .frame(height: 176 * buttonScale)
+            .padding(.horizontal, 8)
     }
 
     private var virtualAnalogStick: some View {
@@ -1039,5 +1009,178 @@ struct MGBAPlayerView: View {
             .onEnded { _ in emulator.setButton(id, pressed: false) })
         .accessibilityLabel(title.isEmpty ? symbol : title)
         .accessibilityAddTraits(.isButton)
+    }
+}
+
+
+// A single UIKit touch surface is used for the GBA pad. Unlike independent
+// SwiftUI DragGesture instances, UIView receives all simultaneous fingers and
+// keeps each finger's button state until that finger leaves the control.
+private struct GBATouchController: UIViewRepresentable {
+    let opacity: Double
+    let scale: Double
+
+    func makeUIView(context: Context) -> GBATouchPadUIKitView {
+        let view = GBATouchPadUIKitView()
+        view.onButton = { id, pressed in MGBAInput.set(id, pressed) }
+        view.isMultipleTouchEnabled = true
+        return view
+    }
+
+    func updateUIView(_ uiView: GBATouchPadUIKitView, context: Context) {
+        uiView.opacityLevel = CGFloat(opacity)
+        uiView.scale = CGFloat(scale)
+        uiView.setNeedsDisplay()
+    }
+
+    static func dismantleUIView(_ uiView: GBATouchPadUIKitView, coordinator: ()) {
+        uiView.releaseAllTouches()
+        uiView.onButton = nil
+    }
+}
+
+private final class GBATouchPadUIKitView: UIView {
+    var onButton: ((UInt16, Bool) -> Void)?
+    var opacityLevel: CGFloat = 0.75
+    var scale: CGFloat = 1.0
+    private var touchMap: [ObjectIdentifier: Set<UInt16>] = [:]
+    private var activeButtons: Set<UInt16> = []
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        isMultipleTouchEnabled = true
+        backgroundColor = .clear
+        isOpaque = false
+        contentMode = .redraw
+        accessibilityLabel = "Экранный геймпад Game Boy Advance"
+    }
+
+    required init?(coder: NSCoder) {
+        super.init(coder: coder)
+        isMultipleTouchEnabled = true
+        backgroundColor = .clear
+        isOpaque = false
+    }
+
+    func releaseAllTouches() {
+        for id in activeButtons { onButton?(id, false) }
+        touchMap.removeAll()
+        activeButtons.removeAll()
+    }
+
+    private func buttons(at point: CGPoint) -> Set<UInt16> {
+        let w = max(bounds.width, 1)
+        let h = max(bounds.height, 1)
+        let x = point.x / w
+        let y = point.y / h
+        var result = Set<UInt16>()
+
+        // D-pad: directional sectors around the left thumb area.
+        let dx = x - 0.19
+        let dy = y - 0.59
+        let distance = hypot(dx / 0.19, dy / 0.31)
+        if distance <= 1.18 {
+            if dy < -0.16 { result.insert(4) } // Up
+            if dy > 0.16 { result.insert(5) }  // Down
+            if dx < -0.10 { result.insert(6) } // Left
+            if dx > 0.10 { result.insert(7) }  // Right
+        }
+
+        // Action buttons.
+        if hypot((x - 0.73) / 0.12, (y - 0.68) / 0.22) <= 1 { result.insert(0) } // B
+        if hypot((x - 0.88) / 0.12, (y - 0.48) / 0.22) <= 1 { result.insert(8) } // A
+
+        // Shoulder buttons.
+        if y < 0.25 && x < 0.36 { result.insert(10) } // L
+        if y < 0.25 && x > 0.64 { result.insert(11) } // R
+
+        // Select / Start.
+        if y > 0.79 && x > 0.31 && x < 0.49 { result.insert(2) }
+        if y > 0.79 && x >= 0.51 && x < 0.69 { result.insert(3) }
+        return result
+    }
+
+    private func updateTouch(_ touch: UITouch) {
+        let key = ObjectIdentifier(touch)
+        let point = touch.location(in: self)
+        let next = buttons(at: point)
+        if next.isEmpty { touchMap.removeValue(forKey: key) }
+        else { touchMap[key] = next }
+
+        var combined = Set<UInt16>()
+        for values in touchMap.values { combined.formUnion(values) }
+        for id in activeButtons.subtracting(combined) { onButton?(id, false) }
+        for id in combined.subtracting(activeButtons) { onButton?(id, true) }
+        activeButtons = combined
+    }
+
+    private func removeTouch(_ touch: UITouch) {
+        touchMap.removeValue(forKey: ObjectIdentifier(touch))
+        var combined = Set<UInt16>()
+        for values in touchMap.values { combined.formUnion(values) }
+        for id in activeButtons.subtracting(combined) { onButton?(id, false) }
+        for id in combined.subtracting(activeButtons) { onButton?(id, true) }
+        activeButtons = combined
+    }
+
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+        for touch in touches { updateTouch(touch) }
+    }
+
+    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
+        for touch in touches { updateTouch(touch) }
+    }
+
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
+        for touch in touches { removeTouch(touch) }
+    }
+
+    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
+        for touch in touches { removeTouch(touch) }
+    }
+
+    private func drawButton(_ context: CGContext, center: CGPoint, radius: CGFloat, label: String) {
+        let rect = CGRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2)
+        context.setFillColor(UIColor.white.withAlphaComponent(0.19 * opacityLevel).cgColor)
+        context.fillEllipse(in: rect)
+        context.setStrokeColor(UIColor.white.withAlphaComponent(0.55 * opacityLevel).cgColor)
+        context.setLineWidth(1.4)
+        context.strokeEllipse(in: rect)
+        let attributes: [NSAttributedString.Key: Any] = [
+            .font: UIFont.systemFont(ofSize: radius * 0.88, weight: .heavy),
+            .foregroundColor: UIColor.white.withAlphaComponent(opacityLevel)
+        ]
+        let size = (label as NSString).size(withAttributes: attributes)
+        (label as NSString).draw(at: CGPoint(x: center.x - size.width / 2, y: center.y - size.height / 2), withAttributes: attributes)
+    }
+
+    override func draw(_ rect: CGRect) {
+        guard let context = UIGraphicsGetCurrentContext() else { return }
+        let w = bounds.width
+        let h = bounds.height
+        let unit = min(w, h) * 0.105 * scale
+        let dpadCenter = CGPoint(x: w * 0.19, y: h * 0.59)
+        let dpadRect = CGRect(x: dpadCenter.x - unit * 1.35, y: dpadCenter.y - unit * 1.35, width: unit * 2.7, height: unit * 2.7)
+        context.setFillColor(UIColor.white.withAlphaComponent(0.10 * opacityLevel).cgColor)
+        context.fillEllipse(in: dpadRect)
+        context.setStrokeColor(UIColor.white.withAlphaComponent(0.35 * opacityLevel).cgColor)
+        context.setLineWidth(1.2)
+        context.strokeEllipse(in: dpadRect)
+        drawButton(context, center: CGPoint(x: w * 0.73, y: h * 0.68), radius: unit * 0.78, label: "B")
+        drawButton(context, center: CGPoint(x: w * 0.88, y: h * 0.48), radius: unit * 0.78, label: "A")
+        drawButton(context, center: CGPoint(x: w * 0.17, y: h * 0.13), radius: unit * 0.55, label: "L")
+        drawButton(context, center: CGPoint(x: w * 0.83, y: h * 0.13), radius: unit * 0.55, label: "R")
+
+        let smallAttributes: [NSAttributedString.Key: Any] = [
+            .font: UIFont.systemFont(ofSize: max(9, unit * 0.38), weight: .bold),
+            .foregroundColor: UIColor.white.withAlphaComponent(opacityLevel)
+        ]
+        for (label, x) in [("SELECT", 0.40), ("START", 0.60)] {
+            let size = (label as NSString).size(withAttributes: smallAttributes)
+            (label as NSString).draw(at: CGPoint(x: w * x - size.width / 2, y: h * 0.88 - size.height / 2), withAttributes: smallAttributes)
+            let pill = CGRect(x: w * x - unit * 0.72, y: h * 0.88 - unit * 0.25, width: unit * 1.44, height: unit * 0.5)
+            context.setStrokeColor(UIColor.white.withAlphaComponent(0.28 * opacityLevel).cgColor)
+            context.stroke(pill)
+        }
     }
 }
