@@ -146,7 +146,7 @@ struct ContentView: View {
                 Text(pages[tutorialPage].0).font(.system(size: 23, weight: .heavy, design: .rounded))
                 Text(pages[tutorialPage].1).font(.system(size: 13)).foregroundStyle(.secondary).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true).frame(minHeight: 54)
                 HStack(spacing: 6) {
-                    ForEach(0..<pages.count, id: \\.self) { index in Capsule().fill(index == tutorialPage ? accent : .white.opacity(0.18)).frame(width: index == tutorialPage ? 22 : 6, height: 6) }
+                    ForEach(0..<pages.count, id: \.self) { index in Capsule().fill(index == tutorialPage ? accent : .white.opacity(0.18)).frame(width: index == tutorialPage ? 22 : 6, height: 6) }
                 }
                 Button {
                     if tutorialPage < pages.count - 1 { withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { tutorialPage += 1 } }
@@ -194,7 +194,7 @@ struct ContentView: View {
                         .frame(width: 38, height: 38).background(.white.opacity(0.07), in: Circle())
                 }
                 Button { if let randomGame = visible.randomElement() { selected = randomGame } } label: {
-                    Image(systemName: "shuffle").foregroundStyle(visible.isEmpty ? .secondary : .white.opacity(0.8))
+                    Image(systemName: "shuffle").foregroundColor(visible.isEmpty ? Color.secondary : Color.white.opacity(0.8))
                         .frame(width: 38, height: 38).background(.white.opacity(0.07), in: Circle())
                 }.disabled(visible.isEmpty).accessibilityLabel("Случайная игра")
                 Button { gridLayout.toggle() } label: {
@@ -242,7 +242,7 @@ struct ContentView: View {
     }
 
     private var settingsView: some View {
-        SettingsPanel(accent: accent, showTutorial: $showTutorial)
+        SettingsPanel(accent: accent, showTutorial: $showTutorial, tutorialPage: $tutorialPage)
     }
     private func setting(_ title: String, _ detail: String, _ icon: String) -> some View {
         HStack(spacing: 13) {
@@ -316,10 +316,12 @@ struct GameDetail: View {
 }
 
 
-struct SettingsPanel: View {\n @EnvironmentObject private var library: GameLibrary
+struct SettingsPanel: View {
+ @EnvironmentObject private var library: GameLibrary
  @State private var libraryMaintenanceMessage = ""
  let accent: Color
  @Binding var showTutorial: Bool
+ @Binding var tutorialPage: Int
  @State private var importingPS1BIOS = false
  @State private var importingDSFirmware = false
  @State private var dsFirmwareMessage = "Файлы melonDS DS не добавлены"
