@@ -1012,13 +1012,6 @@ struct MGBAPlayerView: View {
         return 4.0 / 3.0
     }
 
-    private var gbaControls: some View {
-        GBATouchController(opacity: padOpacity, scale: buttonScale)
-            .frame(maxWidth: .infinity)
-            .frame(height: 176 * buttonScale)
-            .padding(.horizontal, 8)
-    }
-
     private var virtualAnalogStick: some View {
         GeometryReader { geometry in
             let diameter = min(geometry.size.width, geometry.size.height)
