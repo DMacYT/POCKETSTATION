@@ -76,7 +76,7 @@ if 'if (v == "jit")    return ENG_IV2; // POCKETSTATION: never select JIT' not i
 # Objective-C languages before declaring that target, as the macOS branch does.
 cmake_file = root / "src/cpp/CMakeLists.txt"
 cmake_text = cmake_file.read_text()
-ios_marker = 'if(CMAKE_SYSTEM_NAME STREQUAL "iOS")\\n'
+ios_marker = 'if(CMAKE_SYSTEM_NAME STREQUAL "iOS")\n'
 if cmake_text.count(ios_marker) != 1:
     raise SystemExit("iOS CMake language patch failed: expected one iOS branch")
 objc_setup = ('if(CMAKE_SYSTEM_NAME STREQUAL "iOS")\\n'
