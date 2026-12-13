@@ -210,6 +210,7 @@ private enum MGBAInput {
     static var pointerY: Int16 = 0
     static var pointerPressed = false
     static var frame: CGImage?
+    static var frameGeneration: UInt64 = 0
     static var frameSize = CGSize(width: 240, height: 160)
     static var message = "Подготовка ядра…"
     static func set(_ bit: UInt16, _ pressed: Bool) {
@@ -240,7 +241,7 @@ private enum MGBAInput {
             releaseData: { _, data, _ in free(UnsafeMutableRawPointer(mutating: data)) }
         )
         guard let provider, let image = CGImage(width: Int(width), height: Int(height), bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: Int(pitch), space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue), provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent) else { return }
-        lock.lock(); frame = image; frameSize = CGSize(width: CGFloat(width), height: CGFloat(height)); lock.unlock()
+        lock.lock(); frame = image; frameGeneration &+= 1; frameSize = CGSize(width: CGFloat(width), height: CGFloat(height)); lock.unlock()
     }
 }
 
@@ -353,6 +354,7 @@ final class MGBAEmulator: ObservableObject {
     private var frameTimeSamples: [Double] = []
     private var frameTimeSampleIndex = 0
     private var frameTimeSampleSum = 0.0
+    private var lastPresentedFrameGeneration: UInt64 = 0
     private var isLoaded = false
     private var gameData: Data?
     private var gamePath: UnsafePointer<CChar>?
@@ -506,8 +508,14 @@ final class MGBAEmulator: ObservableObject {
             frameTimeSampleIndex = (frameTimeSampleIndex + 1) % 30
         }
         frameTimeMs = frameTimeSampleSum / Double(frameTimeSamples.count)
-        MGBAInput.lock.lock(); let image = MGBAInput.frame; MGBAInput.lock.unlock()
-        if let image { frame = image }
+        MGBAInput.lock.lock()
+        let image = MGBAInput.frame
+        let generation = MGBAInput.frameGeneration
+        MGBAInput.lock.unlock()
+        if generation != lastPresentedFrameGeneration {
+            lastPresentedFrameGeneration = generation
+            if let image { frame = image }
+        }
         frameCounter += framesToRun
         if now - lastFPS >= 1 { fps = frameCounter; frameCounter = 0; lastFPS = now }
     }
@@ -703,7 +711,7 @@ final class MGBAEmulator: ObservableObject {
         if let path = gamePath { free(UnsafeMutablePointer(mutating: path)); gamePath = nil }
         gameData = nil
         if let handle { dlclose(handle); self.handle = nil }
-        frame = nil; fps = 0; frameTimeMs = 0; frameTimeSamples.removeAll(keepingCapacity: true); frameTimeSampleIndex = 0; frameTimeSampleSum = 0; isPaused = false; status = "Эмулятор остановлен"
+        frame = nil; lastPresentedFrameGeneration = 0; fps = 0; frameTimeMs = 0; frameTimeSamples.removeAll(keepingCapacity: true); frameTimeSampleIndex = 0; frameTimeSampleSum = 0; isPaused = false; status = "Эмулятор остановлен"
     }
 
     deinit { displayLink?.invalidate() }
