@@ -137,7 +137,7 @@ final class GameLibrary: ObservableObject {
             do {
                 try FileManager.default.copyItem(at: source, to: folder.appendingPathComponent(stored))
                 games.insert(PocketGame(title: source.deletingPathExtension().lastPathComponent, system: system, filename: source.lastPathComponent, storedFilename: stored), at: 0)
-            } catch { print("Import error: \\(error)") }
+            } catch { print("Import error: \(error)") }
         }
         let added = games.count - initialCount
         importFeedback = added > 0 ? "Добавлено игр: \(added)" : "Не удалось импортировать выбранные файлы."
@@ -204,7 +204,7 @@ final class GameLibrary: ObservableObject {
                     (!discs.isEmpty ? discs : extracted))
             guard !entries.isEmpty else {
                 try? FileManager.default.removeItem(at: destination)
-                print("ZIP import: no supported files for \\(system)")
+                print("ZIP import: no supported files for \(system)")
                 return false
             }
 
@@ -220,7 +220,7 @@ final class GameLibrary: ObservableObject {
             return true
         } catch {
             try? FileManager.default.removeItem(at: destination)
-            print("ZIP import error: \\(error)")
+            print("ZIP import error: \(error)")
             return false
         }
     }
