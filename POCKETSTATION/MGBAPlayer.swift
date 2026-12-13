@@ -915,9 +915,9 @@ struct MGBAPlayerView: View {
                     // Landscape GBA controls are layered over the game viewport,
                     // like PPSSPP. They never consume a separate row below it.
                     if isLandscape && isGBA && showControls && virtualPad {
-                        gbaControls
-                            .frame(maxWidth: .infinity)
-                            .frame(height: screenHeight)
+                        GBATouchController(opacity: padOpacity, scale: buttonScale)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            .padding(.horizontal, 8)
                             .transition(.opacity)
                     }
                 }
