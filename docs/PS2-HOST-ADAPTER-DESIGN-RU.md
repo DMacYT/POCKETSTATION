@@ -159,3 +159,46 @@ CI теперь отдельно собирает `libPOCKETSTATION_PS2_HOST_ADA
 
 Upstream PCSX2 CMake содержит предупреждение, что Apple Silicon ARM64 backend неполон и полноценные EE/VU recompilers отсутствуют. Interpreter/IV2 обеспечивает путь без runtime code generation, но может быть слишком медленным для части игр. Совместимость и скорость нельзя обещать до тестов на устройстве.
 
+
+
+## Аудит host callbacks по pinned upstream
+
+Дополнительно проверены определения в `ios_main.mm` и общие реализации `Host.cpp`, `HostCpuQueue.cpp`, `HostSettings.cpp`. Важно разделять функции, которые уже реализованы общей частью PCSX2, и callbacks, которые upstream iOS host предоставляет приложению.
+
+### Уже существуют в общем коде PCSX2 / upstream shared sources
+
+- `Host.cpp`: перевод строк, layered settings getters/setters, mutex для настроек, часть общих host utilities.
+- `HostCpuQueue.cpp`: `Host::RunOnCPUThread`, очередь задач и ограниченное ожидание blocking tasks. Очередь требует, чтобы CPU thread регулярно вызывал `iPSX2::DrainCPUThreadTasks()`; в upstream это делается из `Host::PumpMessagesOnCPUThread()`.
+- `HostSettings.cpp`: `Host::CommitBaseSettingChanges()`, сохраняет базовый SettingsInterface через `Save()`.
+- Эти файлы можно рассматривать для повторного использования после проверки их зависимостей и единственности определения в target. Нельзя добавлять их второй раз, если они уже входят в выбранную библиотеку/target.
+
+### Callbacks, которые upstream iOS host определяет в ios_main.mm
+
+| Подсистема | Примеры callbacks | Требование к POCKETSTATION |
+|---|---|---|
+| UI сообщения | `ReportInfoAsync`, `ReportErrorAsync`, `ConfirmMessage` | Маршалить UI операции на main queue; ошибки показывать в собственном UI. Не возвращать автоматическое подтверждение для потенциально опасных операций. |
+| VM lifecycle | `RequestVMShutdown`, `OnVMStarting`, `OnVMStarted`, `OnVMPaused`, `OnVMResumed`, `OnVMDestroyed` | Связать с одним coordinator; stop callback должен выставлять флаг, а не уничтожать VM с UI thread. |
+| CPU thread | `PumpMessagesOnCPUThread` | Обязательно вызывать drain очереди CPU задач и обрабатывать stop request. Без этого `RunOnCPUThread` может зависать/не выполнять отложенные операции. |
+| Render host | `AcquireRenderWindow`, `ReleaseRenderWindow`, `RequestResizeHostDisplay`, `BeginPresentFrame` | Возвращать реальный UIKit/Metal surface и корректный размер drawable; не использовать глобалы upstream app. |
+| Input/window | `OnInputDeviceConnected`, `OnInputDeviceDisconnected`, `SetMouseMode`, `BeginTextInput`, `EndTextInput`, `IsFullscreen`, `SetFullscreen` | Подключить GameController и touch mapping; сбрасывать удерживаемые кнопки при disconnect/background. |
+| Files/resources | `EnsureResourceSubdirectory`, file/directory selectors, resource paths | Использовать sandbox POCKETSTATION, security-scoped import только на этапе копирования; BIOS не поставлять в bundle. |
+| Misc host services | `OpenURL`, `CopyTextToClipboard`, `GetDisplayRefreshRate`, `InNoGUIMode` | Реализовать через UIKit/Swift bridge либо явно отключить только те функции, которые не нужны runtime. |
+| Progress/achievements | `CreateHostProgressCallback`, achievements callbacks | Для первого запуска можно отключить UI-интеграцию достижений, но вернуть корректный progress/cancel object там, где core ожидает callback. |
+
+В upstream iOS реализация ряда функций — пустые заглушки (например, часть achievements, clipboard, fullscreen controls, progress callback). Это объясняет, почему нельзя механически копировать их как готовую реализацию: для POCKETSTATION надо решить, какие callbacks реально вызываются выбранным PCSX2 build path, какие можно безопасно отключить, а какие являются обязательными для VM/render/audio.
+
+### Обязательный CPU-thread контракт
+
+Upstream `HostCpuQueue.cpp` хранит очередь closures и ожидает регулярного drain. `Host::RunOnCPUThread(function, block)` выполняет closure сразу, если VM/CPU thread отсутствует, иначе ставит в очередь. В upstream drain выполняется в начале `Host::PumpMessagesOnCPUThread()`, до проверок, которые могут вернуть управление раньше.
+
+Следовательно, собственный host обязан обеспечить следующие инварианты:
+
+1. `PumpMessagesOnCPUThread` вызывается на VM CPU thread в штатном цикле исполнения PCSX2.
+2. Drain очереди расположен до любых ранних выходов и проверок stop.
+3. Shutdown сначала прекращает приём новых VM-bound задач, затем корректно завершает/освобождает уже ожидающие задачи; UI не должен ждать бесконечно.
+4. Любой callback, который синхронно ждёт main queue, не должен вызываться из main queue сам по себе — иначе возникает deadlock.
+5. Нельзя оставлять upstream `s_requestVMStop`, `g_gameRenderView` или `iPSX2_SetSDLFullscreen` как неинициализированные extern globals в новом target.
+
+### Следующий инженерный шаг
+
+Не писать фиктивные callback definitions ради успешного линкера. Сначала получить точный список undefined symbols из итогового `iPSX2` reference executable и разделить его на: (a) PCSX2/SDL/system libraries, (b) общие upstream host sources, (c) iOS app-specific globals/notifications/UI. Затем добавлять минимальный POCKETSTATION-owned Host implementation и линковать её с уже проверенными PCSX2/SDL dependencies. Только после этого имеет смысл подключать Swift wrapper и экран игры.
