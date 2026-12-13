@@ -15,6 +15,11 @@ struct ContentView: View {
     @AppStorage("ps_grid") private var gridLayout = false
     @AppStorage("ps_confirmDelete") private var confirmDelete = true
     @State private var pendingDelete: PocketGame?
+    @State private var showPatchNotes = false
+    @State private var showTutorial = false
+    @State private var tutorialPage = 0
+    @State private var logoPulse = false
+    private let appVersion = "1.0.2"
     private let accent = Color(red: 0.94, green: 0.12, blue: 0.16)
     private var visible: [PocketGame] {
         library.games.filter {
@@ -28,13 +33,24 @@ struct ContentView: View {
         ZStack {
             Color(red: 0.045, green: 0.047, blue: 0.055).ignoresSafeArea()
             VStack(spacing: 0) {
-                header
-                if tab == 0 { libraryView } else { settingsView }
+                header.scaleEffect(logoPulse ? 1.015 : 1.0)
+                if tab == 0 { libraryView.transition(.opacity.combined(with: .move(edge: .trailing))) } else { settingsView.transition(.opacity.combined(with: .move(edge: .leading))) }
                 HStack {
                     tabButton("square.grid.2x2.fill", "Библиотека", 0)
                     Spacer()
                     tabButton("gearshape.fill", "Настройки", 1)
                 }.padding(.horizontal, 55).padding(.vertical, 14).background(.black.opacity(0.35))
+            }
+            if showPatchNotes { patchNotesOverlay.transition(.opacity.combined(with: .scale(scale: 0.94))) }
+            if showTutorial { tutorialOverlay.transition(.opacity.combined(with: .scale(scale: 0.94))) }
+        }
+        .animation(.spring(response: 0.38, dampingFraction: 0.82), value: tab)
+        .animation(.spring(response: 0.42, dampingFraction: 0.84), value: showPatchNotes)
+        .animation(.spring(response: 0.42, dampingFraction: 0.84), value: showTutorial)
+        .onAppear {
+            withAnimation(.easeInOut(duration: 2.2).repeatForever(autoreverses: true)) { logoPulse = true }
+            if UserDefaults.standard.string(forKey: "ps_lastPatchNotesVersion") != appVersion {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { showPatchNotes = true }
             }
         }
         .sheet(item: $selected) { EmulatorLaunchView(game: $0).environmentObject(library) }
@@ -67,6 +83,90 @@ struct ContentView: View {
         } message: { Text("Файл игры будет удалён из библиотеки и с устройства.") }
     }
 
+    private var patchNotesOverlay: some View {
+        ZStack {
+            Color.black.opacity(0.72).ignoresSafeArea()
+            VStack(alignment: .leading, spacing: 15) {
+                HStack {
+                    Text("ОБНОВЛЕНИЕ \\(appVersion)").font(.system(size: 10, weight: .black)).tracking(2).foregroundStyle(accent)
+                    Spacer()
+                    Image(systemName: "sparkles").font(.system(size: 22, weight: .bold)).foregroundStyle(accent)
+                }
+                Text("Что нового").font(.system(size: 27, weight: .heavy, design: .rounded))
+                patchLine("checkmark.circle.fill", "Умный импорт", "Повторы игр автоматически пропускаются.")
+                patchLine("folder.badge.gearshape", "Проверка библиотеки", "Поиск записей, у которых отсутствует файл.")
+                patchLine("gamecontroller.fill", "Быстрый запуск", "Можно открыть случайную игру из коллекции.")
+                patchLine("sparkles", "Обновлённый интерфейс", "Плавные переходы, микроанимации и обучение.")
+                Button {
+                    UserDefaults.standard.set(appVersion, forKey: "ps_lastPatchNotesVersion")
+                    withAnimation { showPatchNotes = false }
+                    if !UserDefaults.standard.bool(forKey: "ps_tutorialCompleted") {
+                        tutorialPage = 0
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { showTutorial = true }
+                    }
+                } label: {
+                    Text("Закрыть").font(.system(size: 15, weight: .bold)).frame(maxWidth: .infinity).padding(.vertical, 14)
+                        .background(accent, in: RoundedRectangle(cornerRadius: 14))
+                }.buttonStyle(.plain).padding(.top, 4)
+            }
+            .padding(22).frame(maxWidth: 360).background(Color(red: 0.09, green: 0.09, blue: 0.11), in: RoundedRectangle(cornerRadius: 24))
+            .overlay(RoundedRectangle(cornerRadius: 24).stroke(.white.opacity(0.1), lineWidth: 1))
+            .shadow(color: .black.opacity(0.45), radius: 30, y: 14).padding(24)
+        }.zIndex(10)
+    }
+
+    private func patchLine(_ icon: String, _ title: String, _ detail: String) -> some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: icon).font(.system(size: 16, weight: .semibold)).foregroundStyle(accent).frame(width: 24)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title).font(.system(size: 13, weight: .bold))
+                Text(detail).font(.system(size: 11)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+        }
+    }
+
+    private var tutorialOverlay: some View {
+        let pages: [(String, String, String)] = [
+            ("Твоя библиотека", "Добавляй ROM-файлы через кнопку +. Для ZIP выбери платформу вручную.", "square.grid.2x2.fill"),
+            ("Наведи порядок", "Ищи игры, фильтруй по системам, отмечай любимые звёздочкой и переключай список/сетку.", "line.3.horizontal.decrease"),
+            ("Запускай и играй", "Открой игру, настрой экранные кнопки, подключи совместимый геймпад и используй слоты сохранений.", "gamecontroller.fill"),
+            ("Твои настройки", "В настройках есть параметры управления, автосохранения, звука и проверка библиотеки.", "gearshape.fill")
+        ]
+        return ZStack {
+            Color.black.opacity(0.72).ignoresSafeArea()
+            VStack(spacing: 18) {
+                HStack {
+                    Text("БЫСТРЫЙ СТАРТ").font(.system(size: 10, weight: .black)).tracking(2).foregroundStyle(accent)
+                    Spacer()
+                    Button("Пропустить") { finishTutorial() }.font(.system(size: 12, weight: .semibold)).foregroundStyle(.secondary)
+                }
+                Image(systemName: pages[tutorialPage].2).font(.system(size: 46, weight: .light)).foregroundStyle(accent)
+                    .frame(height: 76).contentTransition(.symbolEffect(.replace))
+                Text(pages[tutorialPage].0).font(.system(size: 23, weight: .heavy, design: .rounded))
+                Text(pages[tutorialPage].1).font(.system(size: 13)).foregroundStyle(.secondary).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true).frame(minHeight: 54)
+                HStack(spacing: 6) {
+                    ForEach(0..<pages.count, id: \\.self) { index in Capsule().fill(index == tutorialPage ? accent : .white.opacity(0.18)).frame(width: index == tutorialPage ? 22 : 6, height: 6) }
+                }
+                Button {
+                    if tutorialPage < pages.count - 1 { withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { tutorialPage += 1 } }
+                    else { finishTutorial() }
+                } label: {
+                    Text(tutorialPage == pages.count - 1 ? "Начать пользоваться" : "Далее")
+                        .font(.system(size: 15, weight: .bold)).frame(maxWidth: .infinity).padding(.vertical, 14)
+                        .background(accent, in: RoundedRectangle(cornerRadius: 14))
+                }.buttonStyle(.plain)
+            }
+            .padding(24).frame(maxWidth: 340).background(Color(red: 0.09, green: 0.09, blue: 0.11), in: RoundedRectangle(cornerRadius: 24))
+            .overlay(RoundedRectangle(cornerRadius: 24).stroke(.white.opacity(0.1), lineWidth: 1)).padding(24)
+        }.zIndex(11)
+    }
+
+    private func finishTutorial() {
+        UserDefaults.standard.set(true, forKey: "ps_tutorialCompleted")
+        withAnimation { showTutorial = false }
+    }
+
     private var header: some View {
         HStack {
             VStack(alignment: .leading, spacing: 1) {
@@ -93,6 +193,10 @@ struct ContentView: View {
                     Image(systemName: favoritesOnly ? "star.fill" : "star").foregroundStyle(favoritesOnly ? .yellow : .secondary)
                         .frame(width: 38, height: 38).background(.white.opacity(0.07), in: Circle())
                 }
+                Button { if let randomGame = visible.randomElement() { selected = randomGame } } label: {
+                    Image(systemName: "shuffle").foregroundStyle(visible.isEmpty ? .secondary : .white.opacity(0.8))
+                        .frame(width: 38, height: 38).background(.white.opacity(0.07), in: Circle())
+                }.disabled(visible.isEmpty).accessibilityLabel("Случайная игра")
                 Button { gridLayout.toggle() } label: {
                     Image(systemName: gridLayout ? "list.bullet" : "square.grid.2x2").foregroundStyle(.white.opacity(0.8))
                         .frame(width: 38, height: 38).background(.white.opacity(0.07), in: Circle())
@@ -138,7 +242,7 @@ struct ContentView: View {
     }
 
     private var settingsView: some View {
-        SettingsPanel(accent: accent)
+        SettingsPanel(accent: accent, showTutorial: $showTutorial)
     }
     private func setting(_ title: String, _ detail: String, _ icon: String) -> some View {
         HStack(spacing: 13) {
@@ -212,7 +316,7 @@ struct GameDetail: View {
 }
 
 
-struct SettingsPanel: View {
+struct SettingsPanel: View {\n @Binding var showTutorial: Bool
  @EnvironmentObject private var library: GameLibrary
  @State private var libraryMaintenanceMessage = ""
  let accent: Color
@@ -296,6 +400,13 @@ struct SettingsPanel: View {
      toggleRow("Перемотка назад", "Rewind при поддержке ядра", $rewind)
      toggleRow("Синхронизация сохранений", "Облачная синхронизация — позже", $cloudSync)
     }
+    section("Помощь", icon: "questionmark.circle") {
+     Button { showTutorial = true } label: {
+      Label("Открыть обучение", systemImage: "play.circle.fill").font(.system(size: 13, weight: .semibold)).foregroundStyle(accent)
+     }
+     Text("Короткая инструкция по библиотеке, управлению и сохранениям. Её можно открыть повторно в любой момент.")
+      .font(.system(size: 11)).foregroundStyle(.secondary)
+    }
     section("Библиотека и файлы", icon: "folder") {
      toggleRow("Подтверждать удаление", "Спрашивать перед удалением игры", $confirmDelete)
      toggleRow("Автоопределение платформы", "Определять систему по расширению ROM", $autoImport)
@@ -313,7 +424,7 @@ struct SettingsPanel: View {
       .font(.system(size: 11)).foregroundStyle(.secondary)
     }
     section("Режим без JIT", icon: "lock.shield") {
-     Text("POCKETSTATION v1.0.1 не требует JIT, StikDebug или постоянного подключения к компьютеру. В релиз включены только проверяемые no-JIT ядра: mGBA, FCEUmm, Snes9x и Genesis Plus GX. PS1, PSP, DS, N64 и Xbox не заявляются как поддерживаемые в этой версии.")
+     Text("POCKETSTATION v1.0.2 не требует JIT, StikDebug или постоянного подключения к компьютеру. В релиз включены только проверяемые no-JIT ядра: mGBA, FCEUmm, Snes9x и Genesis Plus GX. PS1, PSP, DS, N64 и Xbox не заявляются как поддерживаемые в этой версии.")
       .font(.system(size: 11)).foregroundStyle(.secondary)
     }
     section("Системы", icon: "cpu") {
@@ -328,10 +439,10 @@ struct SettingsPanel: View {
     }
     HStack(spacing: 8) {
      Image(systemName: "info.circle").foregroundStyle(accent)
-     Text("В v1.0.1 доступны экранное управление, импорт ZIP-архивов, избранное, фильтры и базовые настройки. Часть расширенных графических переключателей сохранена как задел и пока не влияет на ядра.")
+     Text("В v1.0.2 доступны экранное управление, импорт ZIP-архивов, избранное, фильтры и базовые настройки. Часть расширенных графических переключателей сохранена как задел и пока не влияет на ядра.")
       .font(.system(size: 11)).foregroundStyle(.secondary)
     }.padding(14).background(.white.opacity(0.045), in: RoundedRectangle(cornerRadius: 14))
-    Text("POCKETSTATION 1.0.1 • FIRST RELEASE").font(.system(size: 9, weight: .bold)).tracking(1.5).foregroundStyle(.tertiary).frame(maxWidth: .infinity).padding(.bottom, 20)
+    Text("POCKETSTATION 1.0.2 • UPDATE").font(.system(size: 9, weight: .bold)).tracking(1.5).foregroundStyle(.tertiary).frame(maxWidth: .infinity).padding(.bottom, 20)
    }.padding(.horizontal, 20).padding(.top, 8)
   }
   .onAppear { refreshPS1BIOSStatus() }
