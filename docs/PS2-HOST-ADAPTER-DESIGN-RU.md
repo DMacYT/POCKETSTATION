@@ -80,6 +80,19 @@ POCKETSTATION должен оставаться владельцем UIApplicati
 
 В `scripts/build-ps2-nojit-ios.sh` добавлен локальный, проверяемый patch исходника после checkout: `enable_language(OBJC)` и `enable_language(OBJCXX)` в iOS ветке до объявления app target. Это build-system correction для reference target, не изменение upstream Git и не host adapter. CI должен подтвердить, что после него target компилируется и линкуется.
 
+## Первый собственный native-компонент POCKETSTATION
+
+Добавлены исходники `native/ps2/VMCoordinator.hpp` и `native/ps2/VMCoordinator.cpp`.
+
+Компонент не переносит `ios_main.mm` и не создаёт вторую точку входа приложения. Он реализует отдельный VM worker:
+- принимает `VMBootParameters` с абсолютным путём к образу;
+- вызывает `CPUThreadInitialize()`, `VMManager::Initialize()`, `SetState(Running)` и цикл `Execute()` на одном выделенном потоке;
+- при остановке завершает VM через `SetState(Stopping)` и `Shutdown(false)` на том же потоке;
+- гарантирует `CPUThreadShutdown()` после завершения VM;
+- содержит атомарные состояния, защиту повторного старта и обработку отмены во время запуска.
+
+CI теперь отдельно собирает `libPOCKETSTATION_PS2_HOST_ADAPTER.a` против заголовков pinned PCSX2 и проверяет arm64. Это compile-only milestone: архив пока не линкуется в POCKETSTATION IPA и не заменяет host callbacks. `Host::PumpMessagesOnCPUThread`, остальные host callbacks, settings bootstrap, SDL/Metal surface, аудио и ввод ещё должны быть реализованы. До успешной сборки этого компонента и последующей полноценной линковки статус PS2 остаётся `notIntegrated`.
+
 ## API bridge: что реально можно переиспользовать
 
 В pinned `iPSX2Bridge.h/.mm` найдены следующие группы API:
