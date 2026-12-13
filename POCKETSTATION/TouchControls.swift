@@ -123,3 +123,16 @@ final class CustomTouchPadView: UIView {
         if editing { let attrs: [NSAttributedString.Key: Any] = [.font:UIFont.systemFont(ofSize:10,weight:.bold),.foregroundColor:UIColor.white]; ("ПЕРЕТАСКИВАЙ КНОПКИ" as NSString).draw(at:CGPoint(x:12,y:12),withAttributes:attrs) }
     }
 }
+struct GameSettingsProfile: Codable {
+    var controls: [TouchControlButton]
+    var opacity: Double
+    var buttonScale: Double
+    var virtualPad: Bool
+    var showFPS: Bool
+    var frameskip: String
+    var audioQuality: String
+
+    static func defaults(for system: String) -> GameSettingsProfile {
+        GameSettingsProfile(controls: TouchControlButton.defaults(for: system), opacity: 0.75, buttonScale: 1.0, virtualPad: true, showFPS: true, frameskip: "Авто", audioQuality: "Высокое")
+    }
+}
