@@ -109,7 +109,7 @@ jobs:
           mkdir -p build/Payload
           cp -R build/DerivedData/Build/Products/Release-iphoneos/POCKETSTATION.app build/Payload/
           cd build
-          /usr/bin/zip -qry POCKETSTATION-v1.0.1-unsigned.ipa Payload
+          /usr/bin/zip -qry POCKETSTATION-v1.0.2-unsigned.ipa Payload
           /usr/bin/unzip -t POCKETSTATION-v1.0.1-unsigned.ipa
           test -d Payload/POCKETSTATION.app
           test -f Payload/POCKETSTATION.app/Info.plist
