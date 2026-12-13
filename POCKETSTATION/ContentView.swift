@@ -88,7 +88,7 @@ struct ContentView: View {
             Color.black.opacity(0.72).ignoresSafeArea()
             VStack(alignment: .leading, spacing: 15) {
                 HStack {
-                    Text("ОБНОВЛЕНИЕ \\(appVersion)").font(.system(size: 10, weight: .black)).tracking(2).foregroundStyle(accent)
+                    Text("ОБНОВЛЕНИЕ \(appVersion)").font(.system(size: 10, weight: .black)).tracking(2).foregroundStyle(accent)
                     Spacer()
                     Image(systemName: "sparkles").font(.system(size: 22, weight: .bold)).foregroundStyle(accent)
                 }
