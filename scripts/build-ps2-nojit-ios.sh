@@ -124,9 +124,9 @@ if(NOT TARGET POCKETSTATION_PS2_HOST_ADAPTER)
     add_library(POCKETSTATION_PS2_HOST_ADAPTER STATIC pocketstation-host/VMCoordinator.cpp)
     target_link_libraries(POCKETSTATION_PS2_HOST_ADAPTER PRIVATE PCSX2)
     target_include_directories(POCKETSTATION_PS2_HOST_ADAPTER PRIVATE
-        \${CMAKE_SOURCE_DIR}
-        \${CMAKE_SOURCE_DIR}/common
-        \${CMAKE_SOURCE_DIR}/pcsx2
+        ${CMAKE_SOURCE_DIR}
+        ${CMAKE_SOURCE_DIR}/common
+        ${CMAKE_SOURCE_DIR}/pcsx2
     )
     set_target_properties(POCKETSTATION_PS2_HOST_ADAPTER PROPERTIES
         CXX_STANDARD 20
@@ -137,7 +137,7 @@ endif()
 if cmake_text.count(adapter_marker) != 1:
     raise SystemExit("Host adapter CMake patch failed: expected one PCSX2 target declaration")
 if "POCKETSTATION_PS2_HOST_ADAPTER" not in cmake_text:
-    cmake_text = cmake_text.replace(adapter_marker, adapter_marker + "\\n" + adapter_cmake, 1)
+    cmake_text = cmake_text.replace(adapter_marker, adapter_marker + "\n" + adapter_cmake, 1)
     cmake_file.write_text(cmake_text)
 if "add_library(POCKETSTATION_PS2_HOST_ADAPTER STATIC" not in cmake_text:
     raise SystemExit("Host adapter CMake target was not added")
