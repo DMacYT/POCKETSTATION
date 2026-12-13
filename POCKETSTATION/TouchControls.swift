@@ -18,7 +18,7 @@ struct TouchControlButton: Identifiable, Codable, Equatable {
             (system == "Nintendo DS") ? [4,5,6,7,0,8,1,9,10,11,2,3] :
             (system == "Nintendo 64") ? [4,5,6,7,0,8,1,9,10,11,2,3,16] :
             [4,5,6,7,0,8,1,9,10,11,2,3,12,13]
-        let positions: [(Double, Double, Double)] = [(0.18,0.43,0.10),(0.18,0.77,0.10),(0.08,0.60,0.10),(0.28,0.60,0.10),(0.76,0.70,0.115),(0.88,0.53,0.115),(0.64,0.53,0.10),(0.76,0.36,0.10),(0.16,0.15,0.09),(0.84,0.15,0.09),(0.42,0.89,0.07),(0.58,0.89,0.07),(0.31,0.15,0.08),(0.69,0.15,0.08),(0.40,0.73,0.08),(0.60,0.73,0.08)]
+        let positions: [(Double, Double, Double)] = [(0.18,0.43,0.10),(0.18,0.77,0.10),(0.08,0.60,0.10),(0.28,0.60,0.10),(0.76,0.70,0.115),(0.88,0.53,0.115),(0.64,0.53,0.10),(0.76,0.36,0.10),(0.16,0.15,0.09),(0.84,0.15,0.09),(0.42,0.89,0.07),(0.58,0.89,0.07),(0.31,0.15,0.08),(0.69,0.15,0.08),(0.40,0.73,0.08),(0.60,0.73,0.08),(0.18,0.60,0.16)]
         return choices.enumerated().compactMap { index, item in
             guard ids.contains(item.0) else { return nil }
             let p = positions[index]
@@ -67,7 +67,7 @@ final class CustomTouchPadView: UIView {
 
     override init(frame: CGRect) { super.init(frame: frame); isMultipleTouchEnabled = true; backgroundColor = .clear; isOpaque = false; contentMode = .redraw }
     required init?(coder: NSCoder) { super.init(coder: coder); isMultipleTouchEnabled = true; backgroundColor = .clear; isOpaque = false }
-    func releaseAll() { for id in pressed { onButton?(id, false) }; pressed.removeAll(); active.removeAll(); movingTouch = nil; movingID = nil }
+    func releaseAll() { for id in pressed { onButton?(id, false) }; onAnalog?(0, 0); pressed.removeAll(); active.removeAll(); movingTouch = nil; movingID = nil }
     private func center(_ item: TouchControlButton) -> CGPoint { CGPoint(x: CGFloat(item.x) * bounds.width, y: CGFloat(item.y) * bounds.height) }
     private func radius(_ item: TouchControlButton) -> CGFloat { max(16, min(bounds.width, bounds.height) * CGFloat(item.size)) }
     private func hit(_ point: CGPoint) -> TouchControlButton? { controls.reversed().first { hypot(point.x-center($0).x, point.y-center($0).y) <= radius($0) * 1.3 } }
