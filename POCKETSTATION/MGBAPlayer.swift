@@ -54,6 +54,7 @@ private struct RetroVariableValue {
 }
 private enum PCSXPreset {
     static var selected = "Баланс"
+    static var frameSkip = "Выкл."
     static let frameskipKey = strdup("pcsx_rearmed_frameskip_type")!
     static let threadingKey = strdup("pcsx_rearmed_gpu_thread_rendering")!
     static let ditheringKey = strdup("pcsx_rearmed_dithering")!
@@ -89,12 +90,13 @@ private enum PCSXPreset {
     static let force = strdup("Force")!
     static let one = strdup("1")!
     static let two = strdup("2")!
+    static let three = strdup("3")!
     static func value(for key: UnsafePointer<CChar>?) -> UnsafePointer<CChar>? {
         guard let key else { return nil }
         let name = String(cString: key)
         switch name {
         case "pcsx_rearmed_frameskip_type":
-            return UnsafePointer(selected == "Максимальная скорость" ? fixed : (selected == "Экономия" ? auto : disabled))
+            return UnsafePointer(frameSkip == "Выкл." ? (selected == "Экономия" ? auto : disabled) : fixed)
         case "pcsx_rearmed_gpu_thread_rendering":
             return UnsafePointer(selected == "Максимальная скорость" ? enabled : (selected == "Экономия" ? disabled : auto))
         case "pcsx_rearmed_dithering":
@@ -102,7 +104,7 @@ private enum PCSXPreset {
         case "pcsx_rearmed_rgb32_output":
             return UnsafePointer(selected == "Качество" ? enabled : disabled)
         case "pcsx_rearmed_frameskip_interval":
-            return UnsafePointer(selected == "Максимальная скорость" ? two : one)
+            return UnsafePointer(frameSkip == "3" ? three : (frameSkip == "2" ? two : one))
         default: return nil
         }
     }
@@ -625,6 +627,7 @@ final class MGBAEmulator: ObservableObject {
         }
         RetroCoreContext.profile = loadedProfile
         PCSXPreset.selected = loadedProfile.performancePreset
+        PCSXPreset.frameSkip = loadedProfile.frameSkip
         RetroCoreContext.system = system
         RetroDiskControl.reset()
         MGBAInput.lock.lock()
@@ -875,7 +878,7 @@ final class MGBAEmulator: ObservableObject {
     }
 
     func loadGameState(slot: Int = 1) {
-        guard (1...5).contains(slot), isLoaded, let unserialize,
+        guard (1...10).contains(slot), isLoaded, let unserialize,
               let expectedSize = serializeSize?(), expectedSize > 0,
               expectedSize <= 64 * 1024 * 1024,
               let url = stateURL(slot: slot),
@@ -968,7 +971,7 @@ struct MGBAPlayerView: View {
                         Spacer(minLength: 4)
                         Text(game.title).font(.system(size: 14, weight: .bold)).lineLimit(1)
                         Spacer(minLength: 4)
-                        Menu { ForEach(1...5, id: \.self) { slot in Button("Сохранить в слот \(slot)") { emulator.saveGameState(slot: slot) } } } label: { Image(systemName: "square.and.arrow.down").font(.system(size: 16)) }
+                        Menu { ForEach(1...10, id: \.self) { slot in Button("Сохранить в слот \(slot)") { emulator.saveGameState(slot: slot) } } } label: { Image(systemName: "square.and.arrow.down").font(.system(size: 16)) }
                         Menu { ForEach(1...5, id: \.self) { slot in Button("Загрузить слот \(slot)") { emulator.loadGameState(slot: slot) } }; Divider(); Button("Отменить последнюю загрузку") { emulator.restorePreviousState(slot: 1) } } label: { Image(systemName: "arrow.down.to.line").font(.system(size: 16)) }
                         Button { showControlSettings = true } label: { Image(systemName: "slider.horizontal.3").font(.system(size: 16)) }
                         if game.system == "PlayStation", emulator.discCount > 1 {
