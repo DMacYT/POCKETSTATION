@@ -29,6 +29,15 @@ from pathlib import Path
 import sys
 
 root = Path(sys.argv[1])
+repo_root = Path.cwd()
+adapter_source = repo_root / "native/ps2"
+adapter_target = root / "src/cpp/pocketstation-host"
+if not (adapter_source / "VMCoordinator.cpp").is_file() or not (adapter_source / "VMCoordinator.hpp").is_file():
+    raise SystemExit("POCKETSTATION PS2 host adapter sources are missing")
+adapter_target.mkdir(parents=True, exist_ok=True)
+for name in ("VMCoordinator.cpp", "VMCoordinator.hpp"):
+    (adapter_target / name).write_bytes((adapter_source / name).read_bytes())
+
 darwin = root / "src/cpp/common/Darwin/DarwinMisc.cpp"
 vm = root / "src/cpp/pcsx2/VMManager.cpp"
 
@@ -104,6 +113,35 @@ missing_languages = [language for language in required_languages if language not
 if missing_languages:
     raise SystemExit("iOS CMake language audit failed: " + repr(missing_languages))
 
+# Add a separately-built POCKETSTATION VM coordinator archive. It is intentionally
+# not linked into iPSX2.app: this milestone verifies the native adapter against
+# the pinned PCSX2 headers without importing the upstream app lifecycle.
+adapter_marker = "add_subdirectory(pcsx2)"
+adapter_cmake = '''
+# POCKETSTATION-owned VM worker; host callbacks/render/audio are supplied by the
+# eventual POCKETSTATION host and are deliberately not borrowed from ios_main.mm.
+if(NOT TARGET POCKETSTATION_PS2_HOST_ADAPTER)
+    add_library(POCKETSTATION_PS2_HOST_ADAPTER STATIC pocketstation-host/VMCoordinator.cpp)
+    target_link_libraries(POCKETSTATION_PS2_HOST_ADAPTER PRIVATE PCSX2)
+    target_include_directories(POCKETSTATION_PS2_HOST_ADAPTER PRIVATE
+        \${CMAKE_SOURCE_DIR}
+        \${CMAKE_SOURCE_DIR}/common
+        \${CMAKE_SOURCE_DIR}/pcsx2
+    )
+    set_target_properties(POCKETSTATION_PS2_HOST_ADAPTER PROPERTIES
+        CXX_STANDARD 20
+        CXX_STANDARD_REQUIRED YES
+    )
+endif()
+'''
+if cmake_text.count(adapter_marker) != 1:
+    raise SystemExit("Host adapter CMake patch failed: expected one PCSX2 target declaration")
+if "POCKETSTATION_PS2_HOST_ADAPTER" not in cmake_text:
+    cmake_text = cmake_text.replace(adapter_marker, adapter_marker + "\\n" + adapter_cmake, 1)
+    cmake_file.write_text(cmake_text)
+if "add_library(POCKETSTATION_PS2_HOST_ADAPTER STATIC" not in cmake_text:
+    raise SystemExit("Host adapter CMake target was not added")
+
 print("POCKETSTATION No-JIT audit passed: EE, IOP, VU0 and VU1 JIT modes are clamped to IV2.")
 print("iOS app target language audit passed: Objective-C and Objective-C++ enabled.")
 PY
@@ -126,6 +164,16 @@ cmake -S "$SOURCE_DIR/src/cpp" -B "$BUILD_DIR" -G Xcode \
 
 cmake --build "$BUILD_DIR" --target PCSX2 --config Release --parallel 3
 
+# Compile the POCKETSTATION-owned VM worker against the exact pinned PCSX2 headers.
+# This is a native compile milestone, not proof that the app host callbacks are linked.
+cmake --build "$BUILD_DIR" --target POCKETSTATION_PS2_HOST_ADAPTER --config Release --parallel 3
+HOST_ADAPTER_LIBRARY="$(find "$BUILD_DIR" -type f -name 'libPOCKETSTATION_PS2_HOST_ADAPTER.a' -print -quit)"
+if [[ -z "$HOST_ADAPTER_LIBRARY" || ! -s "$HOST_ADAPTER_LIBRARY" ]]; then
+  echo "POCKETSTATION PS2 VM coordinator archive was not produced."
+  find "$BUILD_DIR" -maxdepth 7 -type f -name '*.a' -print
+  exit 1
+fi
+
 LIBRARY="$(find "$BUILD_DIR" -type f -name 'libPCSX2.a' -print -quit)"
 if [[ -z "$LIBRARY" || ! -s "$LIBRARY" ]]; then
   echo "PCSX2 static library was not produced."
@@ -137,6 +185,13 @@ lipo "$LIBRARY" -verify_arch arm64
 ARTIFACT_DIR="$PWD/build/ps2-nojit"
 mkdir -p "$ARTIFACT_DIR/lib"
 cp "$LIBRARY" "$ARTIFACT_DIR/libPCSX2.a"
+cp "$HOST_ADAPTER_LIBRARY" "$ARTIFACT_DIR/libPOCKETSTATION_PS2_HOST_ADAPTER.a"
+{
+  echo "POCKETSTATION VM coordinator: COMPILED against pinned PCSX2 headers"
+  echo "Archive: libPOCKETSTATION_PS2_HOST_ADAPTER.a"
+  echo "Integration: NOT linked into POCKETSTATION IPA"
+  echo "Missing runtime work: host callbacks, settings bootstrap, Metal surface, SDL/audio/input"
+} > "$ARTIFACT_DIR/POCKETSTATION-HOST-ADAPTER-REPORT.txt"
 
 # Collect static dependencies emitted by the PCSX2 target's build graph.
 python3 - "$BUILD_DIR" "$ARTIFACT_DIR/lib" "$ARTIFACT_DIR/STATIC-LIBRARIES.txt" <<'PY'
