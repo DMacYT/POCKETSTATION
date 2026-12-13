@@ -262,6 +262,11 @@ private enum RetroCoreDirectories {
 private let mgbaEnvironmentCallback: RetroEnvironment = { command, data in
     // Experimental environment commands carry the 0x10000 flag.
     let commandID = command & 0xFFFF
+    // GET_JIT_CAPABLE=74: POCKETSTATION never grants dynamic-code execution on iOS.
+    if commandID == 74, let data {
+        data.assumingMemoryBound(to: Bool.self).pointee = false
+        return true
+    }
     // Libretro: SET_DISK_CONTROL_INTERFACE=13, GET_DISK_CONTROL_INTERFACE_VERSION=57,
     // SET_DISK_CONTROL_EXT_INTERFACE=58.
     if commandID == 57, let data {
