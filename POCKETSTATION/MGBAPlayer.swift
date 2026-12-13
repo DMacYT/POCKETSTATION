@@ -230,19 +230,56 @@ private enum MGBAInput {
         analog[offset + 1] = Int16(max(-1, min(1, y)) * 32767)
     }
     static func image(_ pointer: UnsafeRawPointer?, _ width: UInt32, _ height: UInt32, _ pitch: size_t) {
-        guard let pointer, width > 0, height > 0, width <= 1024, height <= 1024, pitch >= width * 4 else { return }
-        let count = pitch * Int(height)
-        guard count > 0, count <= 16 * 1024 * 1024,
-              let copied = malloc(count) else { return }
-        memcpy(copied, pointer, count)
-        let provider = CGDataProvider(
-            dataInfo: nil,
-            data: copied,
-            size: count,
-            releaseData: { _, data, _ in free(UnsafeMutableRawPointer(mutating: data)) }
-        )
-        guard let provider, let image = CGImage(width: Int(width), height: Int(height), bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: Int(pitch), space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue), provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent) else { return }
-        lock.lock(); frame = image; frameGeneration &+= 1; frameSize = CGSize(width: CGFloat(width), height: CGFloat(height)); lock.unlock()
+        guard let pointer, width > 0, height > 0, width <= 1024, height <= 1024 else { return }
+        let format = pixelFormat
+        let sourceBytesPerPixel = format == 1 ? 4 : 2
+        let minimumPitch = Int(width) * sourceBytesPerPixel
+        guard (0...2).contains(format), pitch >= minimumPitch else { return }
+        let outputPitch = Int(width) * 4
+        let outputSize = outputPitch * Int(height)
+        guard outputSize > 0, outputSize <= 16 * 1024 * 1024, let copied = malloc(outputSize) else { return }
+        let output = copied.assumingMemoryBound(to: UInt8.self)
+        if format == 1 {
+            for row in 0..<Int(height) {
+                memcpy(output.advanced(by: row * outputPitch), pointer.advanced(by: row * pitch), outputPitch)
+            }
+        } else {
+            for y in 0..<Int(height) {
+                let sourceRow = pointer.advanced(by: y * pitch)
+                for x in 0..<Int(width) {
+                    let value = sourceRow.load(fromByteOffset: x * 2, as: UInt16.self)
+                    let red: UInt8
+                    let green: UInt8
+                    let blue: UInt8
+                    if format == 0 {
+                        red = UInt8(((value >> 10) & 0x1F) * 255 / 31)
+                        green = UInt8(((value >> 5) & 0x1F) * 255 / 31)
+                        blue = UInt8((value & 0x1F) * 255 / 31)
+                    } else {
+                        red = UInt8(((value >> 11) & 0x1F) * 255 / 31)
+                        green = UInt8(((value >> 5) & 0x3F) * 255 / 63)
+                        blue = UInt8((value & 0x1F) * 255 / 31)
+                    }
+                    let offset = y * outputPitch + x * 4
+                    output[offset] = blue
+                    output[offset + 1] = green
+                    output[offset + 2] = red
+                    output[offset + 3] = 255
+                }
+            }
+        }
+        let provider = CGDataProvider(dataInfo: nil, data: copied, size: outputSize, releaseData: { _, data, _ in
+            free(UnsafeMutableRawPointer(mutating: data))
+        })
+        let bitmapInfo = CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)
+        guard let provider, let image = CGImage(width: Int(width), height: Int(height), bitsPerComponent: 8, bitsPerPixel: 32,
+                                                bytesPerRow: outputPitch, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: bitmapInfo,
+                                                provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent) else { return }
+        lock.lock()
+        frame = image
+        frameGeneration &+= 1
+        frameSize = CGSize(width: CGFloat(width), height: CGFloat(height))
+        lock.unlock()
     }
 }
 
