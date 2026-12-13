@@ -828,136 +828,137 @@ struct MGBAPlayerView: View {
     @State private var showControls = true
     @State private var showControlSettings = false
     @State private var customControls: [TouchControlButton] = []
+    @State private var profileLoaded = false
+    @State private var frameskip = "Авто"
+    @State private var audioQuality = "Высокое"
     @State private var isEditingControls = false
     @State private var useAnalogTouch = false
     @State private var analogTouchPosition = CGSize.zero
-    @AppStorage("ps_virtualPad") private var virtualPad = true
-    @AppStorage("ps_opacity") private var padOpacity = 0.75
-    @AppStorage("ps_buttonScale") private var buttonScale = 1.0
-    @AppStorage("ps_fps") private var showFPS = true
+    @State private var virtualPad = true
+    @State private var padOpacity = 0.75
+    @State private var buttonScale = 1.0
+    @State private var showFPS = true
     @AppStorage("ps_accent") private var accentName = "Красный"
     private var accent: Color { Color(red: 0.94, green: 0.12, blue: 0.16) }
 
     var body: some View {
-        ZStack {
-            Color.black.ignoresSafeArea()
-            GeometryReader { geometry in
+        GeometryReader { geometry in
             let isLandscape = geometry.size.width > geometry.size.height
             let screenHeight = isLandscape
-                ? max(180, geometry.size.height - 88)
+                ? max(150, geometry.size.height - 56)
                 : min(geometry.size.width / screenAspect, geometry.size.height * 0.40)
-            VStack(spacing: isLandscape ? 5 : 8) {
-                HStack {
-                    Button { emulator.stop(); dismiss() } label: { Label("Назад", systemImage: "chevron.left").font(.system(size: 13, weight: .semibold)) }
-                    Spacer()
-                    Text(game.title).font(.system(size: 14, weight: .bold)).lineLimit(1)
-                    Spacer()
-                    Menu {
-                        ForEach(1...5, id: \.self) { slot in
-                            Button("Сохранить в слот \(slot)") { emulator.saveGameState(slot: slot) }
+            ZStack {
+                Color.black.ignoresSafeArea()
+                VStack(spacing: isLandscape ? 2 : 8) {
+                    HStack(spacing: 13) {
+                        Button { emulator.stop(); dismiss() } label: { Label("Назад", systemImage: "chevron.left").font(.system(size: 13, weight: .semibold)) }
+                        Spacer(minLength: 4)
+                        Text(game.title).font(.system(size: 14, weight: .bold)).lineLimit(1)
+                        Spacer(minLength: 4)
+                        Menu { ForEach(1...5, id: \\.self) { slot in Button("Сохранить в слот \\(slot)") { emulator.saveGameState(slot: slot) } } } label: { Image(systemName: "square.and.arrow.down").font(.system(size: 16)) }
+                        Menu { ForEach(1...5, id: \\.self) { slot in Button("Загрузить слот \\(slot)") { emulator.loadGameState(slot: slot) } }; Divider(); Button("Отменить последнюю загрузку") { emulator.restorePreviousState(slot: 1) } } label: { Image(systemName: "arrow.down.to.line").font(.system(size: 16)) }
+                        Button { showControlSettings = true } label: { Image(systemName: "slider.horizontal.3").font(.system(size: 16)) }
+                        if game.system == "PlayStation", emulator.discCount > 1 {
+                            Menu { ForEach(0..<emulator.discCount, id: \\.self) { index in Button("Диск \\(index + 1)") { emulator.selectDisc(index) } } } label: { Image(systemName: "opticaldiscdrive").font(.system(size: 16)) }
                         }
-                    } label: { Image(systemName: "square.and.arrow.down").font(.system(size: 16)) }
-                    Menu {
-                        ForEach(1...5, id: \.self) { slot in
-                            Button("Загрузить слот \(slot)") { emulator.loadGameState(slot: slot) }
-                        }
-                        Divider()
-                        Button("Отменить последнюю загрузку") { emulator.restorePreviousState(slot: 1) }
-                    } label: { Image(systemName: "arrow.down.to.line").font(.system(size: 16)) }
-                    Button { showControlSettings = true } label: {
-                        Image(systemName: "slider.horizontal.3").font(.system(size: 16))
+                        Button { emulator.togglePause() } label: { Image(systemName: emulator.isPaused ? "play.fill" : "pause.fill").font(.system(size: 16)) }
+                        Button { showControls.toggle() } label: { Image(systemName: "gamecontroller").font(.system(size: 17)) }
                     }
-                    .accessibilityLabel("Настроить управление")
-                    if game.system == "PlayStation", emulator.discCount > 1 {
-                        Menu {
-                            ForEach(0..<emulator.discCount, id: \.self) { index in
-                                Button {
-                                    emulator.selectDisc(index)
-                                } label: {
-                                    if index == emulator.discIndex {
-                                        Label("Диск \(index + 1)", systemImage: "checkmark.circle.fill")
-                                    } else {
-                                        Text("Диск \(index + 1)")
-                                    }
-                                }
-                            }
-                        } label: {
-                            Image(systemName: "opticaldiscdrive").font(.system(size: 16))
-                        }
-                    }
-                    Button { emulator.togglePause() } label: { Image(systemName: emulator.isPaused ? "play.fill" : "pause.fill").font(.system(size: 16)) }
-                    Button { showControls.toggle() } label: { Image(systemName: "gamecontroller").font(.system(size: 17)) }
-                }.foregroundStyle(.white).padding(.horizontal, 16).padding(.top, 10)
-                ZStack {
-                    Color(red: 0.04, green: 0.04, blue: 0.05)
-                    if let frame = emulator.frame {
-                        Image(decorative: frame, scale: 1).resizable().interpolation(.none)
-                            .aspectRatio(screenAspect, contentMode: .fit)
-                            .overlay {
-                                if game.system == "Nintendo DS" {
-                                    GeometryReader { geometry in
-                                        Color.clear.contentShape(Rectangle())
-                                            .gesture(DragGesture(minimumDistance: 0)
+                    .foregroundStyle(.white).padding(.horizontal, 14).padding(.top, isLandscape ? 2 : 8)
+                    Spacer(minLength: isLandscape ? 0 : 6)
+                    ZStack {
+                        Color(red: 0.04, green: 0.04, blue: 0.05)
+                        if let frame = emulator.frame {
+                            Image(decorative: frame, scale: 1).resizable().interpolation(.none).aspectRatio(screenAspect, contentMode: .fit)
+                                .overlay {
+                                    if game.system == "Nintendo DS" {
+                                        GeometryReader { screen in
+                                            Color.clear.contentShape(Rectangle()).gesture(DragGesture(minimumDistance: 0)
                                                 .onChanged { value in
-                                                    let width = max(geometry.size.width, 1)
-                                                    let height = max(geometry.size.height, 1)
-                                                    let x = Int16(max(-32767, min(32767, (value.location.x / width * 2 - 1) * 32767)))
-                                                    let y = Int16(max(-32767, min(32767, (value.location.y / height * 2 - 1) * 32767)))
+                                                    let x = Int16(max(-32767, min(32767, (value.location.x / max(screen.size.width, 1) * 2 - 1) * 32767)))
+                                                    let y = Int16(max(-32767, min(32767, (value.location.y / max(screen.size.height, 1) * 2 - 1) * 32767)))
                                                     MGBAInput.setPointer(x: x, y: y, pressed: true)
-                                                }
-                                                .onEnded { _ in MGBAInput.setPointer(x: 0, y: 0, pressed: false) })
+                                                }.onEnded { _ in MGBAInput.setPointer(x: 0, y: 0, pressed: false) })
+                                        }
                                     }
                                 }
-                            }
-                    } else {
-                        VStack(spacing: 8) { Image(systemName: "gameboy").font(.system(size: 42)); Text(emulator.status).font(.system(size: 12)).multilineTextAlignment(.center) }
-                            .foregroundStyle(.white.opacity(0.65)).padding()
+                        } else {
+                            VStack(spacing: 8) { Image(systemName: "gameboy").font(.system(size: 42)); Text(emulator.status).font(.system(size: 12)).multilineTextAlignment(.center) }.foregroundStyle(.white.opacity(0.65)).padding()
+                        }
                     }
-                    // Landscape GBA controls are layered over the game viewport,
-                    // like PPSSPP. They never consume a separate row below it.
-                    if isLandscape && showControls && virtualPad {
+                    .frame(maxWidth: .infinity).frame(height: screenHeight)
+                    .clipShape(RoundedRectangle(cornerRadius: isLandscape ? 0 : 10))
+                    if showControls && virtualPad && !isLandscape {
                         CustomTouchController(controls: customControls, opacity: padOpacity, editing: isEditingControls,
                             onButton: { id, pressed in emulator.setButton(id, pressed: pressed) },
                             onAnalog: { x, y in MGBAInput.setAnalog(stick: 0, x: x, y: y) },
                             onChange: { customControls = $0 })
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
-                            .padding(.horizontal, 4)
-                            .transition(.opacity)
+                            .frame(maxWidth: .infinity).frame(height: 176 * buttonScale).padding(.horizontal, 8)
                     }
+                    HStack { Text(emulator.status).lineLimit(1); Spacer(); if showFPS { Text("\\(emulator.fps) FPS · \\(emulator.frameTimeMs, specifier: "%.1f") ms") } }
+                        .font(.system(size: 10, weight: .medium, design: .monospaced)).foregroundStyle(.white.opacity(0.5)).padding(.horizontal, 14).padding(.bottom, isLandscape ? 2 : 8)
                 }
-                .frame(maxWidth: .infinity)
-                .frame(height: screenHeight)
-                .clipShape(RoundedRectangle(cornerRadius: 10))
-                if showControls && virtualPad && !isLandscape {
+                if isLandscape && showControls && virtualPad {
+                    // The touch layer spans the entire landscape display, not just the game image.
+                    // Buttons can be dragged into the left and right side gutters.
                     CustomTouchController(controls: customControls, opacity: padOpacity, editing: isEditingControls,
                         onButton: { id, pressed in emulator.setButton(id, pressed: pressed) },
                         onAnalog: { x, y in MGBAInput.setAnalog(stick: 0, x: x, y: y) },
                         onChange: { customControls = $0 })
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 176 * buttonScale)
-                        .padding(.horizontal, 8)
+                        .frame(width: geometry.size.width, height: geometry.size.height)
+                        .allowsHitTesting(true)
                 }
-                HStack { Text(emulator.status); Spacer(); if showFPS { Text("\(emulator.fps) FPS · \(emulator.frameTimeMs, specifier: "%.1f") ms") } }.font(.system(size: 10, weight: .medium, design: .monospaced)).foregroundStyle(.white.opacity(0.5)).padding(.horizontal, 16).padding(.bottom, 8)
             }
-            }
+            .frame(width: geometry.size.width, height: geometry.size.height)
         }
+        .ignoresSafeArea()
         .statusBarHidden()
         .onAppear {
-            let key = "ps_custom_controls_\(game.id.uuidString)"
-            if let data = UserDefaults.standard.data(forKey: key),
-               let saved = try? JSONDecoder().decode([TouchControlButton].self, from: data) {
-                customControls = saved
-            } else {
-                customControls = TouchControlButton.defaults(for: game.system)
-            }
+            loadGameProfile()
             emulator.start(romURL: romURL, system: game.system)
         }
-        .onChange(of: customControls) { updated in
-            let key = "ps_custom_controls_\(game.id.uuidString)"
-            if let data = try? JSONEncoder().encode(updated) { UserDefaults.standard.set(data, forKey: key) }
-        }
+        .onChange(of: customControls) { _ in saveGameProfile() }
+        .onChange(of: padOpacity) { _ in saveGameProfile() }
+        .onChange(of: buttonScale) { _ in saveGameProfile() }
+        .onChange(of: virtualPad) { _ in saveGameProfile() }
+        .onChange(of: showFPS) { _ in saveGameProfile() }
+        .onChange(of: frameskip) { _ in saveGameProfile() }
+        .onChange(of: audioQuality) { _ in saveGameProfile() }
         .onDisappear { emulator.stop() }
         .sheet(isPresented: $showControlSettings) { controlSettingsSheet }
+    }
+
+    private var gameProfileKey: String { "ps_game_profile_\\(game.id.uuidString)" }
+
+    private func loadGameProfile() {
+        guard !profileLoaded else { return }
+        if let data = UserDefaults.standard.data(forKey: gameProfileKey),
+           let saved = try? JSONDecoder().decode(GameSettingsProfile.self, from: data) {
+            customControls = saved.controls
+            padOpacity = saved.opacity
+            buttonScale = saved.buttonScale
+            virtualPad = saved.virtualPad
+            showFPS = saved.showFPS
+            frameskip = saved.frameskip
+            audioQuality = saved.audioQuality
+        } else {
+            let defaults = GameSettingsProfile.defaults(for: game.system)
+            customControls = defaults.controls
+            padOpacity = defaults.opacity
+            buttonScale = defaults.buttonScale
+            virtualPad = defaults.virtualPad
+            showFPS = defaults.showFPS
+            frameskip = defaults.frameskip
+            audioQuality = defaults.audioQuality
+        }
+        profileLoaded = true
+    }
+
+    private func saveGameProfile() {
+        guard profileLoaded else { return }
+        let profile = GameSettingsProfile(controls: customControls, opacity: padOpacity, buttonScale: buttonScale,
+            virtualPad: virtualPad, showFPS: showFPS, frameskip: frameskip, audioQuality: audioQuality)
+        if let data = try? JSONEncoder().encode(profile) { UserDefaults.standard.set(data, forKey: gameProfileKey) }
     }
 
     private var controlSettingsSheet: some View {
