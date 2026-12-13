@@ -20,6 +20,7 @@ struct ContentView: View {
     @State private var tutorialPage = 0
     @State private var logoPulse = false
     @AppStorage("ps_theme") private var theme = "OLED"
+    @AppStorage("ps_language") private var language = "Русский"
     @AppStorage("ps_accent") private var accentName = "Красный"
     private let appVersion = "1.0.9"
     private var accent: Color { Color(red: 0.94, green: 0.12, blue: 0.16) }
@@ -55,7 +56,7 @@ struct ContentView: View {
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.horizontal, 55).padding(.vertical, 11)
-                .background(.black.opacity(theme == "OLED" ? 0.48 : 0.22))
+                .background(appBackground.opacity(0.98))
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             if showPatchNotes { patchNotesOverlay.transition(.opacity.combined(with: .scale(scale: 0.94))) }
@@ -71,6 +72,8 @@ struct ContentView: View {
             }
         }
         .preferredColorScheme(theme == "Системная" ? nil : .dark)
+        .environment(\.locale, Locale(identifier: language == "English" ? "en" : "ru"))
+        .background(appBackground.ignoresSafeArea())
         .fullScreenCover(item: $selected) {
             EmulatorLaunchView(game: $0).environmentObject(library)
         }
@@ -276,6 +279,56 @@ struct ContentView: View {
     }
 }
 
+struct GameArtwork: View {
+    @EnvironmentObject private var library: GameLibrary
+    let game: PocketGame
+    @State private var seed: UInt64 = 0
+
+    private var hue: Double { Double(seed % 360) / 360.0 }
+    private var systemSymbol: String {
+        switch game.system {
+        case "Game Boy", "Game Boy Color", "Game Boy Advance": return "gameboy"
+        case "NES", "SNES": return "tv"
+        case "Sega Mega Drive": return "cpu"
+        case "PlayStation": return "playstation.logo"
+        case "PSP": return "display"
+        case "Nintendo DS": return "rectangle.split.2x1"
+        default: return "opticaldisc"
+        }
+    }
+    private var initials: String {
+        let words = game.title.split(whereSeparator: { $0 == " " || $0 == "-" || $0 == "_" })
+        let value = words.prefix(2).compactMap { $0.first }.map(String.init).joined()
+        return value.isEmpty ? String(game.title.prefix(2)).uppercased() : value.uppercased()
+    }
+    var body: some View {
+        ZStack {
+            LinearGradient(colors: [
+                Color(hue: hue, saturation: 0.62, brightness: 0.48),
+                Color(hue: (hue + 0.12).truncatingRemainder(dividingBy: 1), saturation: 0.78, brightness: 0.18)
+            ], startPoint: .topLeading, endPoint: .bottomTrailing)
+            Circle().fill(.white.opacity(0.08)).frame(width: 110, height: 110).offset(x: 42, y: -35)
+            VStack(spacing: 5) {
+                Image(systemName: systemSymbol).font(.system(size: 22, weight: .light)).foregroundStyle(.white.opacity(0.72))
+                Text(initials).font(.system(size: 25, weight: .black, design: .rounded)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.6)
+                Text(URL(fileURLWithPath: game.filename).pathExtension.uppercased())
+                    .font(.system(size: 8, weight: .heavy)).tracking(1.5).foregroundStyle(.white.opacity(0.68))
+            }.padding(6)
+        }
+        .onAppear {
+            let url = library.fileURL(for: game)
+            if let handle = try? FileHandle(forReadingFrom: url) {
+                let bytes = (try? handle.read(upToCount: 4096)) ?? nil
+                try? handle.close()
+                seed = (bytes ?? Data()).reduce(UInt64(1469598103934665603)) { ($0 ^ UInt64($1)) &* 1099511628211 }
+            } else {
+                seed = UInt64(abs(game.filename.hashValue))
+            }
+        }
+        .accessibilityLabel(game.title)
+    }
+}
+
 struct GameGridCard: View {
     let game: PocketGame
     let accent: Color
@@ -283,7 +336,7 @@ struct GameGridCard: View {
         VStack(alignment: .leading, spacing: 8) {
             ZStack(alignment: .topTrailing) {
                 RoundedRectangle(cornerRadius: 14).fill(accent.opacity(0.13))
-                Image(systemName: "gamecontroller.fill").font(.system(size: 34)).foregroundStyle(.white)
+                GameArtwork(game: game).frame(maxWidth: .infinity, maxHeight: .infinity).clipShape(RoundedRectangle(cornerRadius: 14))
                 if game.isFavorite { Image(systemName: "star.fill").font(.system(size: 11)).foregroundStyle(.yellow).padding(9) }
             }.frame(height: 92)
             Text(game.title).font(.system(size: 12, weight: .bold)).lineLimit(2).multilineTextAlignment(.leading)
@@ -298,7 +351,7 @@ struct GameRow: View {
     let accent: Color
     var body: some View {
         HStack(spacing: 12) {
-            Image(systemName: "gamecontroller.fill").font(.system(size: 23)).foregroundStyle(.white).frame(width: 57, height: 57).background(accent.opacity(0.13), in: RoundedRectangle(cornerRadius: 13))
+            GameArtwork(game: game).frame(width: 57, height: 57).clipShape(RoundedRectangle(cornerRadius: 13))
             VStack(alignment: .leading, spacing: 4) {
                 Text(game.title).font(.system(size: 14, weight: .bold)).lineLimit(1)
                 Text(game.system.uppercased()).font(.system(size: 9, weight: .bold)).tracking(1).foregroundStyle(.secondary)
@@ -324,7 +377,7 @@ struct GameDetail: View {
             VStack(spacing: 17) {
                 HStack { Button("Закрыть") { dismiss() }.foregroundStyle(.white); Spacer(); Button { library.toggleFavorite(game) } label: { Image(systemName: game.isFavorite ? "star.fill" : "star").foregroundStyle(.yellow) } }
                 Spacer()
-                Image(systemName: "gamecontroller.fill").font(.system(size: 70)).foregroundStyle(.white).frame(width: 160, height: 160).background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 26))
+                GameArtwork(game: game).frame(width: 160, height: 160).clipShape(RoundedRectangle(cornerRadius: 26))
                 Text(game.title).font(.system(size: 24, weight: .bold)).multilineTextAlignment(.center)
                 Text(game.system.uppercased()).font(.system(size: 11, weight: .bold)).tracking(2).foregroundStyle(.secondary)
                 Text(game.filename).font(.system(size: 11)).foregroundStyle(.secondary)
