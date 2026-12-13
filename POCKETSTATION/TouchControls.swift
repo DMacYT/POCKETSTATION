@@ -134,6 +134,8 @@ struct GameSettingsProfile: Codable {
     var internalResolution: String
     var frameSkip: String
     var textureFilter: String
+    var textureScale: String
+    var smart2DFiltering: Bool
     var vsync: Bool
     var threadedVideo: Bool
     var fastMemory: Bool
@@ -150,6 +152,8 @@ struct GameSettingsProfile: Codable {
             internalResolution: "2x",
             frameSkip: "Выкл.",
             textureFilter: "Авто",
+            textureScale: "Выкл.",
+            smart2DFiltering: true,
             vsync: true,
             threadedVideo: true,
             fastMemory: true
@@ -158,14 +162,14 @@ struct GameSettingsProfile: Codable {
 
     private enum CodingKeys: String, CodingKey {
         case controls, opacity, buttonScale, virtualPad, showFPS, showControls
-        case performancePreset, internalResolution, frameSkip, textureFilter, vsync, threadedVideo, fastMemory
+        case performancePreset, internalResolution, frameSkip, textureFilter, textureScale, smart2DFiltering, vsync, threadedVideo, fastMemory
     }
 
     init(controls: [TouchControlButton], opacity: Double, buttonScale: Double,
          virtualPad: Bool, showFPS: Bool, showControls: Bool,
          performancePreset: String = "Баланс", internalResolution: String = "2x",
-         frameSkip: String = "Выкл.", textureFilter: String = "Авто",
-         vsync: Bool = true, threadedVideo: Bool = true, fastMemory: Bool = true) {
+         frameSkip: String = "Выкл.", textureFilter: String = "Авто", textureScale: String = "Выкл.",
+         smart2DFiltering: Bool = true, vsync: Bool = true, threadedVideo: Bool = true, fastMemory: Bool = true) {
         self.controls = controls
         self.opacity = opacity
         self.buttonScale = buttonScale
@@ -176,6 +180,8 @@ struct GameSettingsProfile: Codable {
         self.internalResolution = internalResolution
         self.frameSkip = frameSkip
         self.textureFilter = textureFilter
+        self.textureScale = textureScale
+        self.smart2DFiltering = smart2DFiltering
         self.vsync = vsync
         self.threadedVideo = threadedVideo
         self.fastMemory = fastMemory
@@ -193,6 +199,8 @@ struct GameSettingsProfile: Codable {
         internalResolution = try values.decodeIfPresent(String.self, forKey: .internalResolution) ?? "2x"
         frameSkip = try values.decodeIfPresent(String.self, forKey: .frameSkip) ?? "Выкл."
         textureFilter = try values.decodeIfPresent(String.self, forKey: .textureFilter) ?? "Авто"
+        textureScale = try values.decodeIfPresent(String.self, forKey: .textureScale) ?? "Выкл."
+        smart2DFiltering = try values.decodeIfPresent(Bool.self, forKey: .smart2DFiltering) ?? true
         vsync = try values.decodeIfPresent(Bool.self, forKey: .vsync) ?? true
         threadedVideo = try values.decodeIfPresent(Bool.self, forKey: .threadedVideo) ?? true
         fastMemory = try values.decodeIfPresent(Bool.self, forKey: .fastMemory) ?? true
