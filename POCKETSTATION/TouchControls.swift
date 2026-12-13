@@ -129,10 +129,8 @@ struct GameSettingsProfile: Codable {
     var buttonScale: Double
     var virtualPad: Bool
     var showFPS: Bool
-    var frameskip: String
-    var audioQuality: String
 
     static func defaults(for system: String) -> GameSettingsProfile {
-        GameSettingsProfile(controls: TouchControlButton.defaults(for: system), opacity: 0.75, buttonScale: 1.0, virtualPad: true, showFPS: true, frameskip: "Авто", audioQuality: "Высокое")
+        GameSettingsProfile(controls: TouchControlButton.defaults(for: system), opacity: 0.75, buttonScale: 1.0, virtualPad: true, showFPS: true)
     }
 }
