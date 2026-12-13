@@ -1,6 +1,11 @@
 name: Build PPSSPP iOS no-JIT core (experimental)
 
 on:
+  push:
+    branches: [feature/ppsspp-ios-nojit-core]
+    paths:
+      - ".github/workflows/ppsspp-ios-core.yml"
+      - "docs/PPSSPP_NOJIT_RESEARCH_RU.md"
   workflow_dispatch:
 
 permissions:
