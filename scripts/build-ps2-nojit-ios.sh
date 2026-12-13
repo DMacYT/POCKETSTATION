@@ -142,5 +142,31 @@ Artifact: PCSX2 engine plus static dependency archive collection; bridge not yet
 No-JIT enforcement: DarwinMisc force flag + JIT INI mode mapped to IV2
 CONFIG
 
-file "$PWD/build/ps2-nojit/libPCSX2.a"
-echo "PS2 engine library built. This is a compile milestone, not proof of game boot."
+# Validate the produced archive rather than trusting the CMake exit code alone.
+ARCHIVE_MEMBERS="$ARTIFACT_DIR/PCSX2-ARCHIVE-MEMBERS.txt"
+xcrun ar -t "$ARTIFACT_DIR/libPCSX2.a" > "$ARCHIVE_MEMBERS"
+if [[ ! -s "$ARCHIVE_MEMBERS" ]]; then
+  echo "PCSX2 archive is empty."
+  exit 1
+fi
+
+# Record exported symbols for later host-adapter work and reproducible audits.
+xcrun nm -gU "$ARTIFACT_DIR/libPCSX2.a" > "$ARTIFACT_DIR/PCSX2-EXPORTED-SYMBOLS.txt"
+if [[ ! -s "$ARTIFACT_DIR/PCSX2-EXPORTED-SYMBOLS.txt" ]]; then
+  echo "PCSX2 archive contains no exported symbols."
+  exit 1
+fi
+
+{
+  echo "Archive: libPCSX2.a"
+  echo "Architecture: arm64"
+  echo "Archive members: $(wc -l < "$ARCHIVE_MEMBERS" | tr -d ' ')"
+  echo "Exported symbol records: $(wc -l < "$ARTIFACT_DIR/PCSX2-EXPORTED-SYMBOLS.txt" | tr -d ' ')"
+  echo "Upstream revision: $ACTUAL_REVISION"
+  echo "No-JIT policy: interpreter/IV2 selection enforced for EE, IOP, VU0, VU1"
+  echo "Runtime proof: NOT PERFORMED; no game boot or FPS claim"
+} > "$ARTIFACT_DIR/PS2-CORE-REPORT.txt"
+
+shasum -a 256 "$ARTIFACT_DIR/libPCSX2.a" "$ARTIFACT_DIR"/lib/*.a > "$ARTIFACT_DIR/SHA256SUMS.txt"
+file "$ARTIFACT_DIR/libPCSX2.a"
+echo "PS2 engine archive and validation report built. This is a compile milestone, not proof of game boot."
