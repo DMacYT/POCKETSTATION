@@ -626,6 +626,11 @@ struct GameSettingsView: View {
                         profilePicker("Фильтрация текстур", value: $profile.textureFilter,
                                       options: ["Авто", "Ближайший", "Линейный"])
                             .disabled(game.system != "PSP")
+                        profilePicker("Масштабирование текстур", value: $profile.textureScale,
+                                      options: ["Выкл.", "2x", "3x", "4x", "5x"])
+                            .disabled(game.system != "PSP")
+                        Toggle("Умная фильтрация 2D", isOn: $profile.smart2DFiltering)
+                            .disabled(game.system != "PSP")
                         Toggle("Fast Memory", isOn: $profile.fastMemory)
                             .disabled(game.system != "PSP")
                         HStack(alignment: .top, spacing: 9) {
@@ -756,6 +761,8 @@ struct GameSettingsView: View {
         .onChange(of: profile.internalResolution) { _ in saveProfile() }
         .onChange(of: profile.frameSkip) { _ in saveProfile() }
         .onChange(of: profile.textureFilter) { _ in saveProfile() }
+        .onChange(of: profile.textureScale) { _ in saveProfile() }
+        .onChange(of: profile.smart2DFiltering) { _ in saveProfile() }
         .onChange(of: profile.vsync) { _ in saveProfile() }
         .onChange(of: profile.threadedVideo) { _ in saveProfile() }
         .onChange(of: profile.fastMemory) { _ in saveProfile() }
