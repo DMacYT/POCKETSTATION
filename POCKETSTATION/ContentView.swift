@@ -142,7 +142,7 @@ struct ContentView: View {
                     Button("Пропустить") { finishTutorial() }.font(.system(size: 12, weight: .semibold)).foregroundStyle(.secondary)
                 }
                 Image(systemName: pages[tutorialPage].2).font(.system(size: 46, weight: .light)).foregroundStyle(accent)
-                    .frame(height: 76).contentTransition(.symbolEffect(.replace))
+                    .frame(height: 76)
                 Text(pages[tutorialPage].0).font(.system(size: 23, weight: .heavy, design: .rounded))
                 Text(pages[tutorialPage].1).font(.system(size: 13)).foregroundStyle(.secondary).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true).frame(minHeight: 54)
                 HStack(spacing: 6) {
@@ -316,10 +316,10 @@ struct GameDetail: View {
 }
 
 
-struct SettingsPanel: View {\n @Binding var showTutorial: Bool
- @EnvironmentObject private var library: GameLibrary
+struct SettingsPanel: View {\n @EnvironmentObject private var library: GameLibrary
  @State private var libraryMaintenanceMessage = ""
  let accent: Color
+ @Binding var showTutorial: Bool
  @State private var importingPS1BIOS = false
  @State private var importingDSFirmware = false
  @State private var dsFirmwareMessage = "Файлы melonDS DS не добавлены"
@@ -401,7 +401,7 @@ struct SettingsPanel: View {\n @Binding var showTutorial: Bool
      toggleRow("Синхронизация сохранений", "Облачная синхронизация — позже", $cloudSync)
     }
     section("Помощь", icon: "questionmark.circle") {
-     Button { showTutorial = true } label: {
+     Button { tutorialPage = 0; showTutorial = true } label: {
       Label("Открыть обучение", systemImage: "play.circle.fill").font(.system(size: 13, weight: .semibold)).foregroundStyle(accent)
      }
      Text("Короткая инструкция по библиотеке, управлению и сохранениям. Её можно открыть повторно в любой момент.")
