@@ -2,7 +2,7 @@ name: Build POCKETSTATION IPA
 
 on:
   push:
-    branches: [main, feature/ppsspp-ios-nojit-core]
+    branches: [main, feature/ppsspp-ios-nojit-core, feature/pocketstation-1.3.0-performance-systems]
   workflow_dispatch:
 
 permissions:
