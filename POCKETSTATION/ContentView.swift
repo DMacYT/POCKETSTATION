@@ -73,7 +73,7 @@ struct ContentView: View {
                 Text("STATION").font(.system(size: 28, weight: .heavy, design: .rounded)).tracking(1)
             }
             Spacer()
-            Button { choosingSystem = true } label: { Image(systemName: "plus").font(.title3.bold()).foregroundStyle(.white).frame(width: 45, height: 45).background(accent, in: RoundedRectangle(cornerRadius: 14)) }
+            Button { if autoImport { importSystem = "Автоопределение"; importing = true } else { choosingSystem = true } } label: { Image(systemName: "plus").font(.title3.bold()).foregroundStyle(.white).frame(width: 45, height: 45).background(accent, in: RoundedRectangle(cornerRadius: 14)) }
         }.padding(.horizontal, 22).padding(.top, 18).padding(.bottom, 20)
     }
 
