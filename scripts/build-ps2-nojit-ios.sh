@@ -6,7 +6,7 @@ set -euo pipefail
 IPSX2_REPOSITORY="https://github.com/otti83/iPSX2.git"
 IPSX2_REVISION="f6354b417efc7e48f6e51586d48e3c61749b5e7d"
 SOURCE_DIR="$PWD/build/ipsx2-nojit-source"
-BUILD_DIR="$PWD/build/ps2-nojit"
+BUILD_DIR="$PWD/build/ps2-nojit-xcode"
 
 rm -rf "$SOURCE_DIR" "$BUILD_DIR"
 mkdir -p build
