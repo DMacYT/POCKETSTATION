@@ -621,7 +621,7 @@ struct GameSettingsView: View {
                                       options: ["1x", "2x", "3x", "4x"])
                             .disabled(game.system != "PSP")
                         profilePicker("Пропуск кадров", value: $profile.frameSkip,
-                                      options: ["Выкл.", "1", "2", "3"])
+                                      options: ["Выкл.", "Авто", "1", "2", "3"])
                             .disabled(!["PSP", "PlayStation"].contains(game.system))
                         profilePicker("Фильтрация текстур", value: $profile.textureFilter,
                                       options: ["Авто", "Ближайший", "Линейный"])
