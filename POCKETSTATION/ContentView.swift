@@ -529,15 +529,26 @@ struct SettingsPanel: View {
     ps2BIOSMessage = "Файл не похож на BIOS PS2: допустимый размер 512 КБ–16 МБ."
     return
    }
-   try FileManager.default.createDirectory(at: ps2BIOSFolder, withIntermediateDirectories: true)
-   let safeName = source.lastPathComponent.isEmpty ? "ps2-bios.bin" : source.lastPathComponent
-   let destination = ps2BIOSFolder.appendingPathComponent(safeName)
-   if FileManager.default.fileExists(atPath: destination.path) {
-    try FileManager.default.removeItem(at: destination)
+   let biosData = try Data(contentsOf: source, options: [.mappedIfSafe])
+   let signatures = ["ROMDIR", "ROMVER", "RESET"]
+   let found = signatures.filter { biosData.range(of: Data($0.utf8)) != nil }
+   guard found.count >= 2 else {
+    ps2BIOSMessage = "В файле не найдены сигнатуры BIOS PS2 (ROMDIR/ROMVER/RESET). Импорт отменён."
+    return
    }
-   try FileManager.default.copyItem(at: source, to: destination)
+   try FileManager.default.createDirectory(at: ps2BIOSFolder, withIntermediateDirectories: true)
+   let rawName = source.lastPathComponent.isEmpty ? "ps2-bios.bin" : source.lastPathComponent
+   let safeName = URL(fileURLWithPath: rawName).lastPathComponent
+   let destination = ps2BIOSFolder.appendingPathComponent(safeName)
+   let temporary = ps2BIOSFolder.appendingPathComponent(".\(UUID().uuidString).import")
+   try biosData.write(to: temporary, options: [.atomic])
+   if FileManager.default.fileExists(atPath: destination.path) {
+    _ = try FileManager.default.replaceItemAt(destination, withItemAt: temporary)
+   } else {
+    try FileManager.default.moveItem(at: temporary, to: destination)
+   }
    let mb = Double(size) / 1_048_576
-   ps2BIOSMessage = String(format: "BIOS скопирован: %@ (%.1f MB). Проверка содержимого — после подключения ядра.", safeName, mb)
+   ps2BIOSMessage = String(format: "BIOS импортирован: %@ (%.1f MB), сигнатур найдено: %d/3.", safeName, mb, found.count)
   } catch {
    ps2BIOSMessage = "Не удалось импортировать BIOS: \(error.localizedDescription)"
   }
