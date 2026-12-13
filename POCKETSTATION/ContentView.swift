@@ -291,8 +291,8 @@ struct GameArtwork: View {
     private var hue: Double { Double(seed % 360) / 360.0 }
     private var systemSymbol: String {
         switch game.system {
-        case "Game Boy", "Game Boy Color", "Game Boy Advance": return "gameboy"
-        case "NES", "SNES": return "tv"
+        case "Game Boy", "Game Boy Color", "Game Boy Advance", "Game Gear": return "gameboy"
+        case "NES", "SNES", "Sega Master System", "SG-1000": return "tv"
         case "Sega Mega Drive": return "cpu"
         case "PlayStation": return "playstation.logo"
         case "PSP": return "display"
@@ -623,9 +623,8 @@ struct GameSettingsView: View {
                         profilePicker("Пропуск кадров", value: $profile.frameSkip,
                                       options: ["Выкл.", "Авто", "1", "2", "3"])
                             .disabled(!["PSP", "PlayStation"].contains(game.system))
-                        profilePicker("Фильтрация текстур", value: $profile.textureFilter,
+                        profilePicker("Фильтрация изображения", value: $profile.textureFilter,
                                       options: ["Авто", "Ближайший", "Линейный"])
-                            .disabled(game.system != "PSP")
                         profilePicker("Масштабирование текстур", value: $profile.textureScale,
                                       options: ["Выкл.", "2x", "3x", "4x", "5x"])
                             .disabled(game.system != "PSP")
@@ -896,7 +895,7 @@ struct EmulatorLaunchView: View {
                         }
                         VStack(alignment: .leading, spacing: 8) {
                             Label("Что дальше", systemImage: "hammer").font(.system(size: 14, weight: .bold))
-                            Text(["Game Boy", "Game Boy Color", "Game Boy Advance", "NES", "SNES", "Sega Mega Drive", "Nintendo DS", "PSP", "Nintendo 64", "PlayStation"].contains(game.system)
+                            Text(["Game Boy", "Game Boy Color", "Game Boy Advance", "NES", "SNES", "Sega Mega Drive", "Game Gear", "Sega Master System", "SG-1000", "Nintendo DS", "PSP", "Nintendo 64", "PlayStation"].contains(game.system)
                                  ? "Для этой платформы встроено Libretro-ядро и используется общий игровой frontend: загрузка ROM, игровой цикл, вывод кадров, экранное управление, физические контроллеры и сохранение/загрузка состояния. Реальную совместимость конкретных ROM и работу звука нужно проверить на устройстве."
                                  : (game.system == "Xbox (2001)" || game.system == "Xbox")
                                    ? "Xbox добавлен в библиотеку, но xemu пока не встроен. Для iPhone есть отдельный экспериментальный проект DukeX; интеграция его ядра требует отдельной сборки и адаптации."
