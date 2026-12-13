@@ -550,6 +550,8 @@ struct EmulatorLaunchView: View {
         case "SNES": return "snes9x_libretro_ios"
         case "Sega Mega Drive": return "genesis_plus_gx_libretro_ios"
         case "Nintendo DS": return "melondsds_libretro_ios"
+        case "PSP": return "ppsspp_libretro_ios"
+        case "Nintendo 64": return "mupen64plus_next_libretro_ios"
         default: return ""
         }
     }
@@ -569,7 +571,7 @@ struct EmulatorLaunchView: View {
                             Text(game.system.uppercased()).font(.system(size: 10, weight: .bold)).tracking(2).foregroundStyle(.secondary)
                         }
                         statusCard
-                        if ["PlayStation", "Game Boy", "Game Boy Color", "Game Boy Advance", "NES", "SNES", "Sega Mega Drive", "Nintendo DS"].contains(game.system), coreBinaryAvailable, fileExists {
+                        if ["PlayStation", "PSP", "Game Boy", "Game Boy Color", "Game Boy Advance", "NES", "SNES", "Sega Mega Drive", "Nintendo DS", "Nintendo 64"].contains(game.system), coreBinaryAvailable, fileExists {
                             Button { showingPlayer = true } label: {
                                 Label("Запустить игру", systemImage: "play.fill")
                                     .font(.system(size: 15, weight: .bold))
