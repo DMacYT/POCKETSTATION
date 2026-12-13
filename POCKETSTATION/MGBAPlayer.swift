@@ -915,6 +915,7 @@ struct MGBAPlayerView: View {
                     if isLandscape && showControls && virtualPad {
                         CustomTouchController(controls: customControls, opacity: padOpacity, editing: isEditingControls,
                             onButton: { id, pressed in emulator.setButton(id, pressed: pressed) },
+                            onAnalog: { x, y in MGBAInput.setAnalog(stick: 0, x: x, y: y) },
                             onChange: { customControls = $0 })
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                             .padding(.horizontal, 4)
@@ -927,6 +928,7 @@ struct MGBAPlayerView: View {
                 if showControls && virtualPad && !isLandscape {
                     CustomTouchController(controls: customControls, opacity: padOpacity, editing: isEditingControls,
                         onButton: { id, pressed in emulator.setButton(id, pressed: pressed) },
+                        onAnalog: { x, y in MGBAInput.setAnalog(stick: 0, x: x, y: y) },
                         onChange: { customControls = $0 })
                         .frame(maxWidth: .infinity)
                         .frame(height: 176 * buttonScale)
