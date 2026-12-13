@@ -122,6 +122,15 @@ private struct RetroGeometry {
 }
 private struct RetroTiming { var fps: Double; var sampleRate: Double }
 private struct RetroAVInfo { var geometry: RetroGeometry; var timing: RetroTiming }
+// Standard Libretro system descriptor. Read before retro_init so the frontend
+// knows whether the core expects a file path or in-memory ROM bytes.
+private struct RetroSystemInfo {
+    var libraryName: UnsafePointer<CChar>?
+    var libraryVersion: UnsafePointer<CChar>?
+    var validExtensions: UnsafePointer<CChar>?
+    var needFullPath: Bool
+    var blockExtract: Bool
+}
 
 
 private enum MGBAAudio {
@@ -441,13 +450,7 @@ final class MGBAEmulator: ObservableObject {
             status = "Ядро \(coreName) не найдено в приложении"; return
         }
         let isPlayStation = system == "PlayStation"
-        if !isPlayStation {
-            do { gameData = try Data(contentsOf: romURL, options: .mappedIfSafe) }
-            catch { status = "Не удалось прочитать ROM: \(error.localizedDescription)"; return }
-            guard let data = gameData, !data.isEmpty else { status = "ROM пустой"; return }
-        } else {
-            gameData = nil
-        }
+        gameData = nil
         handle = dlopen(coreURL.path, RTLD_NOW | RTLD_LOCAL)
         guard let handle else { status = "Ошибка загрузки ядра: \(dlerror().map { String(cString: $0) } ?? "unknown")"; return }
 
@@ -474,8 +477,38 @@ final class MGBAEmulator: ObservableObject {
         }
         guard api() == 1 else { status = "Несовместимая версия Libretro API"; dlclose(handle); self.handle = nil; return }
 
+        // Ask the core for its loading contract before initializing it. Cores
+        // that require_fullpath must receive a path, not a transient Data buffer.
+        var systemInfo = RetroSystemInfo(libraryName: nil, libraryVersion: nil,
+                                         validExtensions: nil, needFullPath: isPlayStation,
+                                         blockExtract: false)
+        if let getSystemInfo = symbol("retro_get_system_info", as: (@convention(c) (UnsafeMutableRawPointer?) -> Void).self) {
+            withUnsafeMutablePointer(to: &systemInfo) { getSystemInfo(UnsafeMutableRawPointer($0)) }
+        }
+        if !systemInfo.needFullPath {
+            do {
+                gameData = try Data(contentsOf: romURL, options: .mappedIfSafe)
+            } catch {
+                status = "Не удалось прочитать ROM: \(error.localizedDescription)"
+                dlclose(handle); self.handle = nil
+                return
+            }
+            guard let data = gameData, !data.isEmpty else {
+                status = "ROM пустой"
+                dlclose(handle); self.handle = nil
+                return
+            }
+        } else {
+            gameData = nil
+        }
+
         PCSXPreset.selected = UserDefaults.standard.string(forKey: "ps_ps1Performance") ?? "Баланс"
         RetroDiskControl.reset()
+        MGBAInput.lock.lock()
+        MGBAInput.frame = nil
+        MGBAInput.frameGeneration = 0
+        MGBAInput.pixelFormat = 1
+        MGBAInput.lock.unlock()
         setEnv(mgbaEnvironmentCallback)
         setVideo(mgbaVideoCallback)
         setAudio(mgbaAudioCallback)
@@ -496,10 +529,15 @@ final class MGBAEmulator: ObservableObject {
         }
         coreFPS = (avInfo.timing.fps.isFinite && avInfo.timing.fps >= 20 && avInfo.timing.fps <= 120) ? avInfo.timing.fps : 60
 
-        let path = strdup(romURL.path)
+        guard let path = strdup(romURL.path) else {
+            deinitialize()
+            dlclose(handle); self.handle = nil
+            status = "Не удалось подготовить путь к ROM"
+            return
+        }
         gamePath = UnsafePointer(path)
         let loaded: Bool
-        if isPlayStation {
+        if systemInfo.needFullPath {
             var game = RetroGameInfo(path: gamePath, data: nil, size: 0, meta: nil)
             loaded = withUnsafePointer(to: &game) { load(UnsafeRawPointer($0)) }
         } else if let data = gameData {
@@ -507,7 +545,9 @@ final class MGBAEmulator: ObservableObject {
                 var game = RetroGameInfo(path: gamePath, data: bytes.baseAddress, size: data.count, meta: nil)
                 return withUnsafePointer(to: &game) { load(UnsafeRawPointer($0)) }
             }
-        } else { loaded = false }
+        } else {
+            loaded = false
+        }
         guard loaded else {
             deinitialize(); free(path); gamePath = nil; dlclose(handle); self.handle = nil
             status = isPlayStation ? "PCSX-ReARMed не смог открыть образ. Для диска импортируй CUE и связанные BIN-файлы." : "Ядро не смогло загрузить этот ROM"; return
