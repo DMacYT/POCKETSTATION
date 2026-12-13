@@ -8,9 +8,15 @@ on:
 permissions:
   contents: read
 
+# Avoid duplicate macOS builds when several commits are pushed in quick succession.
+concurrency:
+  group: pocketstation-ios-ipa-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: macos-15
+    timeout-minutes: 90
     steps:
       - name: Checkout
         uses: actions/checkout@v4
