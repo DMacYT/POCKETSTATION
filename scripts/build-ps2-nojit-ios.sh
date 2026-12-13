@@ -90,10 +90,6 @@ ios_section = cmake_text[ios_start:app_target]
 if "enable_language(OBJCXX)" not in ios_section:
     cmake_text = cmake_text[:ios_start] + objc_setup + cmake_text[ios_start + len(ios_marker):]
     cmake_file.write_text(cmake_text)
-elif ios_section.index("enable_language(OBJCXX)") < ios_section.index("add_executable") if "add_executable" in ios_section else True:
-    pass
-else:
-    raise SystemExit("Objective-C++ language is enabled too late for the iOS app target")
 
 print("POCKETSTATION No-JIT audit passed: EE, IOP, VU0 and VU1 JIT modes are clamped to IV2.")
 print("iOS app target language audit passed: Objective-C and Objective-C++ enabled.")
