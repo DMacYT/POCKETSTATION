@@ -21,7 +21,7 @@ struct ContentView: View {
     @State private var logoPulse = false
     @AppStorage("ps_theme") private var theme = "OLED"
     @AppStorage("ps_accent") private var accentName = "Красный"
-    private let appVersion = "1.0.3"
+    private let appVersion = "1.0.4"
     private var accent: Color {
         switch accentName {
         case "Синий": return Color(red: 0.20, green: 0.55, blue: 1.0)
@@ -78,10 +78,9 @@ struct ContentView: View {
             }
         }
         .preferredColorScheme(theme == "Системная" ? nil : .dark)
-        .sheet(item: $selected) {
+        .fullScreenCover(item: $selected) {
             EmulatorLaunchView(game: $0).environmentObject(library)
-                .presentationDetents([.large])
-                .presentationDragIndicator(.visible)
+                .presentationBackground(Color.black)
         }
         .confirmationDialog("Выбери платформу", isPresented: $choosingSystem, titleVisibility: .visible) {
             Button("Автоопределение платформы") { importSystem = "Автоопределение"; importing = true }
@@ -345,6 +344,7 @@ struct GameDetail: View {
                 Text(game.system.uppercased()).font(.system(size: 11, weight: .bold)).tracking(2).foregroundStyle(.secondary)
                 Text(game.filename).font(.system(size: 11)).foregroundStyle(.secondary)
                 Button { alert = true } label: { Label("Запустить игру", systemImage: "play.fill").font(.system(size: 15, weight: .bold)).foregroundStyle(.white).frame(maxWidth: .infinity).padding(16).background(accent, in: RoundedRectangle(cornerRadius: 14)) }
+                    .tint(.white).buttonStyle(.plain)
                     .alert("Эмуляторные ядра не подключены", isPresented: $alert) { Button("Понятно", role: .cancel) { } } message: { Text("Файл импортирован и хранится на устройстве. Для запуска нужно интегрировать ядро этой платформы.") }
                 Spacer()
             }.padding(24)
@@ -599,6 +599,8 @@ struct EmulatorLaunchView: View {
                                     .frame(maxWidth: .infinity).padding(16)
                                     .background(accent, in: RoundedRectangle(cornerRadius: 14))
                             }
+                            .tint(.white)
+                            .buttonStyle(.plain)
                         }
                         infoCard("Файл игры", icon: "doc", rows: [
                             ("Имя", game.filename),
