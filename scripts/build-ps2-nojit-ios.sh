@@ -90,7 +90,8 @@ Upstream: otti83/iPSX2
 CPU execution policy: hard-patched interpreter/IV2 only; JIT mode parser is clamped
 Renderer: Vulkan disabled; upstream iOS Metal path to be integrated separately
 Deployment target: iOS 18.0 (matches upstream iPSX2 requirement)
-Artifact: PCSX2 engine static library only; not yet linked into POCKETSTATION\nNo-JIT enforcement: DarwinMisc force flag + JIT INI mode mapped to IV2
+Artifact: PCSX2 engine static library only; not yet linked into POCKETSTATION
+No-JIT enforcement: DarwinMisc force flag + JIT INI mode mapped to IV2
 CONFIG
 
 file "$PWD/build/ps2-nojit/libPCSX2.a"
