@@ -56,7 +56,7 @@ enum LibretroCoreInspector {
     static func inspect(at url: URL) -> LibretroProbeResult {
         guard let handle = dlopen(url.path, RTLD_NOW | RTLD_LOCAL) else {
             let reason = dlerror().map { String(cString: $0) } ?? "Неизвестная ошибка загрузчика"
-            return LibretroProbeResult(loadable: false, summary: "Не удалось загрузить: \\(reason)")
+            return LibretroProbeResult(loadable: false, summary: "Не удалось загрузить: \(reason)")
         }
         defer { dlclose(handle) }
 
@@ -78,7 +78,7 @@ enum LibretroCoreInspector {
         for symbol in requiredSymbols {
             let found = symbol.withCString { dlsym(handle, $0) }
             if found == nil {
-                return LibretroProbeResult(loadable: false, summary: "Не найден символ \\(symbol)")
+                return LibretroProbeResult(loadable: false, summary: "Не найден символ \(symbol)")
             }
         }
         return LibretroProbeResult(loadable: true, summary: "Библиотека загружается, Libretro API найден. Проверка запуска ROM выполняется отдельно.")
