@@ -433,6 +433,8 @@ final class MGBAEmulator: ObservableObject {
         let coreName: String
         switch system {
         case "PlayStation": coreName = "pcsx_rearmed_libretro_ios"
+        case "PSP": coreName = "ppsspp_libretro_ios"
+        case "Nintendo 64": coreName = "mupen64plus_next_libretro_ios"
         case "Game Boy", "Game Boy Color", "Game Boy Advance": coreName = "mgba_libretro_ios"
         case "NES": coreName = "fceumm_libretro_ios"
         case "SNES": coreName = "snes9x_libretro_ios"
@@ -446,6 +448,8 @@ final class MGBAEmulator: ObservableObject {
             case "smc", "sfc": coreName = "snes9x_libretro_ios"
             case "md", "gen", "bin": coreName = "genesis_plus_gx_libretro_ios"
             case "nds", "dsi", "ids": coreName = "melondsds_libretro_ios"
+            case "n64", "z64", "v64": coreName = "mupen64plus_next_libretro_ios"
+            case "cso": coreName = "ppsspp_libretro_ios"
             default: status = "Для этой системы ядро пока не подключено"; return
             }
         }
