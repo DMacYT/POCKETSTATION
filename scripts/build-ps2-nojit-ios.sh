@@ -82,9 +82,17 @@ if cmake_text.count(ios_marker) != 1:
 objc_setup = ('if(CMAKE_SYSTEM_NAME STREQUAL "iOS")\n'
               '    enable_language(OBJC)\n'
               '    enable_language(OBJCXX)\n')
-if "enable_language(OBJCXX)" not in cmake_text:
-    cmake_file.write_text(cmake_text.replace(ios_marker, objc_setup, 1))
-elif cmake_text.index("enable_language(OBJCXX)") > cmake_text.index(ios_marker):
+ios_start = cmake_text.index(ios_marker)
+app_target = cmake_text.find("add_executable(iPSX2", ios_start)
+if app_target < 0:
+    raise SystemExit("iOS CMake language patch failed: app target not found")
+ios_section = cmake_text[ios_start:app_target]
+if "enable_language(OBJCXX)" not in ios_section:
+    cmake_text = cmake_text[:ios_start] + objc_setup + cmake_text[ios_start + len(ios_marker):]
+    cmake_file.write_text(cmake_text)
+elif ios_section.index("enable_language(OBJCXX)") < ios_section.index("add_executable") if "add_executable" in ios_section else True:
+    pass
+else:
     raise SystemExit("Objective-C++ language is enabled too late for the iOS app target")
 
 print("POCKETSTATION No-JIT audit passed: EE, IOP, VU0 and VU1 JIT modes are clamped to IV2.")
