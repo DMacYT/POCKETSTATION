@@ -23,7 +23,7 @@ struct ContentView: View {
     @AppStorage("ps_theme") private var theme = "OLED"
     @AppStorage("ps_language") private var language = "Русский"
     @AppStorage("ps_accent") private var accentName = "Красный"
-    private let appVersion = "1.2.1"
+    private let appVersion = "1.3.0"
     private var accent: Color { Color(red: 0.94, green: 0.12, blue: 0.16) }
     private var appBackground: Color {
         switch theme {
@@ -110,7 +110,7 @@ struct ContentView: View {
     private var patchNotesOverlay: some View {
         ZStack {
             Color.black.opacity(0.72).ignoresSafeArea()
-            VStack(alignment: .leading, spacing: 15) {
+            VStack(alignment: .leading, spacing: 19) {
                 HStack {
                     Text("ОБНОВЛЕНИЕ \(appVersion)").font(.system(size: 10, weight: .black)).tracking(2).foregroundStyle(.white)
                     Spacer()
@@ -119,7 +119,9 @@ struct ContentView: View {
                 Text("Что нового").font(.system(size: 27, weight: .heavy, design: .rounded))
                 patchLine("hand.draw", "Профили для каждой игры", "Раскладки и параметры управления сохраняются отдельно для каждой игры.")
                 patchLine("arrow.left.and.right", "Боковые зоны в альбомном режиме", "Кнопки можно вынести за пределы игрового изображения — влево и вправо.")
-                patchLine("speedometer", "Оптимизация", "Повторные поиски обложек ROM кэшируются, интерфейс стал легче.")
+                patchLine("speedometer", "Профили производительности", "Для каждой игры доступны отдельные параметры производительности и графики.")
+                patchLine("display", "Графика PSP", "Масштаб рендера, фильтрация текстур и пропуск кадров через параметры PPSSPP.")
+                patchLine("gamecontroller", "Новые платформы", "Добавлены Sega Game Gear, Master System и SG-1000 на ядре Genesis Plus GX.")
                 patchLine("paintbrush", "Обновлённая тема", "Белый текст и красные акценты вместо синих элементов.")
                 Button {
                     UserDefaults.standard.set(appVersion, forKey: "ps_lastPatchNotesVersion")
@@ -195,11 +197,11 @@ struct ContentView: View {
         HStack {
             VStack(alignment: .leading, spacing: 1) {
                 Text("POCKET").font(.system(size: 11, weight: .black)).tracking(4).foregroundStyle(.white)
-                Text("STATION").font(.system(size: 28, weight: .heavy, design: .rounded)).tracking(1)
+                Text("STATION").font(.system(size: 34, weight: .heavy, design: .rounded)).tracking(1)
             }
             Spacer()
             Button { if autoImport { importSystem = "Автоопределение"; importing = true } else { choosingSystem = true } } label: { Image(systemName: "plus").font(.title3.bold()).foregroundStyle(.white).frame(width: 45, height: 45).background(accent, in: RoundedRectangle(cornerRadius: 14)) }
-        }.padding(.horizontal, 22).padding(.top, 7).padding(.bottom, 12)
+        }.padding(.horizontal, 22).padding(.top, 13).padding(.bottom, 17)
     }
 
     private var libraryView: some View {
@@ -348,7 +350,7 @@ struct GameGridCard: View {
                 RoundedRectangle(cornerRadius: 14).fill(accent.opacity(0.13))
                 GameArtwork(game: game).frame(maxWidth: .infinity, maxHeight: .infinity).clipShape(RoundedRectangle(cornerRadius: 14))
                 if game.isFavorite { Image(systemName: "star.fill").font(.system(size: 11)).foregroundStyle(.yellow).padding(9) }
-            }.frame(height: 92)
+            }.frame(height: 132)
             Text(game.title).font(.system(size: 12, weight: .bold)).lineLimit(2).multilineTextAlignment(.leading)
             Text(game.system.uppercased()).font(.system(size: 8, weight: .bold)).tracking(0.8).foregroundStyle(.secondary)
         }.padding(10).frame(maxWidth: .infinity, alignment: .leading)
@@ -361,7 +363,7 @@ struct GameRow: View {
     let accent: Color
     var body: some View {
         HStack(spacing: 12) {
-            GameArtwork(game: game).frame(width: 57, height: 57).clipShape(RoundedRectangle(cornerRadius: 13))
+            GameArtwork(game: game).frame(width: 72, height: 72).clipShape(RoundedRectangle(cornerRadius: 13))
             VStack(alignment: .leading, spacing: 4) {
                 Text(game.title).font(.system(size: 14, weight: .bold)).lineLimit(1)
                 Text(game.system.uppercased()).font(.system(size: 9, weight: .bold)).tracking(1).foregroundStyle(.secondary)
@@ -370,7 +372,7 @@ struct GameRow: View {
             Spacer()
             if game.isFavorite { Image(systemName: "star.fill").foregroundStyle(.yellow).font(.system(size: 11)) }
             Image(systemName: "chevron.right").font(.system(size: 11, weight: .bold)).foregroundStyle(.tertiary)
-        }.padding(11).background(.white.opacity(0.055), in: RoundedRectangle(cornerRadius: 16))
+        }.padding(14).background(.white.opacity(0.055), in: RoundedRectangle(cornerRadius: 16))
     }
 }
 
@@ -507,7 +509,7 @@ struct SettingsPanel: View {
      if !libraryMaintenanceMessage.isEmpty {
       Text(libraryMaintenanceMessage).font(.system(size: 11)).foregroundStyle(.secondary)
      }
-     Text("Автоимпорт поддерживает GB, GBC, GBA, NES, SNES и Mega Drive. ZIP можно импортировать, выбрав платформу вручную. BIN и ISO требуют ручного выбора из-за неоднозначных расширений.")
+     Text("Автоимпорт поддерживает GB, GBC, GBA, NES, SNES, Mega Drive, Game Gear, Master System и SG-1000. ZIP можно импортировать, выбрав платформу вручную. BIN и ISO требуют ручного выбора из-за неоднозначных расширений.")
       .font(.system(size: 11)).foregroundStyle(.secondary)
     }
     section("Режим без JIT", icon: "lock.shield") {
@@ -515,12 +517,12 @@ struct SettingsPanel: View {
       .font(.system(size: 11)).foregroundStyle(.secondary)
     }
     section("Системы", icon: "cpu") {
-     ForEach(["Game Boy", "Game Boy Color", "Game Boy Advance", "NES", "SNES", "Sega Mega Drive"], id: \.self) { system in
+     ForEach(["Game Boy", "Game Boy Color", "Game Boy Advance", "NES", "SNES", "Sega Mega Drive", "Game Gear", "Sega Master System", "SG-1000", "PlayStation", "Nintendo DS", "PSP"], id: \.self) { system in
       HStack {
        Image(systemName: "gamecontroller").foregroundStyle(.white).frame(width: 28)
        Text(system).font(.system(size: 13, weight: .semibold))
        Spacer()
-       Text(["Game Boy", "Game Boy Color", "Game Boy Advance"].contains(system) ? "mGBA • встроено" : (system == "NES" ? "FCEUmm • встроено" : (system == "SNES" ? "Snes9x • встроено" : "Genesis Plus GX • встроено"))).font(.system(size: 10)).foregroundStyle(.secondary)
+       Text(["Game Boy", "Game Boy Color", "Game Boy Advance"].contains(system) ? "mGBA • встроено" : (system == "NES" ? "FCEUmm • встроено" : (system == "SNES" ? "Snes9x • встроено" : (["Sega Mega Drive", "Game Gear", "Sega Master System", "SG-1000"].contains(system) ? "Genesis Plus GX • встроено" : "Libretro • встроено")))).font(.system(size: 10)).foregroundStyle(.secondary)
       }.padding(.vertical, 5)
      }
     }
@@ -529,7 +531,7 @@ struct SettingsPanel: View {
      Text("В v1.0.2 доступны экранное управление, импорт ZIP-архивов, избранное, фильтры и базовые настройки. Часть расширенных графических переключателей сохранена как задел и пока не влияет на ядра.")
       .font(.system(size: 11)).foregroundStyle(.secondary)
     }.padding(14).background(.white.opacity(0.045), in: RoundedRectangle(cornerRadius: 14))
-    Text("POCKETSTATION 1.0.2 • UPDATE").font(.system(size: 9, weight: .bold)).tracking(1.5).foregroundStyle(.tertiary).frame(maxWidth: .infinity).padding(.bottom, 20)
+    Text("POCKETSTATION 1.3.0 • UPDATE").font(.system(size: 9, weight: .bold)).tracking(1.5).foregroundStyle(.tertiary).frame(maxWidth: .infinity).padding(.bottom, 20)
    }.padding(.horizontal, 20).padding(.top, 8)
   }
   .onAppear { refreshPS1BIOSStatus() }
@@ -609,6 +611,41 @@ struct GameSettingsView: View {
                         Text("Эти параметры сохраняются только для этой игры.")
                             .font(.system(size: 12)).foregroundStyle(.secondary)
                     }
+
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("ПРОИЗВОДИТЕЛЬНОСТЬ И ГРАФИКА").font(.system(size: 11, weight: .black)).tracking(1)
+                        profilePicker("Профиль производительности", value: $profile.performancePreset,
+                                      options: ["Экономия", "Баланс", "Максимальная скорость"])
+                            .disabled(game.system != "PlayStation")
+                        profilePicker("Внутреннее разрешение", value: $profile.internalResolution,
+                                      options: ["1x", "2x", "3x", "4x"])
+                            .disabled(game.system != "PSP")
+                        profilePicker("Пропуск кадров", value: $profile.frameSkip,
+                                      options: ["Выкл.", "1", "2", "3"])
+                            .disabled(!["PSP", "PlayStation"].contains(game.system))
+                        profilePicker("Фильтрация текстур", value: $profile.textureFilter,
+                                      options: ["Авто", "Ближайший", "Линейный"])
+                            .disabled(game.system != "PSP")
+                        Toggle("Fast Memory", isOn: $profile.fastMemory)
+                            .disabled(game.system != "PSP")
+                        HStack(alignment: .top, spacing: 9) {
+                            Image(systemName: "display").foregroundStyle(.white)
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(game.system == "PSP" ? "OpenGL ES 2.0" : "Графический backend ядра")
+                                    .font(.system(size: 12, weight: .semibold))
+                                Text(game.system == "PSP"
+                                     ? "Эта сборка PPSSPP использует OpenGL ES 2.0. Vulkan и Metal backend в текущую сборку не включены."
+                                     : "Выбор OpenGL/Metal зависит от конкретного ядра. Не поддерживаемые ядром backend не показываются как переключатели.")
+                                    .font(.system(size: 10)).foregroundStyle(.secondary)
+                            }
+                        }
+                        if game.system != "PSP" && game.system != "PlayStation" {
+                            Text("Дополнительные параметры рендера для этой платформы появятся после подключения соответствующих опций ядра.")
+                                .font(.system(size: 10)).foregroundStyle(.secondary)
+                        }
+                    }
+                    .padding(14)
+                    .background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 16))
 
                     VStack(alignment: .leading, spacing: 10) {
                         HStack {
@@ -715,7 +752,31 @@ struct GameSettingsView: View {
         .onChange(of: profile.virtualPad) { _ in saveProfile() }
         .onChange(of: profile.showControls) { _ in saveProfile() }
         .onChange(of: profile.showFPS) { _ in saveProfile() }
+        .onChange(of: profile.performancePreset) { _ in saveProfile() }
+        .onChange(of: profile.internalResolution) { _ in saveProfile() }
+        .onChange(of: profile.frameSkip) { _ in saveProfile() }
+        .onChange(of: profile.textureFilter) { _ in saveProfile() }
+        .onChange(of: profile.vsync) { _ in saveProfile() }
+        .onChange(of: profile.threadedVideo) { _ in saveProfile() }
+        .onChange(of: profile.fastMemory) { _ in saveProfile() }
         .onDisappear(perform: saveProfile)
+    }
+
+    private func profilePicker(_ title: String, value: Binding<String>, options: [String]) -> some View {
+        HStack {
+            Text(title).font(.system(size: 12, weight: .semibold))
+            Spacer()
+            Menu {
+                ForEach(options, id: \.self) { option in
+                    Button(option) { value.wrappedValue = option }
+                }
+            } label: {
+                HStack(spacing: 5) {
+                    Text(value.wrappedValue).foregroundStyle(.white)
+                    Image(systemName: "chevron.up.chevron.down").font(.system(size: 9, weight: .bold)).foregroundStyle(.secondary)
+                }.font(.system(size: 11, weight: .semibold))
+            }
+        }.padding(.vertical, 4)
     }
 
     private func loadProfile() {
@@ -756,7 +817,7 @@ struct EmulatorLaunchView: View {
         case "Game Boy", "Game Boy Color", "Game Boy Advance": return "mgba_libretro_ios"
         case "NES": return "fceumm_libretro_ios"
         case "SNES": return "snes9x_libretro_ios"
-        case "Sega Mega Drive": return "genesis_plus_gx_libretro_ios"
+        case "Sega Mega Drive", "Game Gear", "Sega Master System", "SG-1000": return "genesis_plus_gx_libretro_ios"
         case "Nintendo DS": return "melondsds_libretro_ios"
         case "PSP": return "ppsspp_libretro_ios"
         case "Nintendo 64": return "mupen64plus_next_libretro_ios"
@@ -779,7 +840,7 @@ struct EmulatorLaunchView: View {
                             Text(game.system.uppercased()).font(.system(size: 10, weight: .bold)).tracking(2).foregroundStyle(.secondary)
                         }
                         statusCard
-                        if ["PlayStation", "PSP", "Game Boy", "Game Boy Color", "Game Boy Advance", "NES", "SNES", "Sega Mega Drive", "Nintendo DS", "Nintendo 64"].contains(game.system), coreBinaryAvailable, fileExists {
+                        if ["PlayStation", "PSP", "Game Boy", "Game Boy Color", "Game Boy Advance", "NES", "SNES", "Sega Mega Drive", "Game Gear", "Sega Master System", "SG-1000", "Nintendo DS", "Nintendo 64"].contains(game.system), coreBinaryAvailable, fileExists {
                             Button { showingPlayer = true } label: {
                                 Label("Запустить игру", systemImage: "play.fill")
                                     .font(.system(size: 15, weight: .bold))
