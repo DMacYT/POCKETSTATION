@@ -25,12 +25,11 @@ fi
 # The upstream App Store configuration uses IV2/interpreter modes and removes
 # JIT from the UI. The library is not linked into POCKETSTATION until its
 # Objective-C++ bridge and runtime lifecycle have been adapted and tested.
-cmake -S "$SOURCE_DIR/src/cpp" -B "$BUILD_DIR" -G Ninja \
+cmake -S "$SOURCE_DIR/src/cpp" -B "$BUILD_DIR" -G Xcode \
   -DCMAKE_SYSTEM_NAME=iOS \
   -DCMAKE_OSX_SYSROOT=iphoneos \
   -DCMAKE_OSX_ARCHITECTURES=arm64 \
   -DCMAKE_OSX_DEPLOYMENT_TARGET=18.0 \
-  -DIPSX2_IOS_DEPLOYMENT_TARGET=18.0 \
   -DiPSX2_REAL_DEVICE=ON \
   -DUSE_VULKAN=OFF \
   -DLTO_PCSX2_CORE=OFF \
