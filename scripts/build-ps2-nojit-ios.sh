@@ -79,9 +79,9 @@ cmake_text = cmake_file.read_text()
 ios_marker = 'if(CMAKE_SYSTEM_NAME STREQUAL "iOS")\n'
 if cmake_text.count(ios_marker) != 1:
     raise SystemExit("iOS CMake language patch failed: expected one iOS branch")
-objc_setup = ('if(CMAKE_SYSTEM_NAME STREQUAL "iOS")\\n'
-              '    enable_language(OBJC)\\n'
-              '    enable_language(OBJCXX)\\n')
+objc_setup = ('if(CMAKE_SYSTEM_NAME STREQUAL "iOS")\n'
+              '    enable_language(OBJC)\n'
+              '    enable_language(OBJCXX)\n')
 if "enable_language(OBJCXX)" not in cmake_text:
     cmake_file.write_text(cmake_text.replace(ios_marker, objc_setup, 1))
 elif cmake_text.index("enable_language(OBJCXX)") > cmake_text.index(ios_marker):
