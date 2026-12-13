@@ -921,6 +921,7 @@ struct MGBAPlayerView: View {
         .onChange(of: buttonScale) { _ in saveGameProfile() }
         .onChange(of: virtualPad) { _ in saveGameProfile() }
         .onChange(of: showFPS) { _ in saveGameProfile() }
+        .onChange(of: showControls) { _ in saveGameProfile() }
         .onDisappear { profileSaveWorkItem?.cancel(); saveGameProfile(); emulator.stop() }
         .sheet(isPresented: $showControlSettings) { controlSettingsSheet }
     }
@@ -936,6 +937,7 @@ struct MGBAPlayerView: View {
             buttonScale = saved.buttonScale
             virtualPad = saved.virtualPad
             showFPS = saved.showFPS
+            showControls = saved.showControls
         } else if let legacyData = UserDefaults.standard.data(forKey: "ps_custom_controls_\(game.id.uuidString)"),
                   let legacyControls = try? JSONDecoder().decode([TouchControlButton].self, from: legacyData) {
             let defaults = GameSettingsProfile.defaults(for: game.system)
@@ -944,6 +946,7 @@ struct MGBAPlayerView: View {
             buttonScale = defaults.buttonScale
             virtualPad = defaults.virtualPad
             showFPS = defaults.showFPS
+            showControls = defaults.showControls
         } else {
             let defaults = GameSettingsProfile.defaults(for: game.system)
             customControls = defaults.controls
@@ -965,7 +968,7 @@ struct MGBAPlayerView: View {
     private func saveGameProfile() {
         guard profileLoaded else { return }
         let profile = GameSettingsProfile(controls: customControls, opacity: padOpacity, buttonScale: buttonScale,
-            virtualPad: virtualPad, showFPS: showFPS)
+            virtualPad: virtualPad, showFPS: showFPS, showControls: showControls)
         if let data = try? JSONEncoder().encode(profile) { UserDefaults.standard.set(data, forKey: gameProfileKey) }
     }
 
