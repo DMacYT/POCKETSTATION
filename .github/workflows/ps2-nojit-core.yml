@@ -6,7 +6,6 @@ on:
     paths:
       - ".github/workflows/ps2-nojit-core.yml"
       - "scripts/build-ps2-nojit-ios.sh"
-      - "docs/NO_JIT_PS2_VITA_RESEARCH_RU.md"
   workflow_dispatch:
 
 permissions:
