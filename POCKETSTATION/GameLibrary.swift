@@ -291,6 +291,43 @@ final class GameLibrary: ObservableObject {
         folder.appendingPathComponent(game.storedFilename)
     }
 
+    func artworkURL(for game: PocketGame) -> URL? {
+        let artworkFolder = folder.appendingPathComponent("Artwork", isDirectory: true)
+        let cached = artworkFolder.appendingPathComponent(game.id.uuidString + ".png")
+        if FileManager.default.fileExists(atPath: cached.path) { return cached }
+        let source = fileURL(for: game)
+        guard let data = try? Data(contentsOf: source, options: .mappedIfSafe) else { return nil }
+        let signature = Data([137, 80, 78, 71, 13, 10, 26, 10])
+        guard let startRange = data.range(of: signature) else { return nil }
+        let start = startRange.lowerBound
+        var offset = start + 8
+        var foundEnd = false
+        while offset + 12 <= data.count {
+            let length = (UInt32(data[offset]) << 24) |
+                         (UInt32(data[offset + 1]) << 16) |
+                         (UInt32(data[offset + 2]) << 8) |
+                         UInt32(data[offset + 3])
+            guard length <= 32 * 1_024 * 1_024,
+                  UInt64(offset) + 12 + UInt64(length) <= UInt64(data.count) else { return nil }
+            let typeData = data[(offset + 4)..<(offset + 8)]
+            let type = String(data: typeData, encoding: .ascii) ?? ""
+            offset += 12 + Int(length)
+            if type == "IEND" { foundEnd = true; break }
+        }
+        guard foundEnd else { return nil }
+        let png = data[start..<offset]
+        do {
+            try FileManager.default.createDirectory(at: artworkFolder, withIntermediateDirectories: true)
+            try Data(png).write(to: cached, options: .atomic)
+            return cached
+        } catch {
+            print("Artwork extraction failed: \(error)")
+            return nil
+        }
+    }
+
+
+
     func removeMissingGames() -> Int {
         let missingIDs = Set(games.filter { !FileManager.default.fileExists(atPath: fileURL(for: $0).path) }.map(\.id))
         guard !missingIDs.isEmpty else { return 0 }
