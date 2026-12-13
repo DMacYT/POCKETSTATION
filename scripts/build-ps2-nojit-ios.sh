@@ -71,7 +71,24 @@ if "POCKETSTATION: hard No-JIT policy" not in darwin.read_text():
 if 'if (v == "jit")    return ENG_IV2; // POCKETSTATION: never select JIT' not in vm_text:
     raise SystemExit("No-JIT verification failed: explicit JIT INI clamp missing")
 
+# The upstream iOS CMake branch declares only C/CXX at project() time, but
+# its iPSX2 app target contains .mm sources. Explicitly enable both Apple
+# Objective-C languages before declaring that target, as the macOS branch does.
+cmake_file = root / "src/cpp/CMakeLists.txt"
+cmake_text = cmake_file.read_text()
+ios_marker = 'if(CMAKE_SYSTEM_NAME STREQUAL "iOS")\\n'
+if cmake_text.count(ios_marker) != 1:
+    raise SystemExit("iOS CMake language patch failed: expected one iOS branch")
+objc_setup = ('if(CMAKE_SYSTEM_NAME STREQUAL "iOS")\\n'
+              '    enable_language(OBJC)\\n'
+              '    enable_language(OBJCXX)\\n')
+if "enable_language(OBJCXX)" not in cmake_text:
+    cmake_file.write_text(cmake_text.replace(ios_marker, objc_setup, 1))
+elif cmake_text.index("enable_language(OBJCXX)") > cmake_text.index(ios_marker):
+    raise SystemExit("Objective-C++ language is enabled too late for the iOS app target")
+
 print("POCKETSTATION No-JIT audit passed: EE, IOP, VU0 and VU1 JIT modes are clamped to IV2.")
+print("iOS app target language audit passed: Objective-C and Objective-C++ enabled.")
 PY
 
 # This builds the PCSX2 engine library only, not the upstream iPSX2 app.
