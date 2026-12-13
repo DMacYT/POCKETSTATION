@@ -820,6 +820,8 @@ struct MGBAPlayerView: View {
     @StateObject private var emulator = MGBAEmulator()
     @State private var showControls = true
     @State private var showControlSettings = false
+    @State private var customControls: [TouchControlButton] = []
+    @State private var isEditingControls = false
     @State private var useAnalogTouch = false
     @State private var analogTouchPosition = CGSize.zero
     @AppStorage("ps_virtualPad") private var virtualPad = true
@@ -907,87 +909,97 @@ struct MGBAPlayerView: View {
                     }
                     // Landscape GBA controls are layered over the game viewport,
                     // like PPSSPP. They never consume a separate row below it.
-                    if isLandscape && isGBA && showControls && virtualPad {
-                        GBATouchController(opacity: padOpacity, scale: buttonScale)
+                    if isLandscape && showControls && virtualPad {
+                        CustomTouchController(controls: customControls, opacity: padOpacity, editing: isEditingControls,
+                            onButton: { id, pressed in emulator.setButton(id, pressed: pressed) },
+                            onChange: { customControls = $0 })
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
-                            .padding(.horizontal, 8)
+                            .padding(.horizontal, 4)
                             .transition(.opacity)
                     }
                 }
                 .frame(maxWidth: .infinity)
                 .frame(height: screenHeight)
                 .clipShape(RoundedRectangle(cornerRadius: 10))
-                if showControls && virtualPad {
-                    if isGBA {
-                        if !isLandscape { gbaControls }
-                    } else {
-                        HStack(alignment: .center, spacing: 8) {
-                            VStack(spacing: 7) {
-                                if useAnalogTouch { virtualAnalogStick }
-                                else {
-                                    padRow([("arrow.up", 4)])
-                                    HStack(spacing: 18) { padButton("arrow.left", 6); padButton("arrow.right", 7) }
-                                    padRow([("arrow.down", 5)])
-                                }
-                                Button { useAnalogTouch.toggle(); analogTouchPosition = .zero; MGBAInput.setAnalog(stick: 0, x: 0, y: 0) } label: {
-                                    Label(useAnalogTouch ? "ANALOG" : "D-PAD", systemImage: "arrow.left.arrow.right").font(.system(size: 9, weight: .bold))
-                                }.foregroundStyle(.white.opacity(0.75))
-                            }
-                            Spacer(minLength: 4)
-                            HStack(spacing: 8) { padButton("minus", 2); padButton("plus", 3) }
-                            Spacer(minLength: 4)
-                            HStack(spacing: 10) { padButton("b", 0); padButton("a", 8) }
-                        }.padding(.horizontal, 12).padding(.vertical, 8).opacity(padOpacity)
-                    }
+                if showControls && virtualPad && !isLandscape {
+                    CustomTouchController(controls: customControls, opacity: padOpacity, editing: isEditingControls,
+                        onButton: { id, pressed in emulator.setButton(id, pressed: pressed) },
+                        onChange: { customControls = $0 })
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 176 * buttonScale)
+                        .padding(.horizontal, 8)
                 }
                 HStack { Text(emulator.status); Spacer(); if showFPS { Text("\(emulator.fps) FPS · \(emulator.frameTimeMs, specifier: "%.1f") ms") } }.font(.system(size: 10, weight: .medium, design: .monospaced)).foregroundStyle(.white.opacity(0.5)).padding(.horizontal, 16).padding(.bottom, 8)
             }
             }
         }
         .statusBarHidden()
-        .onAppear { emulator.start(romURL: romURL, system: game.system) }
+        .onAppear {
+            let key = "ps_custom_controls_\(game.id.uuidString)"
+            if let data = UserDefaults.standard.data(forKey: key),
+               let saved = try? JSONDecoder().decode([TouchControlButton].self, from: data) {
+                customControls = saved
+            } else {
+                customControls = TouchControlButton.defaults(for: game.system)
+            }
+            emulator.start(romURL: romURL, system: game.system)
+        }
+        .onChange(of: customControls) { updated in
+            let key = "ps_custom_controls_\(game.id.uuidString)"
+            if let data = try? JSONEncoder().encode(updated) { UserDefaults.standard.set(data, forKey: key) }
+        }
         .onDisappear { emulator.stop() }
         .sheet(isPresented: $showControlSettings) { controlSettingsSheet }
     }
 
     private var controlSettingsSheet: some View {
         NavigationStack {
-            VStack(alignment: .leading, spacing: 22) {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("Размер кнопок").font(.system(size: 15, weight: .semibold))
-                    Slider(value: $buttonScale, in: 0.65...1.35, step: 0.05)
-                    Text("\(Int(buttonScale * 100))%").font(.system(size: 12, design: .monospaced)).foregroundStyle(.secondary)
-                }
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("Прозрачность").font(.system(size: 15, weight: .semibold))
-                    Slider(value: $padOpacity, in: 0.25...1.0, step: 0.05)
-                    Text("\(Int(padOpacity * 100))%").font(.system(size: 12, design: .monospaced)).foregroundStyle(.secondary)
-                }
-                Toggle("Показывать экранное управление", isOn: $virtualPad)
-                Toggle("Показывать кнопки во время игры", isOn: $showControls)
-                Button("Сбросить настройки") {
-                    buttonScale = 1.0
-                    padOpacity = 0.75
-                    virtualPad = true
-                    showControls = true
-                }
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(accent)
-                Spacer()
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    Toggle("Режим перемещения кнопок", isOn: $isEditingControls)
+                    Text("Включи режим перемещения и перетаскивай кнопки прямо на игровом экране. Размер каждой кнопки настраивается отдельно.")
+                        .font(.system(size: 12)).foregroundStyle(.secondary)
+                    HStack {
+                        Text("Кнопки раскладки").font(.system(size: 15, weight: .bold))
+                        Spacer()
+                        Menu {
+                            ForEach(TouchControlButton.choices, id: \\.0) { item in
+                                Button(item.1) {
+                                    guard !customControls.contains(where: { $0.buttonID == item.0 }) else { return }
+                                    customControls.append(TouchControlButton(id: UUID().uuidString, buttonID: item.0, label: item.1, x: 0.5, y: 0.5, size: 0.09))
+                                }
+                            }
+                        } label: { Label("Добавить", systemImage: "plus.circle.fill").foregroundStyle(.white) }
+                    }
+                    ForEach($customControls) { $control in
+                        VStack(alignment: .leading, spacing: 6) {
+                            HStack {
+                                Text(control.label.wrappedValue).font(.system(size: 13, weight: .semibold))
+                                Spacer()
+                                Text("Размер \(Int(control.size.wrappedValue * 1000))").font(.system(size: 10, design: .monospaced)).foregroundStyle(.secondary)
+                                Button(role: .destructive) { let id = control.id.wrappedValue; customControls.removeAll { $0.id == id } } label: { Image(systemName: "trash") }
+                            }
+                            Slider(value: $control.size, in: 0.055...0.20, step: 0.005).tint(.white)
+                        }.padding(10).background(.white.opacity(0.055), in: RoundedRectangle(cornerRadius: 12))
+                    }
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Прозрачность").font(.system(size: 14, weight: .semibold))
+                        Slider(value: $padOpacity, in: 0.25...1.0, step: 0.05).tint(.white)
+                        Text("\(Int(padOpacity * 100))%").font(.system(size: 11, design: .monospaced)).foregroundStyle(.secondary)
+                    }
+                    Toggle("Показывать экранное управление", isOn: $virtualPad)
+                    Toggle("Показывать кнопки во время игры", isOn: $showControls)
+                    Button("Вернуть стандартную раскладку") { customControls = TouchControlButton.defaults(for: game.system); isEditingControls = false }
+                        .foregroundStyle(.white).font(.system(size: 14, weight: .semibold))
+                }.padding(20)
             }
-            .padding(20)
-            .navigationTitle("Управление")
+            .navigationTitle("Редактор управления")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Готово") { showControlSettings = false }.foregroundStyle(accent)
-                }
-            }
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Готово") { showControlSettings = false }.foregroundStyle(.white) } }
         }
-        .presentationDetents([.medium])
+        .presentationDetents([.medium, .large])
         .preferredColorScheme(.dark)
     }
-
     private var screenAspect: CGFloat {
         let ext = romURL.pathExtension.lowercased()
         if game.system == "Nintendo DS" { return 2.0 / 3.0 }
@@ -1060,174 +1072,3 @@ struct MGBAPlayerView: View {
 }
 
 
-// A single UIKit touch surface is used for the GBA pad. Unlike independent
-// SwiftUI DragGesture instances, UIView receives all simultaneous fingers and
-// keeps each finger's button state until that finger leaves the control.
-private struct GBATouchController: UIViewRepresentable {
-    let opacity: Double
-    let scale: Double
-
-    func makeUIView(context: Context) -> GBATouchPadUIKitView {
-        let view = GBATouchPadUIKitView()
-        view.onButton = { id, pressed in MGBAInput.set(id, pressed) }
-        view.isMultipleTouchEnabled = true
-        return view
-    }
-
-    func updateUIView(_ uiView: GBATouchPadUIKitView, context: Context) {
-        uiView.opacityLevel = CGFloat(opacity)
-        uiView.scale = CGFloat(scale)
-        uiView.setNeedsDisplay()
-    }
-
-    static func dismantleUIView(_ uiView: GBATouchPadUIKitView, coordinator: ()) {
-        uiView.releaseAllTouches()
-        uiView.onButton = nil
-    }
-}
-
-private final class GBATouchPadUIKitView: UIView {
-    var onButton: ((UInt16, Bool) -> Void)?
-    var opacityLevel: CGFloat = 0.75
-    var scale: CGFloat = 1.0
-    private var touchMap: [ObjectIdentifier: Set<UInt16>] = [:]
-    private var activeButtons: Set<UInt16> = []
-
-    override init(frame: CGRect) {
-        super.init(frame: frame)
-        isMultipleTouchEnabled = true
-        backgroundColor = .clear
-        isOpaque = false
-        contentMode = .redraw
-        accessibilityLabel = "Экранный геймпад Game Boy Advance"
-    }
-
-    required init?(coder: NSCoder) {
-        super.init(coder: coder)
-        isMultipleTouchEnabled = true
-        backgroundColor = .clear
-        isOpaque = false
-    }
-
-    func releaseAllTouches() {
-        for id in activeButtons { onButton?(id, false) }
-        touchMap.removeAll()
-        activeButtons.removeAll()
-    }
-
-    private func buttons(at point: CGPoint) -> Set<UInt16> {
-        let w = max(bounds.width, 1)
-        let h = max(bounds.height, 1)
-        let x = point.x / w
-        let y = point.y / h
-        var result = Set<UInt16>()
-
-        // D-pad: directional sectors around the left thumb area.
-        let dx = x - 0.19
-        let dy = y - 0.59
-        let distance = hypot(dx / 0.19, dy / 0.31)
-        if distance <= 1.18 {
-            if dy < -0.16 { result.insert(4) } // Up
-            if dy > 0.16 { result.insert(5) }  // Down
-            if dx < -0.10 { result.insert(6) } // Left
-            if dx > 0.10 { result.insert(7) }  // Right
-        }
-
-        // Action buttons.
-        if hypot((x - 0.73) / 0.12, (y - 0.68) / 0.22) <= 1 { result.insert(0) } // B
-        if hypot((x - 0.88) / 0.12, (y - 0.48) / 0.22) <= 1 { result.insert(8) } // A
-
-        // Shoulder buttons.
-        if y < 0.25 && x < 0.36 { result.insert(10) } // L
-        if y < 0.25 && x > 0.64 { result.insert(11) } // R
-
-        // Select / Start.
-        if y > 0.79 && x > 0.31 && x < 0.49 { result.insert(2) }
-        if y > 0.79 && x >= 0.51 && x < 0.69 { result.insert(3) }
-        return result
-    }
-
-    private func updateTouch(_ touch: UITouch) {
-        let key = ObjectIdentifier(touch)
-        let point = touch.location(in: self)
-        let next = buttons(at: point)
-        if next.isEmpty { touchMap.removeValue(forKey: key) }
-        else { touchMap[key] = next }
-
-        var combined = Set<UInt16>()
-        for values in touchMap.values { combined.formUnion(values) }
-        for id in activeButtons.subtracting(combined) { onButton?(id, false) }
-        for id in combined.subtracting(activeButtons) { onButton?(id, true) }
-        activeButtons = combined
-    }
-
-    private func removeTouch(_ touch: UITouch) {
-        touchMap.removeValue(forKey: ObjectIdentifier(touch))
-        var combined = Set<UInt16>()
-        for values in touchMap.values { combined.formUnion(values) }
-        for id in activeButtons.subtracting(combined) { onButton?(id, false) }
-        for id in combined.subtracting(activeButtons) { onButton?(id, true) }
-        activeButtons = combined
-    }
-
-    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
-        for touch in touches { updateTouch(touch) }
-    }
-
-    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
-        for touch in touches { updateTouch(touch) }
-    }
-
-    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
-        for touch in touches { removeTouch(touch) }
-    }
-
-    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
-        for touch in touches { removeTouch(touch) }
-    }
-
-    private func drawButton(_ context: CGContext, center: CGPoint, radius: CGFloat, label: String) {
-        let rect = CGRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2)
-        context.setFillColor(UIColor.white.withAlphaComponent(0.19 * opacityLevel).cgColor)
-        context.fillEllipse(in: rect)
-        context.setStrokeColor(UIColor.white.withAlphaComponent(0.55 * opacityLevel).cgColor)
-        context.setLineWidth(1.4)
-        context.strokeEllipse(in: rect)
-        let attributes: [NSAttributedString.Key: Any] = [
-            .font: UIFont.systemFont(ofSize: radius * 0.88, weight: .heavy),
-            .foregroundColor: UIColor.white.withAlphaComponent(opacityLevel)
-        ]
-        let size = (label as NSString).size(withAttributes: attributes)
-        (label as NSString).draw(at: CGPoint(x: center.x - size.width / 2, y: center.y - size.height / 2), withAttributes: attributes)
-    }
-
-    override func draw(_ rect: CGRect) {
-        guard let context = UIGraphicsGetCurrentContext() else { return }
-        let w = bounds.width
-        let h = bounds.height
-        let unit = min(w, h) * 0.105 * scale
-        let dpadCenter = CGPoint(x: w * 0.19, y: h * 0.59)
-        let dpadRect = CGRect(x: dpadCenter.x - unit * 1.35, y: dpadCenter.y - unit * 1.35, width: unit * 2.7, height: unit * 2.7)
-        context.setFillColor(UIColor.white.withAlphaComponent(0.10 * opacityLevel).cgColor)
-        context.fillEllipse(in: dpadRect)
-        context.setStrokeColor(UIColor.white.withAlphaComponent(0.35 * opacityLevel).cgColor)
-        context.setLineWidth(1.2)
-        context.strokeEllipse(in: dpadRect)
-        drawButton(context, center: CGPoint(x: w * 0.73, y: h * 0.68), radius: unit * 0.78, label: "B")
-        drawButton(context, center: CGPoint(x: w * 0.88, y: h * 0.48), radius: unit * 0.78, label: "A")
-        drawButton(context, center: CGPoint(x: w * 0.17, y: h * 0.13), radius: unit * 0.55, label: "L")
-        drawButton(context, center: CGPoint(x: w * 0.83, y: h * 0.13), radius: unit * 0.55, label: "R")
-
-        let smallAttributes: [NSAttributedString.Key: Any] = [
-            .font: UIFont.systemFont(ofSize: max(9, unit * 0.38), weight: .bold),
-            .foregroundColor: UIColor.white.withAlphaComponent(opacityLevel)
-        ]
-        for (label, x) in [("SELECT", 0.40), ("START", 0.60)] {
-            let size = (label as NSString).size(withAttributes: smallAttributes)
-            (label as NSString).draw(at: CGPoint(x: w * x - size.width / 2, y: h * 0.88 - size.height / 2), withAttributes: smallAttributes)
-            let pill = CGRect(x: w * x - unit * 0.72, y: h * 0.88 - unit * 0.25, width: unit * 1.44, height: unit * 0.5)
-            context.setStrokeColor(UIColor.white.withAlphaComponent(0.28 * opacityLevel).cgColor)
-            context.stroke(pill)
-        }
-    }
-}
