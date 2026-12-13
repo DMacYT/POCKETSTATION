@@ -74,6 +74,12 @@ POCKETSTATION должен оставаться владельцем UIApplicati
    - сохранить upstream ресурсные пути (GameIndex, patches, controller DB, fonts, fullscreen UI и т. д.) либо явно отключить неподдерживаемые функции;
    - не считать сборку успешной только потому, что архивы `.a` существуют: финальная линковка приложения — обязательная проверка.
 
+## Сборка upstream iOS host target
+
+При разборе pinned upstream `src/cpp/CMakeLists.txt` обнаружена тонкость: верхний `project()` для iOS включает только C/CXX, хотя target `iPSX2` содержит `.mm` файлы (`ios_main.mm`, `iPSX2Bridge.mm`, `HostGameList.mm`, `HostSaveState.mm`). В macOS ветке Objective-C и Objective-C++ явно включены, в iOS ветке — нет.
+
+В `scripts/build-ps2-nojit-ios.sh` добавлен локальный, проверяемый patch исходника после checkout: `enable_language(OBJC)` и `enable_language(OBJCXX)` в iOS ветке до объявления app target. Это build-system correction для reference target, не изменение upstream Git и не host adapter. CI должен подтвердить, что после него target компилируется и линкуется.
+
 ## API bridge: что реально можно переиспользовать
 
 В pinned `iPSX2Bridge.h/.mm` найдены следующие группы API:
