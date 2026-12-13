@@ -513,7 +513,7 @@ struct SettingsPanel: View {
       .font(.system(size: 11)).foregroundStyle(.secondary)
     }
     section("Режим без JIT", icon: "lock.shield") {
-     Text("POCKETSTATION v1.0.2 не требует JIT, StikDebug или постоянного подключения к компьютеру. В релиз включены только проверяемые no-JIT ядра: mGBA, FCEUmm, Snes9x и Genesis Plus GX. PS1, PSP, DS, N64 и Xbox не заявляются как поддерживаемые в этой версии.")
+     Text("POCKETSTATION не требует JIT, StikDebug или постоянного подключения к компьютеру. В сборку включены ядра mGBA, FCEUmm, Snes9x, Genesis Plus GX, PCSX-ReARMed, melonDS DS и PPSSPP. Nintendo 64 и Xbox пока не встроены. Совместимость ROM и производительность нужно проверять на устройстве.")
       .font(.system(size: 11)).foregroundStyle(.secondary)
     }
     section("Системы", icon: "cpu") {
@@ -528,7 +528,7 @@ struct SettingsPanel: View {
     }
     HStack(spacing: 8) {
      Image(systemName: "info.circle").foregroundStyle(.white)
-     Text("В v1.0.2 доступны экранное управление, импорт ZIP-архивов, избранное, фильтры и базовые настройки. Часть расширенных графических переключателей сохранена как задел и пока не влияет на ядра.")
+     Text("В v1.3.0 добавлены индивидуальные профили графики и производительности для PSP и PS1, расширенный редактор управления и новые системы Sega. Настройки применяются только там, где их поддерживает ядро.")
       .font(.system(size: 11)).foregroundStyle(.secondary)
     }.padding(14).background(.white.opacity(0.045), in: RoundedRectangle(cornerRadius: 14))
     Text("POCKETSTATION 1.3.0 • UPDATE").font(.system(size: 9, weight: .bold)).tracking(1.5).foregroundStyle(.tertiary).frame(maxWidth: .infinity).padding(.bottom, 20)
