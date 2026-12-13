@@ -27,6 +27,13 @@ final class GameLibrary: ObservableObject {
         if let data = try? Data(contentsOf: metadata), let decoded = try? JSONDecoder().decode([PocketGame].self, from: data) { games = decoded }
     }
 
+    private func alreadyContains(system: String, filename: String) -> Bool {
+        let normalized = URL(fileURLWithPath: filename).lastPathComponent
+        return games.contains {
+            $0.system == system && $0.filename.caseInsensitiveCompare(normalized) == .orderedSame
+        }
+    }
+
     func importFilesAutomatically(_ urls: [URL]) {
         let supported: [String: String] = [
             "gb": "Game Boy",
@@ -130,7 +137,12 @@ final class GameLibrary: ObservableObject {
             }
             return
         }
+        var duplicates = 0
         for source in filesToImport {
+            if alreadyContains(system: system, filename: source.lastPathComponent) {
+                duplicates += 1
+                continue
+            }
             let access = source.startAccessingSecurityScopedResource()
             defer { if access { source.stopAccessingSecurityScopedResource() } }
             let stored = UUID().uuidString + "_" + source.lastPathComponent
@@ -208,13 +220,18 @@ final class GameLibrary: ObservableObject {
                 return false
             }
 
-            let imported = entries.map { relativePath in
+            let newEntries = entries.filter { !alreadyContains(system: system, filename: URL(fileURLWithPath: $0).lastPathComponent) }
+            let imported = newEntries.map { relativePath in
                 PocketGame(
                     title: URL(fileURLWithPath: relativePath).deletingPathExtension().lastPathComponent,
                     system: system,
                     filename: URL(fileURLWithPath: relativePath).lastPathComponent,
                     storedFilename: batchFolder + "/" + relativePath
                 )
+            }
+            guard !imported.isEmpty else {
+                try? FileManager.default.removeItem(at: destination)
+                return false
             }
             games.insert(contentsOf: imported.reversed(), at: 0)
             return true
@@ -227,6 +244,13 @@ final class GameLibrary: ObservableObject {
 
     func fileURL(for game: PocketGame) -> URL {
         folder.appendingPathComponent(game.storedFilename)
+    }
+
+    func removeMissingGames() -> Int {
+        let missingIDs = Set(games.filter { !FileManager.default.fileExists(atPath: fileURL(for: $0).path) }.map(\\.id))
+        guard !missingIDs.isEmpty else { return 0 }
+        games.removeAll { missingIDs.contains($0.id) }
+        return missingIDs.count
     }
 
     func toggleFavorite(_ game: PocketGame) {
