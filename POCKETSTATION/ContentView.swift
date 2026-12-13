@@ -22,7 +22,7 @@ struct ContentView: View {
     @AppStorage("ps_theme") private var theme = "OLED"
     @AppStorage("ps_language") private var language = "Русский"
     @AppStorage("ps_accent") private var accentName = "Красный"
-    private let appVersion = "1.0.9"
+    private let appVersion = "1.1.0"
     private var accent: Color { Color(red: 0.94, green: 0.12, blue: 0.16) }
     private var appBackground: Color {
         switch theme {
@@ -143,7 +143,7 @@ struct ContentView: View {
             Image(systemName: icon).font(.system(size: 16, weight: .semibold)).foregroundStyle(.white).frame(width: 24)
             VStack(alignment: .leading, spacing: 3) {
                 Text(title).font(.system(size: 13, weight: .bold))
-                Text(detail).font(.system(size: 11)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                Text(LocalizedStringKey(detail)).font(.system(size: 11)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 0)
         }
@@ -206,7 +206,7 @@ struct ContentView: View {
             HStack {
                 VStack(alignment: .leading, spacing: 3) {
                     Text("ТВОЯ КОЛЛЕКЦИЯ").font(.system(size: 10, weight: .bold)).tracking(2).foregroundStyle(.secondary)
-                    Text("\(library.games.count) игр").font(.system(size: 24, weight: .bold))
+                    Text(language == "English" ? "\(library.games.count) games" : "\(library.games.count) игр").font(.system(size: 24, weight: .bold))
                 }
                 Spacer()
                 Menu { ForEach(library.systems, id: \.self) { s in Button(s) { filter = s } } } label: {
@@ -270,12 +270,12 @@ struct ContentView: View {
     private func setting(_ title: String, _ detail: String, _ icon: String) -> some View {
         HStack(spacing: 13) {
             Image(systemName: icon).foregroundStyle(.white).frame(width: 42, height: 42).background(accent.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
-            VStack(alignment: .leading, spacing: 4) { Text(title).font(.system(size: 14, weight: .semibold)); Text(detail).font(.system(size: 11)).foregroundStyle(.secondary) }
+            VStack(alignment: .leading, spacing: 4) { Text(LocalizedStringKey(title)).font(.system(size: 14, weight: .semibold)); Text(detail).font(.system(size: 11)).foregroundStyle(.secondary) }
             Spacer()
         }.padding(13).background(.white.opacity(0.055), in: RoundedRectangle(cornerRadius: 15))
     }
     private func tabButton(_ icon: String, _ title: String, _ index: Int) -> some View {
-        Button { tab = index } label: { VStack(spacing: 5) { Image(systemName: icon).font(.system(size: 18)); Text(title).font(.system(size: 10, weight: .semibold)) }.foregroundStyle(tab == index ? .white : .secondary) }
+        Button { tab = index } label: { VStack(spacing: 5) { Image(systemName: icon).font(.system(size: 18)); Text(LocalizedStringKey(title)).font(.system(size: 10, weight: .semibold)) }.foregroundStyle(tab == index ? .white : .secondary) }
     }
 }
 
@@ -534,7 +534,7 @@ struct SettingsPanel: View {
   VStack(alignment: .leading, spacing: 12) {
    HStack(spacing: 9) {
     Image(systemName: icon).foregroundStyle(.white)
-    Text(title).font(.system(size: 15, weight: .bold))
+    Text(LocalizedStringKey(title)).font(.system(size: 15, weight: .bold))
    }
    content()
   }.padding(15).background(.white.opacity(0.055), in: RoundedRectangle(cornerRadius: 17))
@@ -542,8 +542,8 @@ struct SettingsPanel: View {
  private func toggleRow(_ title: String, _ detail: String, _ value: Binding<Bool>) -> some View {
   HStack(spacing: 10) {
    VStack(alignment: .leading, spacing: 3) {
-    Text(title).font(.system(size: 12, weight: .semibold))
-    Text(detail).font(.system(size: 10)).foregroundStyle(.secondary)
+    Text(LocalizedStringKey(title)).font(.system(size: 12, weight: .semibold))
+    Text(LocalizedStringKey(detail)).font(.system(size: 10)).foregroundStyle(.secondary)
    }
    Spacer(minLength: 4)
    Toggle("", isOn: value).labelsHidden().tint(accent).scaleEffect(0.88, anchor: .trailing)
@@ -557,7 +557,7 @@ struct SettingsPanel: View {
     ForEach(options, id: \.self) { option in Button(option) { selection.wrappedValue = option } }
    } label: {
     HStack(spacing: 5) {
-     Text(selection.wrappedValue).foregroundStyle(.white)
+     Text(LocalizedStringKey(selection.wrappedValue)).foregroundStyle(.white)
      Image(systemName: "chevron.up.chevron.down").font(.system(size: 9, weight: .bold)).foregroundStyle(.secondary)
     }.font(.system(size: 11, weight: .semibold))
    }
