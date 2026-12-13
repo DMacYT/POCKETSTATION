@@ -14,7 +14,7 @@ struct PocketGame: Identifiable, Codable, Equatable {
 final class GameLibrary: ObservableObject {
     @Published var games: [PocketGame] = [] { didSet { save() } }
     @Published var importFeedback: String?
-    let systems = ["Все системы", "Game Boy", "Game Boy Color", "Game Boy Advance", "NES", "SNES", "Sega Mega Drive", "PlayStation", "PSP", "Nintendo DS", "Nintendo 64"]
+    let systems = ["Все системы", "Game Boy", "Game Boy Color", "Game Boy Advance", "NES", "SNES", "Sega Mega Drive", "Game Gear", "Sega Master System", "SG-1000", "PlayStation", "PSP", "Nintendo DS", "Nintendo 64"]
     private let folder: URL
     private let metadata: URL
     private var missingArtworkIDs = Set<UUID>()
@@ -46,6 +46,9 @@ final class GameLibrary: ObservableObject {
             "sfc": "SNES",
             "md": "Sega Mega Drive",
             "gen": "Sega Mega Drive",
+            "gg": "Game Gear",
+            "sms": "Sega Master System",
+            "sg": "SG-1000",
             "cue": "PlayStation",
             "cso": "PSP",
             "nds": "Nintendo DS",
@@ -78,6 +81,7 @@ final class GameLibrary: ObservableObject {
                 "gb": "Game Boy", "gbc": "Game Boy Color", "gba": "Game Boy Advance",
                 "nes": "NES", "smc": "SNES", "sfc": "SNES",
                 "md": "Sega Mega Drive", "gen": "Sega Mega Drive",
+                "gg": "Game Gear", "sms": "Sega Master System", "sg": "SG-1000",
                 "cue": "PlayStation", "cso": "PSP",
                 "nds": "Nintendo DS", "dsi": "Nintendo DS", "ids": "Nintendo DS",
                 "n64": "Nintendo 64", "z64": "Nintendo 64", "v64": "Nintendo 64"
