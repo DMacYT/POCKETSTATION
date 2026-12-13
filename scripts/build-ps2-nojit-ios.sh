@@ -69,7 +69,7 @@ cmake -S "$SOURCE_DIR/src/cpp" -B "$BUILD_DIR" -G Xcode \
   -DENABLE_GSRUNNER=OFF \
   -DCMAKE_BUILD_TYPE=Release
 
-cmake --build "$BUILD_DIR" --target PCSX2 --parallel 3
+cmake --build "$BUILD_DIR" --target PCSX2 --config Release --parallel 3
 
 LIBRARY="$(find "$BUILD_DIR" -type f -name 'libPCSX2.a' -print -quit)"
 if [[ -z "$LIBRARY" || ! -s "$LIBRARY" ]]; then
@@ -79,18 +79,43 @@ if [[ -z "$LIBRARY" || ! -s "$LIBRARY" ]]; then
 fi
 
 lipo "$LIBRARY" -verify_arch arm64
-mkdir -p "$PWD/build/ps2-nojit"
-if [[ "$LIBRARY" != "$PWD/build/ps2-nojit/libPCSX2.a" ]]; then
-  cp "$LIBRARY" "$PWD/build/ps2-nojit/libPCSX2.a"
-fi
-printf '%s\n' "$ACTUAL_REVISION" > "$PWD/build/ps2-nojit/UPSTREAM-REVISION.txt"
-cat > "$PWD/build/ps2-nojit/BUILD-CONFIG.txt" <<'CONFIG'
+ARTIFACT_DIR="$PWD/build/ps2-nojit"
+mkdir -p "$ARTIFACT_DIR/lib"
+cp "$LIBRARY" "$ARTIFACT_DIR/libPCSX2.a"
+
+# Collect static dependencies emitted by the PCSX2 target's build graph.
+python3 - "$BUILD_DIR" "$ARTIFACT_DIR/lib" "$ARTIFACT_DIR/STATIC-LIBRARIES.txt" <<'PY'
+from pathlib import Path
+import shutil
+import sys
+
+build, out, manifest = Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3])
+libraries = sorted(p for p in build.rglob("*.a") if p.is_file())
+if not libraries:
+    raise SystemExit("No static libraries found in the Xcode build tree")
+seen = {}
+lines = []
+for source in libraries:
+    name = source.name
+    if name in seen and seen[name] != source:
+        raise SystemExit(f"Duplicate static library basename: {name}")
+    seen[name] = source
+    if name != "libPCSX2.a":
+        shutil.copy2(source, out / name)
+    lines.append(f"{name}\\t{source.relative_to(build)}")
+manifest.write_text("\\n".join(lines) + "\\n")
+print(f"Collected {len(libraries)} static libraries (including PCSX2).")
+PY
+
+printf '%s\\n' "$ACTUAL_REVISION" > "$ARTIFACT_DIR/UPSTREAM-REVISION.txt"
+cat > "$ARTIFACT_DIR/BUILD-CONFIG.txt" <<'CONFIG'
 Target: iOS device / arm64
+Configuration: Release
 Upstream: otti83/iPSX2
 CPU execution policy: hard-patched interpreter/IV2 only; JIT mode parser is clamped
 Renderer: Vulkan disabled; upstream iOS Metal path to be integrated separately
-Deployment target: iOS 18.0 (matches upstream iPSX2 requirement)
-Artifact: PCSX2 engine static library only; not yet linked into POCKETSTATION
+Deployment target: iOS 18.0
+Artifact: PCSX2 engine plus static dependency archive collection; bridge not yet integrated
 No-JIT enforcement: DarwinMisc force flag + JIT INI mode mapped to IV2
 CONFIG
 
