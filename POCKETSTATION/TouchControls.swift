@@ -12,7 +12,7 @@ struct TouchControlButton: Identifiable, Codable, Equatable {
     static let choices: [(UInt16, String)] = [(4,"↑"),(5,"↓"),(6,"←"),(7,"→"),(0,"B"),(8,"A"),(1,"Y"),(9,"X"),(10,"L"),(11,"R"),(2,"SELECT"),(3,"START"),(12,"L2"),(13,"R2"),(14,"L3"),(15,"R3"),(16,"STICK")]
 
     static func defaults(for system: String) -> [TouchControlButton] {
-        let ids: [UInt16] = (system == "Game Boy" || system == "Game Boy Color") ? [4,5,6,7,0,8,2,3] :
+        let ids: [UInt16] = (system == "Game Boy" || system == "Game Boy Color" || system == "Game Gear" || system == "Sega Master System" || system == "SG-1000") ? [4,5,6,7,0,8,2,3] :
             (system == "Game Boy Advance") ? [4,5,6,7,0,8,10,11,2,3] :
             (system == "PSP") ? [4,5,6,7,0,8,1,9,10,11,2,3,16] :
             (system == "Nintendo DS") ? [4,5,6,7,0,8,1,9,10,11,2,3] :
