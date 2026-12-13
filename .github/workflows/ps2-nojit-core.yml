@@ -38,9 +38,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: pocketstation-ps2-nojit-arm64
-          path: |
-            build/ps2-nojit/libPCSX2.a
-            build/ps2-nojit/UPSTREAM-REVISION.txt
-            build/ps2-nojit/BUILD-CONFIG.txt
+          path: build/ps2-nojit/**
           if-no-files-found: error
           retention-days: 14
