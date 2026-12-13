@@ -1007,6 +1007,7 @@ struct MGBAPlayerView: View {
     private var screenAspect: CGFloat {
         let ext = romURL.pathExtension.lowercased()
         if game.system == "Nintendo DS" { return 2.0 / 3.0 }
+        if game.system == "PSP" { return 16.0 / 9.0 }
         if ext == "gba" { return 3.0 / 2.0 }
         if ext == "gb" || ext == "gbc" { return 10.0 / 9.0 }
         return 4.0 / 3.0
