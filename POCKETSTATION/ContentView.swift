@@ -80,7 +80,6 @@ struct ContentView: View {
         .preferredColorScheme(theme == "Системная" ? nil : .dark)
         .fullScreenCover(item: $selected) {
             EmulatorLaunchView(game: $0).environmentObject(library)
-                .presentationBackground(Color.black)
         }
         .confirmationDialog("Выбери платформу", isPresented: $choosingSystem, titleVisibility: .visible) {
             Button("Автоопределение платформы") { importSystem = "Автоопределение"; importing = true }
