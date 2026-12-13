@@ -903,7 +903,11 @@ struct EmulatorLaunchView: View {
                             Label("Что дальше", systemImage: "hammer").font(.system(size: 14, weight: .bold))
                             Text(["Game Boy", "Game Boy Color", "Game Boy Advance", "NES", "SNES", "Sega Mega Drive", "Game Gear", "Sega Master System", "SG-1000", "Nintendo DS", "PSP", "Nintendo 64", "PlayStation"].contains(game.system)
                                  ? "Для этой платформы встроено Libretro-ядро и используется общий игровой frontend: загрузка ROM, игровой цикл, вывод кадров, экранное управление, физические контроллеры и сохранение/загрузка состояния. Реальную совместимость конкретных ROM и работу звука нужно проверить на устройстве."
-                                 : (game.system == "Xbox (2001)" || game.system == "Xbox")
+                                 : game.system == "PlayStation Vita"
+                                   ? "Подготовлен каталог и импорт форматов VPK/PKG/ZIP. Ядро Vita3K пока не встроено, поэтому запуск игр в POCKETSTATION недоступен. Следующий этап — адаптация iOS-порта Tsubomi/Vita3K и проверка JIT/графического backend."
+                                   : game.system == "PlayStation 2"
+                                     ? "Подготовлен каталог и импорт образов ISO/CHD. Ядро PS2 пока не встроено, поэтому запуск игр в POCKETSTATION недоступен. Следующий этап — адаптация iPSX2 (PCSX2/ARMSX2), Metal, BIOS и проверка производительности с JIT и без него."
+                                     : (game.system == "Xbox (2001)" || game.system == "Xbox")
                                    ? "Xbox добавлен в библиотеку, но xemu пока не встроен. Для iPhone есть отдельный экспериментальный проект DukeX; интеграция его ядра требует отдельной сборки и адаптации."
                                    : "Файл уже хранится в библиотеке. Для реального запуска нужно собрать и встроить ядро этой платформы, а затем подключить его к frontend. Этот экран пока не запускает эмуляцию.")
                                 .font(.system(size: 12)).foregroundStyle(.secondary)
