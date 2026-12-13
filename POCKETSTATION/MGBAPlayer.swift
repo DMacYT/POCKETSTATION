@@ -305,7 +305,77 @@ private enum MGBAInput {
     }
 }
 
-private enum RetroCoreContext { static var system = "" }
+private enum RetroCoreContext {
+    static var system = ""
+    static var profile = GameSettingsProfile.defaults(for: "Game Boy Advance")
+}
+
+private enum PPSSPPOptions {
+    static let resolutionKey = strdup("ppsspp_internal_resolution")!
+    static let resolutionDescription = strdup("Internal Resolution; 1x|2x|3x|4x|5x|6x|7x|8x|9x|10x")!
+    static let frameskipKey = strdup("ppsspp_frameskip")!
+    static let frameskipDescription = strdup("Frame Skipping; Off|1|2|3|4|5|6|7|8|9")!
+    static let textureKey = strdup("ppsspp_texture_filtering")!
+    static let textureDescription = strdup("Texture Filtering; Auto|Nearest|Linear")!
+    static let fastMemoryKey = strdup("ppsspp_fast_memory")!
+    static let fastMemoryDescription = strdup("Fast Memory; On|Off")!
+    static let variables: [RetroVariable] = [
+        RetroVariable(key: UnsafePointer(resolutionKey), value: UnsafePointer(resolutionDescription)),
+        RetroVariable(key: UnsafePointer(frameskipKey), value: UnsafePointer(frameskipDescription)),
+        RetroVariable(key: UnsafePointer(textureKey), value: UnsafePointer(textureDescription)),
+        RetroVariable(key: UnsafePointer(fastMemoryKey), value: UnsafePointer(fastMemoryDescription)),
+        RetroVariable(key: nil, value: nil)
+    ]
+    static let variablesPointer: UnsafePointer<RetroVariable> = {
+        let storage = UnsafeMutablePointer<RetroVariable>.allocate(capacity: variables.count)
+        for index in variables.indices { storage.advanced(by: index).initialize(to: variables[index]) }
+        return UnsafePointer(storage)
+    }()
+    static let resolution1 = strdup("1x")!
+    static let resolution2 = strdup("2x")!
+    static let resolution3 = strdup("3x")!
+    static let resolution4 = strdup("4x")!
+    static let resolution5 = strdup("5x")!
+    static let resolution6 = strdup("6x")!
+    static let resolution7 = strdup("7x")!
+    static let resolution8 = strdup("8x")!
+    static let resolution9 = strdup("9x")!
+    static let resolution10 = strdup("10x")!
+    static let off = strdup("Off")!
+    static let one = strdup("1")!
+    static let two = strdup("2")!
+    static let three = strdup("3")!
+    static let auto = strdup("Auto")!
+    static let nearest = strdup("Nearest")!
+    static let linear = strdup("Linear")!
+    static let on = strdup("On")!
+    static let values: [String: UnsafePointer<CChar>] = [
+        "1x": UnsafePointer(resolution1), "2x": UnsafePointer(resolution2),
+        "3x": UnsafePointer(resolution3), "4x": UnsafePointer(resolution4),
+        "5x": UnsafePointer(resolution5), "6x": UnsafePointer(resolution6),
+        "7x": UnsafePointer(resolution7), "8x": UnsafePointer(resolution8),
+        "9x": UnsafePointer(resolution9), "10x": UnsafePointer(resolution10),
+        "Выкл.": UnsafePointer(off), "0": UnsafePointer(off),
+        "1": UnsafePointer(one), "2": UnsafePointer(two), "3": UnsafePointer(three),
+        "Авто": UnsafePointer(auto), "Автоматически": UnsafePointer(auto),
+        "Ближайший": UnsafePointer(nearest), "Линейный": UnsafePointer(linear),
+        "On": UnsafePointer(on), "Off": UnsafePointer(off)
+    ]
+    static func value(for key: String, profile: GameSettingsProfile) -> UnsafePointer<CChar>? {
+        switch key {
+        case "ppsspp_internal_resolution":
+            return values[profile.internalResolution] ?? values["2x"]
+        case "ppsspp_frameskip":
+            return values[profile.frameSkip] ?? values["Выкл."]
+        case "ppsspp_texture_filtering":
+            return values[profile.textureFilter] ?? values["Авто"]
+        case "ppsspp_fast_memory":
+            return values[profile.fastMemory ? "On" : "Off"]
+        default:
+            return nil
+        }
+    }
+}
 
 private enum RetroCoreDirectories {
     static let system: URL = {
@@ -341,15 +411,29 @@ private let mgbaEnvironmentCallback: RetroEnvironment = { command, data in
     }
     // GET_SYSTEM_DIRECTORY=9, SET_PIXEL_FORMAT=10, GET_VARIABLE=15,
     // SET_VARIABLES=16, GET_VARIABLE_UPDATE=17, GET_SAVE_DIRECTORY=31.
-    if commandID == 16, let data, RetroCoreContext.system == "PlayStation" {
-        data.assumingMemoryBound(to: UnsafePointer<RetroVariable>?.self).pointee = PCSXPreset.variablesPointer
-        return true
+    if commandID == 16, let data {
+        if RetroCoreContext.system == "PlayStation" {
+            data.assumingMemoryBound(to: UnsafePointer<RetroVariable>?.self).pointee = PCSXPreset.variablesPointer
+            return true
+        }
+        if RetroCoreContext.system == "PSP" {
+            data.assumingMemoryBound(to: UnsafePointer<RetroVariable>?.self).pointee = PPSSPPOptions.variablesPointer
+            return true
+        }
     }
-    if commandID == 15, let data, RetroCoreContext.system == "PlayStation" {
+    if commandID == 15, let data {
         let variable = data.assumingMemoryBound(to: RetroVariableValue.self)
-        guard let value = PCSXPreset.value(for: variable.pointee.key) else { return false }
-        variable.pointee.value = value
-        return true
+        guard let keyPointer = variable.pointee.key else { return false }
+        let key = String(cString: keyPointer)
+        if RetroCoreContext.system == "PlayStation", let value = PCSXPreset.value(for: variable.pointee.key) {
+            variable.pointee.value = value
+            return true
+        }
+        if RetroCoreContext.system == "PSP", let value = PPSSPPOptions.value(for: key, profile: RetroCoreContext.profile) {
+            variable.pointee.value = value
+            return true
+        }
+        return false
     }
     if commandID == 17, let data {
         data.assumingMemoryBound(to: Bool.self).pointee = false
@@ -429,7 +513,7 @@ final class MGBAEmulator: ObservableObject {
     private var gameData: Data?
     private var gamePath: UnsafePointer<CChar>?
 
-    func start(romURL: URL, system: String) {
+    func start(romURL: URL, system: String, gameID: UUID) {
         stop()
         let ext = romURL.pathExtension.lowercased()
         let coreName: String
@@ -440,7 +524,7 @@ final class MGBAEmulator: ObservableObject {
         case "Game Boy", "Game Boy Color", "Game Boy Advance": coreName = "mgba_libretro_ios"
         case "NES": coreName = "fceumm_libretro_ios"
         case "SNES": coreName = "snes9x_libretro_ios"
-        case "Sega Mega Drive": coreName = "genesis_plus_gx_libretro_ios"
+        case "Sega Mega Drive", "Game Gear", "Sega Master System", "SG-1000": coreName = "genesis_plus_gx_libretro_ios"
         case "Nintendo DS": coreName = "melondsds_libretro_ios"
         default:
             switch ext {
@@ -448,7 +532,7 @@ final class MGBAEmulator: ObservableObject {
             case "cue", "iso", "chd", "pbp", "m3u": coreName = "pcsx_rearmed_libretro_ios"
             case "nes": coreName = "fceumm_libretro_ios"
             case "smc", "sfc": coreName = "snes9x_libretro_ios"
-            case "md", "gen", "bin": coreName = "genesis_plus_gx_libretro_ios"
+            case "md", "gen", "bin", "gg", "sms", "sg": coreName = "genesis_plus_gx_libretro_ios"
             case "nds", "dsi", "ids": coreName = "melondsds_libretro_ios"
             case "n64", "z64", "v64": coreName = "mupen64plus_next_libretro_ios"
             case "cso": coreName = "ppsspp_libretro_ios"
@@ -511,7 +595,16 @@ final class MGBAEmulator: ObservableObject {
             gameData = nil
         }
 
-        PCSXPreset.selected = UserDefaults.standard.string(forKey: "ps_ps1Performance") ?? "Баланс"
+        let profileKey = "ps_game_profile_\(gameID.uuidString)"
+        let loadedProfile: GameSettingsProfile
+        if let data = UserDefaults.standard.data(forKey: profileKey),
+           let saved = try? JSONDecoder().decode(GameSettingsProfile.self, from: data) {
+            loadedProfile = saved
+        } else {
+            loadedProfile = GameSettingsProfile.defaults(for: system)
+        }
+        RetroCoreContext.profile = loadedProfile
+        PCSXPreset.selected = loadedProfile.performancePreset
         RetroCoreContext.system = system
         RetroDiskControl.reset()
         MGBAInput.lock.lock()
@@ -837,6 +930,7 @@ struct MGBAPlayerView: View {
     @State private var padOpacity = 0.75
     @State private var buttonScale = 1.0
     @State private var showFPS = true
+    @State private var runtimeProfile = GameSettingsProfile.defaults(for: "Game Boy Advance")
     @AppStorage("ps_accent") private var accentName = "Красный"
     private var accent: Color { Color(red: 0.94, green: 0.12, blue: 0.16) }
 
@@ -868,7 +962,7 @@ struct MGBAPlayerView: View {
                     ZStack {
                         Color(red: 0.04, green: 0.04, blue: 0.05)
                         if let frame = emulator.frame {
-                            Image(decorative: frame, scale: 1).resizable().interpolation(.none).aspectRatio(screenAspect, contentMode: .fit)
+                            Image(decorative: frame, scale: 1).resizable().interpolation(runtimeProfile.textureFilter == "Линейный" ? .high : .none).aspectRatio(screenAspect, contentMode: .fit)
                                 .overlay {
                                     if game.system == "Nintendo DS" {
                                         GeometryReader { screen in
@@ -914,7 +1008,7 @@ struct MGBAPlayerView: View {
         .statusBarHidden()
         .onAppear {
             loadGameProfile()
-            emulator.start(romURL: romURL, system: game.system)
+            emulator.start(romURL: romURL, system: game.system, gameID: game.id)
         }
         .onChange(of: customControls) { _ in scheduleProfileSave() }
         .onChange(of: padOpacity) { _ in saveGameProfile() }
@@ -932,6 +1026,7 @@ struct MGBAPlayerView: View {
         guard !profileLoaded else { return }
         if let data = UserDefaults.standard.data(forKey: gameProfileKey),
            let saved = try? JSONDecoder().decode(GameSettingsProfile.self, from: data) {
+            runtimeProfile = saved
             customControls = saved.controls
             padOpacity = saved.opacity
             buttonScale = saved.buttonScale
@@ -941,6 +1036,7 @@ struct MGBAPlayerView: View {
         } else if let legacyData = UserDefaults.standard.data(forKey: "ps_custom_controls_\(game.id.uuidString)"),
                   let legacyControls = try? JSONDecoder().decode([TouchControlButton].self, from: legacyData) {
             let defaults = GameSettingsProfile.defaults(for: game.system)
+            runtimeProfile = defaults
             customControls = legacyControls
             padOpacity = defaults.opacity
             buttonScale = defaults.buttonScale
@@ -949,6 +1045,7 @@ struct MGBAPlayerView: View {
             showControls = defaults.showControls
         } else {
             let defaults = GameSettingsProfile.defaults(for: game.system)
+            runtimeProfile = defaults
             customControls = defaults.controls
             padOpacity = defaults.opacity
             buttonScale = defaults.buttonScale
@@ -968,7 +1065,10 @@ struct MGBAPlayerView: View {
     private func saveGameProfile() {
         guard profileLoaded else { return }
         let profile = GameSettingsProfile(controls: customControls, opacity: padOpacity, buttonScale: buttonScale,
-            virtualPad: virtualPad, showFPS: showFPS, showControls: showControls)
+            virtualPad: virtualPad, showFPS: showFPS, showControls: showControls,
+            performancePreset: runtimeProfile.performancePreset, internalResolution: runtimeProfile.internalResolution,
+            frameSkip: runtimeProfile.frameSkip, textureFilter: runtimeProfile.textureFilter,
+            vsync: runtimeProfile.vsync, threadedVideo: runtimeProfile.threadedVideo, fastMemory: runtimeProfile.fastMemory)
         if let data = try? JSONEncoder().encode(profile) { UserDefaults.standard.set(data, forKey: gameProfileKey) }
     }
 
