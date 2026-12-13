@@ -115,21 +115,21 @@ jobs:
           mkdir -p build/Payload
           cp -R build/DerivedData/Build/Products/Release-iphoneos/POCKETSTATION.app build/Payload/
           cd build
-          /usr/bin/zip -qry POCKETSTATION-v1.0.3-unsigned.ipa Payload
-          /usr/bin/unzip -t POCKETSTATION-v1.0.3-unsigned.ipa
+          /usr/bin/zip -qry POCKETSTATION-v1.0.4-unsigned.ipa Payload
+          /usr/bin/unzip -t POCKETSTATION-v1.0.4-unsigned.ipa
           test -d Payload/POCKETSTATION.app
           test -f Payload/POCKETSTATION.app/Info.plist
           for CORE in mgba_libretro_ios fceumm_libretro_ios snes9x_libretro_ios genesis_plus_gx_libretro_ios; do
             test -s "Payload/POCKETSTATION.app/Frameworks/$CORE.dylib"
           done
           /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' Payload/POCKETSTATION.app/Info.plist
-          shasum -a 256 POCKETSTATION-v1.0.3-unsigned.ipa > POCKETSTATION-v1.0.3-unsigned.ipa.sha256
+          shasum -a 256 POCKETSTATION-v1.0.4-unsigned.ipa > POCKETSTATION-v1.0.4-unsigned.ipa.sha256
       - name: Upload IPA
         uses: actions/upload-artifact@v4
         with:
-          name: POCKETSTATION-v1.0.3-unsigned-ipa
+          name: POCKETSTATION-v1.0.4-unsigned-ipa
           path: |
-            build/POCKETSTATION-v1.0.3-unsigned.ipa
-            build/POCKETSTATION-v1.0.3-unsigned.ipa.sha256
+            build/POCKETSTATION-v1.0.4-unsigned.ipa
+            build/POCKETSTATION-v1.0.4-unsigned.ipa.sha256
           if-no-files-found: error
           retention-days: 90
