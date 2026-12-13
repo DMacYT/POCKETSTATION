@@ -90,15 +90,28 @@ POCKETSTATION должен оставаться владельцем UIApplicati
 
 Критическая деталь: `requestVMBoot` и `requestVMShutdown` только публикуют NSNotification (`iPSX2RequestVMBoot` / `iPSX2RequestVMShutdown`). VM thread и обработчики уведомлений находятся в `ios_main.mm`. Значит, добавление `iPSX2Bridge.mm` в POCKETSTATION без собственного coordinator не даст рабочего запуска. Это не готовый автономный C API.
 
-Минимальная корректная последовательность для POCKETSTATION должна быть реализована на уровне отдельного host runtime:
-1. Configure data/cache/resource roots и Host settings до первого обращения к VM.
-2. Создать и проверить SDL/Metal host surface под управлением POCKETSTATION.
-3. Инициализировать host CPU queue и PCSX2 VM subsystem ровно один раз.
-4. На CPU thread выполнить BIOS validation и VM boot с абсолютным game path.
-5. Перевести frame/audio output в lifecycle POCKETSTATION; поддержать background/foreground и безопасную отмену boot.
-6. На stop дождаться завершения VM/CPU callbacks, сохранить NVM/memory cards, освободить renderer/audio/SDL resources в корректном порядке.
+### Подтверждённая upstream последовательность VM
 
-Пункты выше — контракт, а не утверждение, что эти шаги уже реализованы. Их точные C++ entry points должны быть установлены по upstream implementation и подтверждены линковкой/тестом, прежде чем писать bridge code.
+По pinned `ios_main.mm` проверена последовательность на выделенном VM thread:
+
+1. `VMManager::Internal::CPUThreadInitialize()` — инициализация CPU-thread контекста.
+2. Проверка BIOS-файла в `EmuFolders::Bios` и сборка `VMBootParameters` из сохранённых настроек.
+3. `VMManager::Initialize(boot_params)` — инициализация VM.
+4. `VMManager::SetState(VMState::Running)`, затем цикл `VMManager::Execute()` пока состояние не станет Stopping/Shutdown или не придёт stop request.
+5. `VMManager::Shutdown(false)` и в конце `VMManager::Internal::CPUThreadShutdown()`.
+
+На старте приложения upstream также выполняет SetupDirectories/DataRoot, `InitSettings`, `VMManager::Internal::LoadStartupSettings`, `VMManager::ApplySettings`, затем `SDL_SetMainReady` и `SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_GAMEPAD)`. Для Metal создаётся SDL window с `SDL_WINDOW_METAL`; отдельный UIView `iPSX2GameView` использует `CAMetalLayer` и при layout вызывает `GSResizeDisplayWindow` через GS thread.
+
+### Что должен сделать POCKETSTATION
+
+1. Реализовать эквивалент DataRoot/EmuFolders/Host settings bootstrap в sandbox POCKETSTATION до CPU thread.
+2. Создать один VM coordinator, который владеет CPU thread, boot/stop flags, condition variables и гарантирует, что shutdown завершился до освобождения ресурсов.
+3. Повторить проверенную CPU thread последовательность выше; не вызывать `VMManager::Initialize/Execute/Shutdown` с SwiftUI main thread.
+4. Отдельно решить render ownership: связать `SDL_WINDOW_METAL`/SDL Metal view с SwiftUI-owned UIKit view, не создавая вторую сцену/UIApplicationDelegate.
+5. Подключить audio session/output, SDL gamepad и touch controls, затем добавить background/foreground transitions и cancellation во время boot.
+6. Подтвердить линковку всех зависимостей и runtime resources на финальном POCKETSTATION target.
+
+Это подтверждённая последовательность upstream, но её перенос в POCKETSTATION ещё не реализован. Upstream reference build нужен, чтобы проверить compile/link assumptions; сам по себе он не закрывает ни один runtime/device критерий.
 
 ## No-JIT инварианты
 
