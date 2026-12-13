@@ -17,6 +17,7 @@ final class GameLibrary: ObservableObject {
     let systems = ["Все системы", "Game Boy", "Game Boy Color", "Game Boy Advance", "NES", "SNES", "Sega Mega Drive", "PlayStation", "PSP", "Nintendo DS", "Nintendo 64"]
     private let folder: URL
     private let metadata: URL
+    private var missingArtworkIDs = Set<UUID>()
 
     init() {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
@@ -292,13 +293,14 @@ final class GameLibrary: ObservableObject {
     }
 
     func artworkURL(for game: PocketGame) -> URL? {
+        if missingArtworkIDs.contains(game.id) { return nil }
         let artworkFolder = folder.appendingPathComponent("Artwork", isDirectory: true)
         let cached = artworkFolder.appendingPathComponent(game.id.uuidString + ".png")
         if FileManager.default.fileExists(atPath: cached.path) { return cached }
         let source = fileURL(for: game)
         guard let data = try? Data(contentsOf: source, options: .mappedIfSafe) else { return nil }
         let signature = Data([137, 80, 78, 71, 13, 10, 26, 10])
-        guard let startRange = data.range(of: signature) else { return nil }
+        guard let startRange = data.range(of: signature) else { missingArtworkIDs.insert(game.id); return nil }
         let start = startRange.lowerBound
         var offset = start + 8
         var foundEnd = false
@@ -308,13 +310,13 @@ final class GameLibrary: ObservableObject {
                          (UInt32(data[offset + 2]) << 8) |
                          UInt32(data[offset + 3])
             guard length <= 32 * 1_024 * 1_024,
-                  UInt64(offset) + 12 + UInt64(length) <= UInt64(data.count) else { return nil }
+                  UInt64(offset) + 12 + UInt64(length) <= UInt64(data.count) else { missingArtworkIDs.insert(game.id); return nil }
             let typeData = data[(offset + 4)..<(offset + 8)]
             let type = String(data: typeData, encoding: .ascii) ?? ""
             offset += 12 + Int(length)
             if type == "IEND" { foundEnd = true; break }
         }
-        guard foundEnd else { return nil }
+        guard foundEnd else { missingArtworkIDs.insert(game.id); return nil }
         let png = data[start..<offset]
         do {
             try FileManager.default.createDirectory(at: artworkFolder, withIntermediateDirectories: true)
