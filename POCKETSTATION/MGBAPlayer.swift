@@ -314,7 +314,7 @@ private enum PPSSPPOptions {
     static let resolutionKey = strdup("ppsspp_internal_resolution")!
     static let resolutionDescription = strdup("Rendering Resolution; 480x272|960x544|1440x816|1920x1088|2400x1360|2880x1632|3360x1904|3840x2176|4320x2448|4800x2720")!
     static let frameskipKey = strdup("ppsspp_frameskip")!
-    static let frameskipDescription = strdup("Frame Skipping; Off|1|2|3|4|5|6|7|8|9")!
+    static let frameskipDescription = strdup("Frameskip; disabled|1|2|3|4|5|6|7|8")!
     static let textureKey = strdup("ppsspp_texture_filtering")!
     static let textureDescription = strdup("Texture Filtering; Auto|Nearest|Linear")!
     static let fastMemoryKey = strdup("ppsspp_fast_memory")!
@@ -355,6 +355,10 @@ private enum PPSSPPOptions {
     static let nearest = strdup("Nearest")!
     static let linear = strdup("Linear")!
     static let on = strdup("enabled")!
+    static let textureScale2 = strdup("2x")!
+    static let textureScale3 = strdup("3x")!
+    static let textureScale4 = strdup("4x")!
+    static let textureScale5 = strdup("5x")!
     static let values: [String: UnsafePointer<CChar>] = [
         "1x": UnsafePointer(strdup("480x272")!), "2x": UnsafePointer(strdup("960x544")!),
         "3x": UnsafePointer(strdup("1440x816")!), "4x": UnsafePointer(strdup("1920x1088")!),
@@ -365,7 +369,7 @@ private enum PPSSPPOptions {
         "1": UnsafePointer(one), "2": UnsafePointer(two), "3": UnsafePointer(three),
         "Авто": UnsafePointer(auto), "Автоматически": UnsafePointer(auto),
         "Ближайший": UnsafePointer(nearest), "Линейный": UnsafePointer(linear),
-        "On": UnsafePointer(on), "Off": UnsafePointer(off), "enabled": UnsafePointer(on), "disabled": UnsafePointer(off), "2x": UnsafePointer(strdup("2x")!), "3x": UnsafePointer(strdup("3x")!), "4x": UnsafePointer(strdup("4x")!), "5x": UnsafePointer(strdup("5x")!)
+        "On": UnsafePointer(on), "Off": UnsafePointer(off), "enabled": UnsafePointer(on), "disabled": UnsafePointer(off)
     ]
     static func value(for key: String, profile: GameSettingsProfile) -> UnsafePointer<CChar>? {
         switch key {
@@ -378,7 +382,13 @@ private enum PPSSPPOptions {
         case "ppsspp_fast_memory":
             return values[profile.fastMemory ? "enabled" : "disabled"]
         case "ppsspp_texture_scaling_level":
-            return values[profile.textureScale] ?? values["disabled"]
+            switch profile.textureScale {
+            case "2x": return UnsafePointer(textureScale2)
+            case "3x": return UnsafePointer(textureScale3)
+            case "4x": return UnsafePointer(textureScale4)
+            case "5x": return UnsafePointer(textureScale5)
+            default: return UnsafePointer(off)
+            }
         case "ppsspp_smart_2d_texture_filtering":
             return values[profile.smart2DFiltering ? "enabled" : "disabled"]
         default:
