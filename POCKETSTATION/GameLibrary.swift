@@ -34,8 +34,9 @@ final class GameLibrary: ObservableObject {
         }
     }
 
-    func importFilesAutomatically(_ urls: [URL]) {
-        let supported: [String: String] = [
+    private func detectedSystem(for url: URL) -> String? {
+        let ext = url.pathExtension.lowercased()
+        let byExtension: [String: String] = [
             "gb": "Game Boy",
             "gbc": "Game Boy Color",
             "gba": "Game Boy Advance",
@@ -45,11 +46,44 @@ final class GameLibrary: ObservableObject {
             "md": "Sega Mega Drive",
             "gen": "Sega Mega Drive"
         ]
+        if let system = byExtension[ext] { return system }
+
+        // A raw .bin extension is shared by many consoles. Identify Mega Drive
+        // only when its ROM header contains the canonical SEGA signature.
+        if ext == "bin" {
+            let access = url.startAccessingSecurityScopedResource()
+            defer { if access { url.stopAccessingSecurityScopedResource() } }
+            guard let data = try? Data(contentsOf: url, options: .mappedIfSafe),
+                  data.count >= 0x104 else { return nil }
+            let signature = String(data: data[0x100..<0x104], encoding: .ascii)
+            return signature == "SEGA" ? "Sega Mega Drive" : nil
+        }
+
+        // ZIP files are auto-routed only if their contents point to exactly
+        // one supported system. Mixed/ambiguous archives require manual choice.
+        if ext == "zip" {
+            let access = url.startAccessingSecurityScopedResource()
+            defer { if access { url.stopAccessingSecurityScopedResource() } }
+            guard let archive = Archive(url: url, accessMode: .read) else { return nil }
+            let extensionMap: [String: String] = [
+                "gb": "Game Boy", "gbc": "Game Boy Color", "gba": "Game Boy Advance",
+                "nes": "NES", "smc": "SNES", "sfc": "SNES",
+                "md": "Sega Mega Drive", "gen": "Sega Mega Drive"
+            ]
+            let candidates = Set(archive.compactMap { entry -> String? in
+                guard entry.type == .file else { return nil }
+                return extensionMap[URL(fileURLWithPath: entry.path).pathExtension.lowercased()]
+            })
+            return candidates.count == 1 ? candidates.first : nil
+        }
+        return nil
+    }
+
+    func importFilesAutomatically(_ urls: [URL]) {
         var grouped: [String: [URL]] = [:]
         var unknown: [String] = []
         for url in urls {
-            let ext = url.pathExtension.lowercased()
-            if let system = supported[ext] {
+            if let system = detectedSystem(for: url) {
                 grouped[system, default: []].append(url)
             } else {
                 unknown.append(url.lastPathComponent)
@@ -63,10 +97,10 @@ final class GameLibrary: ObservableObject {
         }
         let added = games.count - before
         if added > 0 {
-            importFeedback = "Автоимпорт завершён. Добавлено игр: \(added)." +
-                (unknown.isEmpty ? "" : " Пропущено файлов с неоднозначным или неподдерживаемым форматом: \(unknown.count). ZIP-архивы импортируй, выбрав платформу вручную.")
+            importFeedback = "Автоопределение завершено. Добавлено игр: \(added)." +
+                (unknown.isEmpty ? "" : " Не удалось однозначно определить: \(unknown.count). Для этих файлов выбери систему вручную.")
         } else {
-            importFeedback = "Не удалось определить поддерживаемую платформу. Выбери её вручную для ZIP, BIN и ISO."
+            importFeedback = "Не удалось однозначно определить систему. Проверь формат ROM или выбери платформу вручную."
         }
     }
 
