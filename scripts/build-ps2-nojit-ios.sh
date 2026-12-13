@@ -102,12 +102,12 @@ for source in libraries:
     seen[name] = source
     if name != "libPCSX2.a":
         shutil.copy2(source, out / name)
-    lines.append(f"{name}\\t{source.relative_to(build)}")
-manifest.write_text("\\n".join(lines) + "\\n")
+    lines.append(f"{name}\t{source.relative_to(build)}")
+manifest.write_text("\n".join(lines) + "\n")
 print(f"Collected {len(libraries)} static libraries (including PCSX2).")
 PY
 
-printf '%s\\n' "$ACTUAL_REVISION" > "$ARTIFACT_DIR/UPSTREAM-REVISION.txt"
+printf '%s\n' "$ACTUAL_REVISION" > "$ARTIFACT_DIR/UPSTREAM-REVISION.txt"
 cat > "$ARTIFACT_DIR/BUILD-CONFIG.txt" <<'CONFIG'
 Target: iOS device / arm64
 Configuration: Release
