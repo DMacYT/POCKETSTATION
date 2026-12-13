@@ -23,7 +23,7 @@ struct ContentView: View {
     @AppStorage("ps_theme") private var theme = "OLED"
     @AppStorage("ps_language") private var language = "Русский"
     @AppStorage("ps_accent") private var accentName = "Красный"
-    private let appVersion = "1.2.0"
+    private let appVersion = "1.2.1"
     private var accent: Color { Color(red: 0.94, green: 0.12, blue: 0.16) }
     private var appBackground: Color {
         switch theme {
@@ -59,7 +59,6 @@ struct ContentView: View {
                 .padding(.horizontal, 55).padding(.vertical, 11)
                 .background(appBackground.opacity(0.98))
             }
-            .frame(maxWidth: min(430, UIScreen.main.bounds.height * 5.0 / 9.0))
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             if showPatchNotes { patchNotesOverlay.transition(.opacity.combined(with: .scale(scale: 0.94))) }
             if showTutorial { tutorialOverlay.transition(.opacity.combined(with: .scale(scale: 0.94))) }
@@ -587,12 +586,156 @@ struct SettingsPanel: View {
 }
 
 
+struct GameSettingsView: View {
+    @Environment(\\.dismiss) private var dismiss
+    let game: PocketGame
+    @State private var profile: GameSettingsProfile
+    @State private var editingControls = false
+    private var profileKey: String { "ps_game_profile_\\(game.id.uuidString)" }
+
+    init(game: PocketGame) {
+        self.game = game
+        _profile = State(initialValue: GameSettingsProfile.defaults(for: game.system))
+    }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(game.title).font(.system(size: 21, weight: .bold))
+                        Text("\\(game.system.uppercased()) · ИНДИВИДУАЛЬНЫЙ ПРОФИЛЬ")
+                            .font(.system(size: 10, weight: .bold)).tracking(1.2).foregroundStyle(.secondary)
+                        Text("Эти параметры сохраняются только для этой игры.")
+                            .font(.system(size: 12)).foregroundStyle(.secondary)
+                    }
+
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack {
+                            Text("РАСКЛАДКА КНОПОК").font(.system(size: 11, weight: .black)).tracking(1)
+                            Spacer()
+                            Toggle("Перемещение", isOn: $editingControls).labelsHidden()
+                        }
+                        Text(editingControls ? "Перетаскивай кнопки, чтобы менять их положение." : "Включи переключатель, чтобы перемещать кнопки.")
+                            .font(.system(size: 11)).foregroundStyle(.secondary)
+                        CustomTouchController(
+                            controls: profile.controls,
+                            opacity: profile.opacity,
+                            editing: editingControls,
+                            onButton: { _, _ in },
+                            onAnalog: { _, _ in },
+                            onChange: { profile.controls = $0 }
+                        )
+                        .frame(height: 220)
+                        .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 16))
+                        .clipShape(RoundedRectangle(cornerRadius: 16))
+                        HStack {
+                            Text("Добавить кнопку")
+                            Spacer()
+                            Menu {
+                                ForEach(TouchControlButton.choices, id: \\.0) { choice in
+                                    Button(choice.1) {
+                                        guard !profile.controls.contains(where: { $0.buttonID == choice.0 }) else { return }
+                                        profile.controls.append(TouchControlButton(
+                                            id: UUID().uuidString, buttonID: choice.0, label: choice.1,
+                                            x: 0.5, y: 0.5, size: 0.09
+                                        ))
+                                    }
+                                }
+                            } label: {
+                                Label("Добавить", systemImage: "plus.circle.fill").foregroundStyle(.white)
+                            }
+                        }
+                    }
+                    .padding(14)
+                    .background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 16))
+
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("ВИД И УПРАВЛЕНИЕ").font(.system(size: 11, weight: .black)).tracking(1)
+                        Toggle("Экранное управление", isOn: $profile.virtualPad)
+                        Toggle("Показывать кнопки в игре", isOn: $profile.showControls)
+                        Toggle("Показывать FPS", isOn: $profile.showFPS)
+                        VStack(alignment: .leading, spacing: 5) {
+                            HStack { Text("Прозрачность кнопок"); Spacer(); Text("\\(Int(profile.opacity * 100))%").foregroundStyle(.secondary) }
+                            Slider(value: $profile.opacity, in: 0.25...1, step: 0.05).tint(.white)
+                        }
+                        VStack(alignment: .leading, spacing: 5) {
+                            HStack { Text("Масштаб управления"); Spacer(); Text("\\(Int(profile.buttonScale * 100))%").foregroundStyle(.secondary) }
+                            Slider(value: $profile.buttonScale, in: 0.7...1.5, step: 0.05).tint(.white)
+                        }
+                    }
+                    .padding(14)
+                    .background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 16))
+
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("РАЗМЕР ОТДЕЛЬНЫХ КНОПОК").font(.system(size: 11, weight: .black)).tracking(1)
+                        ForEach($profile.controls) { $control in
+                            VStack(spacing: 5) {
+                                HStack {
+                                    Text(control.label).font(.system(size: 13, weight: .semibold))
+                                    Spacer()
+                                    Text("\\(Int(control.size * 1000))").font(.system(size: 10, design: .monospaced)).foregroundStyle(.secondary)
+                                    Button(role: .destructive) {
+                                        let id = control.id
+                                        profile.controls.removeAll { $0.id == id }
+                                    } label: { Image(systemName: "trash") }
+                                }
+                                Slider(value: $control.size, in: 0.055...0.20, step: 0.005).tint(.white)
+                            }
+                            .padding(10)
+                            .background(.white.opacity(0.045), in: RoundedRectangle(cornerRadius: 11))
+                        }
+                    }
+
+                    Button(role: .destructive) {
+                        profile = GameSettingsProfile.defaults(for: game.system)
+                        editingControls = false
+                    } label: {
+                        Label("Сбросить настройки этой игры", systemImage: "arrow.counterclockwise")
+                            .frame(maxWidth: .infinity).padding(13)
+                    }
+                    .buttonStyle(.bordered)
+                }
+                .padding(18)
+            }
+            .navigationTitle("Настройки игры")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Готово") { saveProfile(); dismiss() }.foregroundStyle(.white)
+                }
+            }
+        }
+        .preferredColorScheme(.dark)
+        .onAppear(perform: loadProfile)
+        .onChange(of: profile.controls) { _ in saveProfile() }
+        .onChange(of: profile.opacity) { _ in saveProfile() }
+        .onChange(of: profile.buttonScale) { _ in saveProfile() }
+        .onChange(of: profile.virtualPad) { _ in saveProfile() }
+        .onChange(of: profile.showControls) { _ in saveProfile() }
+        .onChange(of: profile.showFPS) { _ in saveProfile() }
+        .onDisappear(perform: saveProfile)
+    }
+
+    private func loadProfile() {
+        guard let data = UserDefaults.standard.data(forKey: profileKey),
+              let saved = try? JSONDecoder().decode(GameSettingsProfile.self, from: data) else { return }
+        profile = saved
+    }
+
+    private func saveProfile() {
+        guard let data = try? JSONEncoder().encode(profile) else { return }
+        UserDefaults.standard.set(data, forKey: profileKey)
+    }
+}
+
 struct EmulatorLaunchView: View {
     @EnvironmentObject var library: GameLibrary
     @Environment(\.dismiss) private var dismiss
     let game: PocketGame
     @State private var coreProbe = "Проверка не выполнена"
     @State private var showingPlayer = false
+    @State private var showingGameSettings = false
     @AppStorage("ps_accent") private var accentName = "Красный"
     private var accent: Color { Color(red: 0.94, green: 0.12, blue: 0.16) }
 
@@ -646,6 +789,15 @@ struct EmulatorLaunchView: View {
                             .tint(.white)
                             .buttonStyle(.plain)
                         }
+                        Button { showingGameSettings = true } label: {
+                            Label("Настройки игры", systemImage: "slider.horizontal.3")
+                                .font(.system(size: 14, weight: .semibold))
+                                .foregroundStyle(.white)
+                                .frame(maxWidth: .infinity).padding(14)
+                                .background(.white.opacity(0.075), in: RoundedRectangle(cornerRadius: 14))
+                                .overlay(RoundedRectangle(cornerRadius: 14).stroke(.white.opacity(0.09), lineWidth: 1))
+                        }
+                        .buttonStyle(.plain)
                         infoCard("Файл игры", icon: "doc", rows: [
                             ("Имя", game.filename),
                             ("Размер", fileSize),
@@ -693,6 +845,9 @@ struct EmulatorLaunchView: View {
         }
         .fullScreenCover(isPresented: $showingPlayer) {
             MGBAPlayerView(game: game, romURL: fileURL)
+        }
+        .sheet(isPresented: $showingGameSettings) {
+            GameSettingsView(game: game)
         }
         .onAppear {
             guard ["PlayStation", "PSP", "Game Boy", "Game Boy Color", "Game Boy Advance", "NES", "SNES", "Sega Mega Drive", "Nintendo DS", "Nintendo 64"].contains(game.system) else { return }
