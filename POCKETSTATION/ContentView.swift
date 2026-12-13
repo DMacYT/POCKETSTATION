@@ -21,15 +21,8 @@ struct ContentView: View {
     @State private var logoPulse = false
     @AppStorage("ps_theme") private var theme = "OLED"
     @AppStorage("ps_accent") private var accentName = "Красный"
-    private let appVersion = "1.0.8"
-    private var accent: Color {
-        switch accentName {
-        case "Синий": return Color(red: 0.20, green: 0.55, blue: 1.0)
-        case "Фиолетовый": return Color(red: 0.67, green: 0.38, blue: 1.0)
-        case "Зелёный": return Color(red: 0.20, green: 0.78, blue: 0.48)
-        default: return Color(red: 0.94, green: 0.12, blue: 0.16)
-        }
-    }
+    private let appVersion = "1.0.9"
+    private var accent: Color { Color(red: 0.94, green: 0.12, blue: 0.16) }
     private var appBackground: Color {
         switch theme {
         case "Тёмная": return Color(red: 0.075, green: 0.082, blue: 0.10)
@@ -324,14 +317,7 @@ struct GameDetail: View {
     let game: PocketGame
     @State private var alert = false
     @AppStorage("ps_accent") private var accentName = "Красный"
-    private var accent: Color {
-        switch accentName {
-        case "Синий": return Color(red: 0.20, green: 0.55, blue: 1.0)
-        case "Фиолетовый": return Color(red: 0.67, green: 0.38, blue: 1.0)
-        case "Зелёный": return Color(red: 0.20, green: 0.78, blue: 0.48)
-        default: return Color(red: 0.94, green: 0.12, blue: 0.16)
-        }
-    }
+    private var accent: Color { Color(red: 0.94, green: 0.12, blue: 0.16) }
     var body: some View {
         ZStack {
             Color.black.ignoresSafeArea()
@@ -402,7 +388,7 @@ struct SettingsPanel: View {
     }
     section("Внешний вид", icon: "paintpalette") {
      pickerRow("Тема оформления", selection: $theme, options: ["OLED", "Тёмная", "Системная"])
-     pickerRow("Цвет акцента", selection: $accentName, options: ["Красный", "Синий", "Фиолетовый", "Зелёный"])
+     pickerRow("Цвет акцента", selection: $accentName, options: ["Красный"])
      pickerRow("Язык приложения", selection: $language, options: ["Русский", "English"])
      toggleRow("Обложки игр", "Показывать artwork в библиотеке", $coverArt)
      toggleRow("Сетка библиотеки", "Компактные карточки вместо списка", $grid)
@@ -544,14 +530,7 @@ struct EmulatorLaunchView: View {
     @State private var coreProbe = "Проверка не выполнена"
     @State private var showingPlayer = false
     @AppStorage("ps_accent") private var accentName = "Красный"
-    private var accent: Color {
-        switch accentName {
-        case "Синий": return Color(red: 0.20, green: 0.55, blue: 1.0)
-        case "Фиолетовый": return Color(red: 0.67, green: 0.38, blue: 1.0)
-        case "Зелёный": return Color(red: 0.20, green: 0.78, blue: 0.48)
-        default: return Color(red: 0.94, green: 0.12, blue: 0.16)
-        }
-    }
+    private var accent: Color { Color(red: 0.94, green: 0.12, blue: 0.16) }
 
     private var fileURL: URL { library.fileURL(for: game) }
     private var fileExists: Bool { FileManager.default.fileExists(atPath: fileURL.path) }
