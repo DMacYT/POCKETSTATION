@@ -12,6 +12,7 @@ settings:
     TARGETED_DEVICE_FAMILY: "1,2"
     GENERATE_INFOPLIST_FILE: YES
     INFOPLIST_KEY_CFBundleDisplayName: POCKETSTATION
+    ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
 packages:
   ZIPFoundation:
     url: https://github.com/weichsel/ZIPFoundation
