@@ -16,7 +16,6 @@ struct ContentView: View {
     @AppStorage("ps_grid") private var gridLayout = false
     @AppStorage("ps_confirmDelete") private var confirmDelete = true
     @State private var pendingDelete: PocketGame?
-    @State private var showPatchNotes = false
     @State private var showTutorial = false
     @State private var tutorialPage = 0
     @State private var logoPulse = false
@@ -60,17 +59,12 @@ struct ContentView: View {
                 .background(appBackground.opacity(0.98))
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            if showPatchNotes { patchNotesOverlay.transition(.opacity.combined(with: .scale(scale: 0.94))) }
             if showTutorial { tutorialOverlay.transition(.opacity.combined(with: .scale(scale: 0.94))) }
         }
         .animation(.spring(response: 0.38, dampingFraction: 0.82), value: tab)
-        .animation(.spring(response: 0.42, dampingFraction: 0.84), value: showPatchNotes)
         .animation(.spring(response: 0.42, dampingFraction: 0.84), value: showTutorial)
         .onAppear {
             withAnimation(.easeInOut(duration: 2.2).repeatForever(autoreverses: true)) { logoPulse = true }
-            if UserDefaults.standard.string(forKey: "ps_lastPatchNotesVersion") != appVersion {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { showPatchNotes = true }
-            }
         }
         .preferredColorScheme(theme == "Системная" ? nil : .dark)
         .environment(\.locale, Locale(identifier: language == "English" ? "en" : "ru"))
@@ -105,51 +99,6 @@ struct ContentView: View {
             }
             Button("Отмена", role: .cancel) { pendingDelete = nil }
         } message: { Text("Файл игры будет удалён из библиотеки и с устройства.") }
-    }
-
-    private var patchNotesOverlay: some View {
-        ZStack {
-            Color.black.opacity(0.72).ignoresSafeArea()
-            VStack(alignment: .leading, spacing: 19) {
-                HStack {
-                    Text("ОБНОВЛЕНИЕ \(appVersion)").font(.system(size: 10, weight: .black)).tracking(2).foregroundStyle(.white)
-                    Spacer()
-                    Image(systemName: "sparkles").font(.system(size: 22, weight: .bold)).foregroundStyle(.white)
-                }
-                Text("Что нового").font(.system(size: 27, weight: .heavy, design: .rounded))
-                patchLine("hand.draw", "Профили для каждой игры", "Раскладки и параметры управления сохраняются отдельно для каждой игры.")
-                patchLine("arrow.left.and.right", "Боковые зоны в альбомном режиме", "Кнопки можно вынести за пределы игрового изображения — влево и вправо.")
-                patchLine("speedometer", "Профили производительности", "Для каждой игры доступны отдельные параметры производительности и графики.")
-                patchLine("display", "Графика PSP", "Масштаб рендера, фильтрация текстур и пропуск кадров через параметры PPSSPP.")
-                patchLine("gamecontroller", "Новые платформы", "Добавлены Sega Game Gear, Master System и SG-1000 на ядре Genesis Plus GX.")
-                patchLine("paintbrush", "Обновлённая тема", "Белый текст и красные акценты вместо синих элементов.")
-                Button {
-                    UserDefaults.standard.set(appVersion, forKey: "ps_lastPatchNotesVersion")
-                    withAnimation { showPatchNotes = false }
-                    if !UserDefaults.standard.bool(forKey: "ps_tutorialCompleted") {
-                        tutorialPage = 0
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { showTutorial = true }
-                    }
-                } label: {
-                    Text("Закрыть").font(.system(size: 15, weight: .bold)).frame(maxWidth: .infinity).padding(.vertical, 14)
-                        .background(accent, in: RoundedRectangle(cornerRadius: 14))
-                }.buttonStyle(.plain).padding(.top, 4)
-            }
-            .padding(22).frame(maxWidth: 360).background(Color(red: 0.09, green: 0.09, blue: 0.11), in: RoundedRectangle(cornerRadius: 24))
-            .overlay(RoundedRectangle(cornerRadius: 24).stroke(.white.opacity(0.1), lineWidth: 1))
-            .shadow(color: .black.opacity(0.45), radius: 30, y: 14).padding(24)
-        }.zIndex(10)
-    }
-
-    private func patchLine(_ icon: String, _ title: String, _ detail: String) -> some View {
-        HStack(alignment: .top, spacing: 12) {
-            Image(systemName: icon).font(.system(size: 16, weight: .semibold)).foregroundStyle(.white).frame(width: 24)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(title).font(.system(size: 13, weight: .bold))
-                Text(LocalizedStringKey(detail)).font(.system(size: 11)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            }
-            Spacer(minLength: 0)
-        }
     }
 
     private var tutorialOverlay: some View {
