@@ -46,11 +46,32 @@ if v.count(old_v) != 1:
     raise SystemExit("No-JIT patch failed: expected exactly one JIT mode parser")
 vm.write_text(v.replace(old_v, new_v, 1))
 
-if "FORCE_EE_INTERP = 1; // POCKETSTATION: hard No-JIT policy" not in darwin.read_text():
-    raise SystemExit("No-JIT verification failed: force flag missing")
-if 'if (v == "jit")    return ENG_IV2; // POCKETSTATION: never select JIT' not in vm.read_text():
-    raise SystemExit("No-JIT verification failed: parser clamp missing")
-print("POCKETSTATION hard No-JIT source patch applied and verified.")
+# Verify the force flag reaches the all-engine entitlement clamp. This is
+# deliberately stricter than checking defaults: stale INI values must not
+# restore EE/IOP/VU0/VU1 recompiler execution.
+vm_text = vm.read_text()
+required = [
+    "if (DarwinMisc::iPSX2_FORCE_EE_INTERP)",
+    "if (ee_mode  == ENG_JIT) ee_mode  = ENG_IV2;",
+    "if (iop_mode == ENG_JIT) iop_mode = ENG_IV2;",
+    "if (vu0_mode == ENG_JIT) vu0_mode = ENG_IV2;",
+    "if (vu1_mode == ENG_JIT) vu1_mode = ENG_IV2;",
+]
+missing = [line for line in required if line not in vm_text]
+if missing:
+    raise SystemExit("No-JIT verification failed; upstream CPU clamp changed: " + repr(missing))
+
+# The force-clamp must precede and exclude the developer-only force-JIT path.
+clamp_at = vm_text.index("if (DarwinMisc::iPSX2_FORCE_EE_INTERP)")
+force_jit_at = vm_text.find("else if (!iPSX2_IsSafeOnlyEnabled() && DarwinMisc::iPSX2_FORCE_JIT_VERIFY)", clamp_at)
+if force_jit_at < 0:
+    raise SystemExit("No-JIT verification failed: expected mutually exclusive FORCE_JIT_VERIFY branch")
+if "POCKETSTATION: hard No-JIT policy" not in darwin.read_text():
+    raise SystemExit("No-JIT verification failed: Darwin force flag missing")
+if 'if (v == "jit")    return ENG_IV2; // POCKETSTATION: never select JIT' not in vm_text:
+    raise SystemExit("No-JIT verification failed: explicit JIT INI clamp missing")
+
+print("POCKETSTATION No-JIT audit passed: EE, IOP, VU0 and VU1 JIT modes are clamped to IV2.")
 PY
 
 # This builds the PCSX2 engine library only, not the upstream iPSX2 app.
