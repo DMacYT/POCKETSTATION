@@ -138,3 +138,24 @@ PS2 и Vita не следует притворно регистрировать 
 - TCTI shell: https://github.com/tctiSH/tctiSH
 
 Статус документа: исследование открытых исходников и план экспериментов. PS2/Vita runtime ещё не интегрированы и не прошли физические тесты.
+
+### Дополнительная проверка Tsubomi (ветка ios-upstream-core)
+
+Проверен не только форк Vita3K-iOS-, но и исходный репозиторий Tsubomi: https://github.com/125hz/Tsubomi, ветка `ios-upstream-core`.
+
+В этой ветке действительно есть отдельная экспериментальная реализация:
+- `ios/include/vita3k_ios/ArmExecution.h` объявляет `ArmInterpreter`, состояние ARM CPU (R0–R15, CPSR, Thumb), диспетчер HLE и диагностические причины остановки;
+- `ios/src/ArmExecution.cpp` содержит собственный ARM/Thumb interpreter (около 2 000 строк);
+- при этом штатный `vita3k/cpu/src/cpu.cpp` всё ещё создаёт `DynarmicCPU` напрямую через `std::make_unique<DynarmicCPU>`;
+- `vita3k/cpu/src/dynarmic_cpu.cpp` остаётся основным CPU backend и содержит iOS JIT region pool / Oaknut JIT;
+- CMake target `cpu` по-прежнему компилирует `dynarmic_cpu.cpp`, а не подключает `ArmInterpreter` к общему интерфейсу Vita3K.
+
+Следовательно, наличие файла ArmInterpreter не означает, что весь Vita3K уже умеет работать без JIT. Это отдельный экспериментальный interpreter/fixture, который пока не реализует полный контракт `CPUInterface`. В частности, его публичное состояние не содержит полноценного набора VFP/FPSCR/NEON state, а обработка Thumb-2 явно возвращает `unsupported_thumb` для неподдерживаемых 32-битных инструкций. Его нельзя считать готовым для коммерческих Vita-игр.
+
+Практический следующий шаг для Vita — использовать эту реализацию как тестовый ARM interpreter harness, составить набор инструкционных тестов, затем расширять её до полного ARMv7-A A32/T32 + VFPv3/NEON и только после этого реализовывать адаптер к Vita3K `CPUInterface`. Не включать экспериментальный код в основной лаунчер как рабочую Vita-систему до успешного homebrew boot и тестов на устройстве.
+
+Ссылки на проверенные исходники:
+- https://github.com/125hz/Tsubomi/tree/ios-upstream-core/ios/include/vita3k_ios/ArmExecution.h
+- https://github.com/125hz/Tsubomi/tree/ios-upstream-core/ios/src/ArmExecution.cpp
+- https://github.com/125hz/Tsubomi/tree/ios-upstream-core/vita3k/cpu/src/cpu.cpp
+- https://github.com/125hz/Tsubomi/tree/ios-upstream-core/vita3k/cpu/src/dynarmic_cpu.cpp
