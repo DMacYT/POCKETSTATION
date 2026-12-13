@@ -233,9 +233,12 @@ private enum MGBAInput {
     static var frameSize = CGSize(width: 240, height: 160)
     static var pixelFormat: Int32 = 1
     static var message = "Подготовка ядра…"
-    static func set(_ bit: UInt16, _ pressed: Bool) {
+    // Callers pass Libretro button IDs (0...15), not bit masks.
+    static func set(_ id: UInt16, _ pressed: Bool) {
+        guard id < 16 else { return }
+        let mask = UInt16(1) << id
         lock.lock(); defer { lock.unlock() }
-        if pressed { buttons |= bit } else { buttons &= ~bit }
+        if pressed { buttons |= mask } else { buttons &= ~mask }
     }
     static func setPointer(x: Int16, y: Int16, pressed: Bool) {
         lock.lock(); defer { lock.unlock() }
@@ -835,7 +838,11 @@ struct MGBAPlayerView: View {
     var body: some View {
         ZStack {
             Color.black.ignoresSafeArea()
-            VStack(spacing: 10) {
+            GeometryReader { geometry in
+            let isLandscape = geometry.size.width > geometry.size.height
+            let screenHeight = min(geometry.size.width / screenAspect,
+                                  geometry.size.height * (isLandscape ? 0.55 : 0.40))
+            VStack(spacing: isLandscape ? 5 : 8) {
                 HStack {
                     Button { emulator.stop(); dismiss() } label: { Label("Назад", systemImage: "chevron.left").font(.system(size: 13, weight: .semibold)) }
                     Spacer()
@@ -898,48 +905,86 @@ struct MGBAPlayerView: View {
                         VStack(spacing: 8) { Image(systemName: "gameboy").font(.system(size: 42)); Text(emulator.status).font(.system(size: 12)).multilineTextAlignment(.center) }
                             .foregroundStyle(.white.opacity(0.65)).padding()
                     }
-                }.frame(maxHeight: .infinity).clipShape(RoundedRectangle(cornerRadius: 10))
+                }
+                .frame(maxWidth: .infinity)
+                .frame(height: screenHeight)
+                .clipShape(RoundedRectangle(cornerRadius: 10))
                 if showControls && virtualPad {
-                    HStack(alignment: .center) {
-                        VStack(spacing: 7) {
-                            if useAnalogTouch {
-                                virtualAnalogStick
-                            } else {
-                                padRow([("arrow.up", 4)])
-                                HStack(spacing: 22) { padButton("arrow.left", 6); padButton("arrow.right", 7) }
-                                padRow([("arrow.down", 5)])
+                    if game.system == "Game Boy Advance" || romURL.pathExtension.lowercased() == "gba" {
+                        gbaControls
+                    } else {
+                        HStack(alignment: .center, spacing: 8) {
+                            VStack(spacing: 7) {
+                                if useAnalogTouch { virtualAnalogStick }
+                                else {
+                                    padRow([("arrow.up", 4)])
+                                    HStack(spacing: 18) { padButton("arrow.left", 6); padButton("arrow.right", 7) }
+                                    padRow([("arrow.down", 5)])
+                                }
+                                Button { useAnalogTouch.toggle(); analogTouchPosition = .zero; MGBAInput.setAnalog(stick: 0, x: 0, y: 0) } label: {
+                                    Label(useAnalogTouch ? "ANALOG" : "D-PAD", systemImage: "arrow.left.arrow.right").font(.system(size: 9, weight: .bold))
+                                }.foregroundStyle(.white.opacity(0.75))
                             }
-                            Button { useAnalogTouch.toggle(); analogTouchPosition = .zero; MGBAInput.setAnalog(stick: 0, x: 0, y: 0) } label: {
-                                Label(useAnalogTouch ? "ANALOG" : "D-PAD", systemImage: "arrow.left.arrow.right").font(.system(size: 9, weight: .bold))
-                            }.foregroundStyle(.white.opacity(0.75))
-                        }
-                        Spacer()
-                        HStack(spacing: 12) { padButton("minus", 2); padButton("plus", 3) }
-                        Spacer()
-                        if game.system == "PlayStation" {
-                            HStack(spacing: 7) {
-                                VStack(spacing: 8) { padButton("l1", 10); padButton("l2", 12) }
-                                HStack(spacing: 7) { padButton("xmark", 8); padButton("circle", 0) }
-                                HStack(spacing: 7) { padButton("square", 9); padButton("triangle", 1) }
-                                VStack(spacing: 8) { padButton("r1", 11); padButton("r2", 13) }
-                            }
-                        } else if game.system == "Nintendo DS" {
-                            HStack(spacing: 6) {
-                                VStack(spacing: 8) { padButton("l1", 10); padButton("r1", 11) }
-                                VStack(spacing: 8) { padButton("y", 1); padButton("x", 9) }
-                                VStack(spacing: 8) { padButton("b", 0); padButton("a", 8) }
-                            }
-                        } else {
-                            HStack(spacing: 12) { padButton("b", 0); padButton("a", 8) }
-                        }
-                    }.padding(.horizontal, 18).padding(.vertical, 12).opacity(padOpacity)
+                            Spacer(minLength: 4)
+                            HStack(spacing: 8) { padButton("minus", 2); padButton("plus", 3) }
+                            Spacer(minLength: 4)
+                            HStack(spacing: 10) { padButton("b", 0); padButton("a", 8) }
+                        }.padding(.horizontal, 12).padding(.vertical, 8).opacity(padOpacity)
+                    }
                 }
                 HStack { Text(emulator.status); Spacer(); if showFPS { Text("\(emulator.fps) FPS · \(emulator.frameTimeMs, specifier: "%.1f") ms") } }.font(.system(size: 10, weight: .medium, design: .monospaced)).foregroundStyle(.white.opacity(0.5)).padding(.horizontal, 16).padding(.bottom, 8)
+            }
+            }
             }
         }
         .statusBarHidden()
         .onAppear { emulator.start(romURL: romURL, system: game.system) }
         .onDisappear { emulator.stop() }
+    }
+
+    private var screenAspect: CGFloat {
+        let ext = romURL.pathExtension.lowercased()
+        if game.system == "Nintendo DS" { return 2.0 / 3.0 }
+        if ext == "gba" { return 3.0 / 2.0 }
+        if ext == "gb" || ext == "gbc" { return 10.0 / 9.0 }
+        return 4.0 / 3.0
+    }
+
+    private var gbaControls: some View {
+        HStack(alignment: .center, spacing: 4) {
+            VStack(spacing: 3) {
+                padButton("arrow.up", 4)
+                HStack(spacing: 3) {
+                    padButton("arrow.left", 6)
+                    padButton("arrow.right", 7)
+                }
+                padButton("arrow.down", 5)
+            }
+            Spacer(minLength: 0)
+            VStack(spacing: 10) {
+                HStack(spacing: 7) {
+                    padButton("minus", 2)
+                    padButton("plus", 3)
+                }
+                Text("SELECT     START")
+                    .font(.system(size: 7, weight: .bold, design: .rounded))
+                    .foregroundStyle(.white.opacity(0.45))
+            }
+            Spacer(minLength: 0)
+            VStack(spacing: 8) {
+                HStack(spacing: 10) {
+                    padButton("l", 10)
+                    padButton("r", 11)
+                }
+                HStack(spacing: 8) {
+                    padButton("b", 0)
+                    padButton("a", 8)
+                }
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .opacity(padOpacity)
     }
 
     private var virtualAnalogStick: some View {
@@ -973,14 +1018,27 @@ struct MGBAPlayerView: View {
 
     private func padRow(_ items: [(String, UInt16)]) -> some View { HStack { ForEach(items, id: \.1) { item in padButton(item.0, item.1) } } }
     private func padButton(_ symbol: String, _ id: UInt16) -> some View {
-        let isShoulder = ["l1", "l2", "r1", "r2"].contains(symbol)
-        let title = isShoulder || symbol.count == 1 ? symbol.uppercased() : ""
-        let imageName = isShoulder || symbol.count == 1 ? "" : symbol
-        return Button {} label: {
-            Text(title).overlay(Image(systemName: imageName))
-                .font(.system(size: 15, weight: .bold)).foregroundStyle(.white)
-                .frame(width: 48 * buttonScale, height: 48 * buttonScale)
-                .background(.white.opacity(0.13), in: Circle())
-        }.simultaneousGesture(DragGesture(minimumDistance: 0).onChanged { _ in emulator.setButton(id, pressed: true) }.onEnded { _ in emulator.setButton(id, pressed: false) })
+        let isLabel = ["l", "r", "l1", "l2", "r1", "r2"].contains(symbol) || symbol.count == 1
+        let title = isLabel ? symbol.uppercased() : ""
+        let imageName = isLabel ? "" : symbol
+        return ZStack {
+            Circle().fill(.white.opacity(0.15))
+                .overlay(Circle().stroke(.white.opacity(0.20), lineWidth: 1))
+            if isLabel {
+                Text(title).font(.system(size: 16, weight: .heavy, design: .rounded))
+                    .foregroundStyle(.white)
+            } else {
+                Image(systemName: imageName).font(.system(size: 16, weight: .bold))
+                    .foregroundStyle(.white)
+            }
+        }
+        .frame(width: (symbol == "minus" || symbol == "plus" ? 43 : 54) * buttonScale,
+               height: (symbol == "minus" || symbol == "plus" ? 43 : 54) * buttonScale)
+        .contentShape(Circle())
+        .gesture(DragGesture(minimumDistance: 0)
+            .onChanged { _ in emulator.setButton(id, pressed: true) }
+            .onEnded { _ in emulator.setButton(id, pressed: false) })
+        .accessibilityLabel(title.isEmpty ? symbol : title)
+        .accessibilityAddTraits(.isButton)
     }
 }
