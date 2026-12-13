@@ -247,7 +247,7 @@ final class GameLibrary: ObservableObject {
     }
 
     func removeMissingGames() -> Int {
-        let missingIDs = Set(games.filter { !FileManager.default.fileExists(atPath: fileURL(for: $0).path) }.map(\\.id))
+        let missingIDs = Set(games.filter { !FileManager.default.fileExists(atPath: fileURL(for: $0).path) }.map(\.id))
         guard !missingIDs.isEmpty else { return 0 }
         games.removeAll { missingIDs.contains($0.id) }
         return missingIDs.count
