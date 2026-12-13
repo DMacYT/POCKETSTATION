@@ -587,11 +587,11 @@ struct SettingsPanel: View {
 
 
 struct GameSettingsView: View {
-    @Environment(\\.dismiss) private var dismiss
+    @Environment(\.dismiss) private var dismiss
     let game: PocketGame
     @State private var profile: GameSettingsProfile
     @State private var editingControls = false
-    private var profileKey: String { "ps_game_profile_\\(game.id.uuidString)" }
+    private var profileKey: String { "ps_game_profile_\(game.id.uuidString)" }
 
     init(game: PocketGame) {
         self.game = game
@@ -604,7 +604,7 @@ struct GameSettingsView: View {
                 VStack(alignment: .leading, spacing: 18) {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(game.title).font(.system(size: 21, weight: .bold))
-                        Text("\\(game.system.uppercased()) · ИНДИВИДУАЛЬНЫЙ ПРОФИЛЬ")
+                        Text("\(game.system.uppercased()) · ИНДИВИДУАЛЬНЫЙ ПРОФИЛЬ")
                             .font(.system(size: 10, weight: .bold)).tracking(1.2).foregroundStyle(.secondary)
                         Text("Эти параметры сохраняются только для этой игры.")
                             .font(.system(size: 12)).foregroundStyle(.secondary)
@@ -633,7 +633,8 @@ struct GameSettingsView: View {
                             Text("Добавить кнопку")
                             Spacer()
                             Menu {
-                                ForEach(TouchControlButton.choices, id: \\.0) { choice in
+                                ForEach(TouchControlButton.choices.indices, id: \.self) { index in
+                                    let choice = TouchControlButton.choices[index]
                                     Button(choice.1) {
                                         guard !profile.controls.contains(where: { $0.buttonID == choice.0 }) else { return }
                                         profile.controls.append(TouchControlButton(
@@ -656,11 +657,11 @@ struct GameSettingsView: View {
                         Toggle("Показывать кнопки в игре", isOn: $profile.showControls)
                         Toggle("Показывать FPS", isOn: $profile.showFPS)
                         VStack(alignment: .leading, spacing: 5) {
-                            HStack { Text("Прозрачность кнопок"); Spacer(); Text("\\(Int(profile.opacity * 100))%").foregroundStyle(.secondary) }
+                            HStack { Text("Прозрачность кнопок"); Spacer(); Text("\(Int(profile.opacity * 100))%").foregroundStyle(.secondary) }
                             Slider(value: $profile.opacity, in: 0.25...1, step: 0.05).tint(.white)
                         }
                         VStack(alignment: .leading, spacing: 5) {
-                            HStack { Text("Масштаб управления"); Spacer(); Text("\\(Int(profile.buttonScale * 100))%").foregroundStyle(.secondary) }
+                            HStack { Text("Масштаб управления"); Spacer(); Text("\(Int(profile.buttonScale * 100))%").foregroundStyle(.secondary) }
                             Slider(value: $profile.buttonScale, in: 0.7...1.5, step: 0.05).tint(.white)
                         }
                     }
@@ -674,7 +675,7 @@ struct GameSettingsView: View {
                                 HStack {
                                     Text(control.label).font(.system(size: 13, weight: .semibold))
                                     Spacer()
-                                    Text("\\(Int(control.size * 1000))").font(.system(size: 10, design: .monospaced)).foregroundStyle(.secondary)
+                                    Text("\(Int(control.size * 1000))").font(.system(size: 10, design: .monospaced)).foregroundStyle(.secondary)
                                     Button(role: .destructive) {
                                         let id = control.id
                                         profile.controls.removeAll { $0.id == id }
