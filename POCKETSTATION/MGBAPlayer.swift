@@ -72,6 +72,16 @@ private enum PCSXPreset {
         RetroVariable(key: UnsafePointer(intervalKey), value: UnsafePointer(intervalDescription)),
         RetroVariable(key: nil, value: nil)
     ]
+    // Keep a permanently allocated C-compatible array. A pointer obtained from
+    // Array.withUnsafeBufferPointer must never escape that closure.
+    static let variablesPointer: UnsafePointer<RetroVariable> = {
+        let values = variables
+        let storage = UnsafeMutablePointer<RetroVariable>.allocate(capacity: values.count)
+        for index in values.indices {
+            storage.advanced(by: index).initialize(to: values[index])
+        }
+        return UnsafePointer(storage)
+    }()
     static let disabled = strdup("disabled")!
     static let auto = strdup("Auto")!
     static let fixed = strdup("Fixed Interval")!
@@ -318,7 +328,7 @@ private let mgbaEnvironmentCallback: RetroEnvironment = { command, data in
     // GET_SYSTEM_DIRECTORY=9, SET_PIXEL_FORMAT=10, GET_VARIABLE=15,
     // SET_VARIABLES=16, GET_VARIABLE_UPDATE=17, GET_SAVE_DIRECTORY=31.
     if commandID == 16, let data {
-        data.assumingMemoryBound(to: UnsafePointer<RetroVariable>?.self).pointee = PCSXPreset.variables.withUnsafeBufferPointer { $0.baseAddress }
+        data.assumingMemoryBound(to: UnsafePointer<RetroVariable>?.self).pointee = PCSXPreset.variablesPointer
         return true
     }
     if commandID == 15, let data {
