@@ -212,6 +212,7 @@ private enum MGBAInput {
     static var frame: CGImage?
     static var frameGeneration: UInt64 = 0
     static var frameSize = CGSize(width: 240, height: 160)
+    static var pixelFormat: Int32 = 1
     static var message = "Подготовка ядра…"
     static func set(_ bit: UInt16, _ pressed: Bool) {
         lock.lock(); defer { lock.unlock() }
@@ -302,7 +303,10 @@ private let mgbaEnvironmentCallback: RetroEnvironment = { command, data in
         return true
     }
     guard commandID == 10, let data else { return false }
-    return data.assumingMemoryBound(to: Int32.self).pointee == 1
+    let requestedFormat = data.assumingMemoryBound(to: Int32.self).pointee
+    guard (0...2).contains(requestedFormat) else { return false }
+    MGBAInput.pixelFormat = requestedFormat
+    return true
 }
 private let mgbaVideoCallback: RetroVideo = { data, width, height, pitch in MGBAInput.image(data, width, height, pitch) }
 private let mgbaAudioCallback: RetroAudioSample = { left, right in MGBAAudio.push(left: left, right: right) }
