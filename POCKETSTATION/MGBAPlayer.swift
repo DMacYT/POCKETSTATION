@@ -305,6 +305,8 @@ private enum MGBAInput {
     }
 }
 
+private enum RetroCoreContext { static var system = "" }
+
 private enum RetroCoreDirectories {
     static let system: URL = {
         let url = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("BIOS", isDirectory: true)
@@ -339,11 +341,11 @@ private let mgbaEnvironmentCallback: RetroEnvironment = { command, data in
     }
     // GET_SYSTEM_DIRECTORY=9, SET_PIXEL_FORMAT=10, GET_VARIABLE=15,
     // SET_VARIABLES=16, GET_VARIABLE_UPDATE=17, GET_SAVE_DIRECTORY=31.
-    if commandID == 16, let data {
+    if commandID == 16, let data, RetroCoreContext.system == "PlayStation" {
         data.assumingMemoryBound(to: UnsafePointer<RetroVariable>?.self).pointee = PCSXPreset.variablesPointer
         return true
     }
-    if commandID == 15, let data {
+    if commandID == 15, let data, RetroCoreContext.system == "PlayStation" {
         let variable = data.assumingMemoryBound(to: RetroVariableValue.self)
         guard let value = PCSXPreset.value(for: variable.pointee.key) else { return false }
         variable.pointee.value = value
@@ -510,6 +512,7 @@ final class MGBAEmulator: ObservableObject {
         }
 
         PCSXPreset.selected = UserDefaults.standard.string(forKey: "ps_ps1Performance") ?? "Баланс"
+        RetroCoreContext.system = system
         RetroDiskControl.reset()
         MGBAInput.lock.lock()
         MGBAInput.frame = nil
