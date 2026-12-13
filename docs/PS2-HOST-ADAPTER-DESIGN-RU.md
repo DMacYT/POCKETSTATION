@@ -1,0 +1,79 @@
+# PS2 host adapter design for POCKETSTATION
+
+Дата проверки: 2026-12-13  
+Upstream: `otti83/iPSX2`  
+Pinned revision: `f6354b417efc7e48f6e51586d48e3c61749b5e7d`  
+Целевая платформа: iOS 18+, arm64, unsigned IPA, без JIT.
+
+## Статус
+
+Это план интеграции, а не утверждение о готовом ядре. Текущий CI собирает PCSX2 engine отдельно. До появления проверенного arm64 артефакта, успешной линковки host adapter и запуска игры PS2 остаётся `notIntegrated` в каталоге POCKETSTATION.
+
+## Что найдено в upstream
+
+- `src/cpp/iPSX2Bridge.h/.mm` содержит ObjC интерфейс управления VM, кнопками DualShock 2, ISO/BIOS, состоянием паузы, save states и настройками.
+- `iPSX2Bridge.mm` обращается к глобальным символам, которые определяются в `ios_main.mm`: `g_gameRenderView`, `s_requestVMStop`, `iPSX2_SetSDLFullscreen`.
+- `ios_main.mm` — не просто bridge: он содержит SDL init, создание render view/window, VM thread/condition variable, lifecycle приложения, UIApplicationDelegate и собственный iOS `main()`.
+- Поэтому добавлять upstream `ios_main.mm` в POCKETSTATION нельзя: это создаст конфликт точки входа и перенесёт управление жизненным циклом всего приложения из SwiftUI в upstream host.
+- Upstream iOS CMake target линкует `PCSX2`, `SDL3::SDL3` и UIKit/Metal/MetalKit/QuartzCore/CoreText/CoreGraphics. Одного `libPCSX2.a` недостаточно.
+- Upstream bridge имеет GPL-3.0+ SPDX заголовок. До распространения связанного бинарника нужно проверить GPL-совместимость всего приложения и выполнить применимые требования к исходному коду/лицензиям.
+
+## Границы host adapter
+
+POCKETSTATION должен оставаться владельцем UIApplication lifecycle и SwiftUI навигации. От upstream переносится только runtime host слой, необходимый для запуска PCSX2 VM.
+
+### Обязательные части
+
+1. **Runtime lifecycle**
+   - выделенный PS2 runtime controller с последовательностью initialize → boot → pause/resume → shutdown;
+   - один VM worker thread и безопасная остановка при уходе приложения в background;
+   - никакого второго `main()`, `UIApplicationMain` или второго app delegate;
+   - не вызывать VM API с UI thread, если upstream требует CPU-thread queue.
+
+2. **Render host**
+   - создать адаптер render view для SwiftUI container;
+   - использовать iOS Metal path upstream, а не Vulkan;
+   - корректно обрабатывать размер drawable, ориентацию, safe areas и смену состояния приложения;
+   - не создавать SDL window второй раз, если его создаёт выбранный Metal host path.
+
+3. **Input**
+   - преобразовать POCKETSTATION touch controls и GameController события в интерфейс PadDualshock2;
+   - поддержать D-pad, Cross/Circle/Square/Triangle, L1/R1/L2/R2, Start/Select, оба стика;
+   - сбрасывать удерживаемые кнопки при потере фокуса/закрытии игры.
+
+4. **Files**
+   - импортировать ISO/CHD/CUE/BIN в sandbox приложения и передавать ядру абсолютный путь;
+   - BIOS пользователь импортирует самостоятельно; BIOS не включать в репозиторий или IPA;
+   - хранить memory cards, NVRAM, save states и настройки в отдельной директории PS2 внутри Application Support;
+   - проверять доступность файлов и свободное место перед запуском.
+
+5. **Resources and link graph**
+   - собрать и включить все реальные статические зависимости PCSX2/SDL, системные frameworks и upstream runtime resources;
+   - сохранить upstream ресурсные пути (GameIndex, patches, controller DB, fonts, fullscreen UI и т. д.) либо явно отключить неподдерживаемые функции;
+   - не считать сборку успешной только потому, что архивы `.a` существуют: финальная линковка приложения — обязательная проверка.
+
+## No-JIT инварианты
+
+- Сборка фиксирует проверенную upstream revision.
+- `DarwinMisc::iPSX2_FORCE_EE_INTERP` принудительно включён патчем POCKETSTATION.
+- Любое значение CPU mode `jit` переводится в `IV2`.
+- В UI POCKETSTATION не должно быть переключателя JIT.
+- Проверка должна включать поиск/проверку фактического выбранного CPU mode при старте и тест с конфигурацией, в которой явно записан `jit`.
+- Это ограничивает runtime выбор режима, но не означает, что весь исходный JIT-код удалён из бинарника. Не заявлять обратное.
+
+## Этапы интеграции
+
+- [ ] Получить успешный Release arm64 PCSX2 build и проверить архитектуру всех библиотек.
+- [ ] Получить полный линковочный граф и runtime resources; устранить дубли и отсутствующие зависимости.
+- [ ] Выделить минимальный host runtime из upstream без `ios_main.mm` app entrypoint.
+- [ ] Добавить ObjC++ adapter и Swift wrapper в POCKETSTATION.
+- [ ] Встроить render view в экран запуска игры.
+- [ ] Подключить ввод, аудио, BIOS/ISO, save states и обработку background/foreground.
+- [ ] Собрать unsigned IPA.
+- [ ] Проверить запуск BIOS и хотя бы одной легальной homebrew/пользовательской игры на физическом устройстве без JIT.
+- [ ] Только после успешного device test изменить статус PS2 с `notIntegrated`.
+
+## Ограничения производительности
+
+Upstream PCSX2 CMake содержит предупреждение, что Apple Silicon ARM64 backend неполон и полноценные EE/VU recompilers отсутствуют. Interpreter/IV2 обеспечивает путь без runtime code generation, но может быть слишком медленным для части игр. Совместимость и скорость нельзя обещать до тестов на устройстве.
+
