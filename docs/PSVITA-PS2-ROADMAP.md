@@ -51,3 +51,7 @@ Upstream project: https://github.com/iPSX2/iPSX2
 ## Legal and safety
 
 POCKETSTATION contains emulator code only. Users must provide firmware, BIOS, keys, licenses, and game dumps from hardware/content they lawfully own. Never download or bundle copyrighted game images or console firmware.
+
+## PS2 host adapter
+
+Подробные границы интеграции, зависимости, lifecycle, Metal host, input, BIOS/save data и no-JIT инварианты описаны в [PS2-HOST-ADAPTER-DESIGN-RU.md](PS2-HOST-ADAPTER-DESIGN-RU.md). Upstream `ios_main.mm` нельзя включать целиком: он содержит собственные `main()`/UIApplication lifecycle. Статус PS2 остаётся `notIntegrated` до device test.
