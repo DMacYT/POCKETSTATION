@@ -27,6 +27,42 @@ final class GameLibrary: ObservableObject {
         if let data = try? Data(contentsOf: metadata), let decoded = try? JSONDecoder().decode([PocketGame].self, from: data) { games = decoded }
     }
 
+    func importFilesAutomatically(_ urls: [URL]) {
+        let supported: [String: String] = [
+            "gb": "Game Boy",
+            "gbc": "Game Boy Color",
+            "gba": "Game Boy Advance",
+            "nes": "NES",
+            "smc": "SNES",
+            "sfc": "SNES",
+            "md": "Sega Mega Drive",
+            "gen": "Sega Mega Drive"
+        ]
+        var grouped: [String: [URL]] = [:]
+        var unknown: [String] = []
+        for url in urls {
+            let ext = url.pathExtension.lowercased()
+            if let system = supported[ext] {
+                grouped[system, default: []].append(url)
+            } else {
+                unknown.append(url.lastPathComponent)
+            }
+        }
+        let before = games.count
+        for system in systems.dropFirst() {
+            if let files = grouped[system], !files.isEmpty {
+                importFiles(files, system: system)
+            }
+        }
+        let added = games.count - before
+        if added > 0 {
+            importFeedback = "Автоимпорт завершён. Добавлено игр: \\(added)." +
+                (unknown.isEmpty ? "" : " Пропущено файлов с неоднозначным или неподдерживаемым форматом: \\(unknown.count). ZIP-архивы импортируй, выбрав платформу вручную.")
+        } else {
+            importFeedback = "Не удалось определить поддерживаемую платформу. Выбери её вручную для ZIP, BIN и ISO."
+        }
+    }
+
     func importFiles(_ urls: [URL], system: String) {
         let initialCount = games.count
         // ZIP archives are unpacked into a private per-import folder. Only files
