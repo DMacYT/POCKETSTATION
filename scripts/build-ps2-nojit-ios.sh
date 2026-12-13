@@ -169,7 +169,7 @@ fi
 
 {
   shasum -a 256 "$ARTIFACT_DIR/libPCSX2.a"
-  find "$ARTIFACT_DIR/lib" -type f -name '*.a' -print0 | xargs -0 -r shasum -a 256
+  find "$ARTIFACT_DIR/lib" -type f -name '*.a' -exec shasum -a 256 {} \;
 } > "$ARTIFACT_DIR/SHA256SUMS.txt"
 file "$ARTIFACT_DIR/libPCSX2.a"
 echo "PS2 engine archive and validation report built. This is a compile milestone, not proof of game boot."
