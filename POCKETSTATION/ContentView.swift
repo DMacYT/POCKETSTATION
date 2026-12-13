@@ -213,6 +213,8 @@ struct GameDetail: View {
 
 
 struct SettingsPanel: View {
+ @EnvironmentObject private var library: GameLibrary
+ @State private var libraryMaintenanceMessage = ""
  let accent: Color
  @State private var importingPS1BIOS = false
  @State private var importingDSFirmware = false
@@ -297,6 +299,16 @@ struct SettingsPanel: View {
     section("Библиотека и файлы", icon: "folder") {
      toggleRow("Подтверждать удаление", "Спрашивать перед удалением игры", $confirmDelete)
      toggleRow("Автоопределение платформы", "Определять систему по расширению ROM", $autoImport)
+     Button {
+      let removed = library.removeMissingGames()
+      libraryMaintenanceMessage = removed == 0 ? "Все записи библиотеки в порядке." : "Удалено записей без файлов: \\(removed). Сами файлы не затрагивались."
+     } label: {
+      Label("Проверить библиотеку", systemImage: "checkmark.icloud")
+       .font(.system(size: 12, weight: .semibold)).foregroundStyle(accent)
+     }
+     if !libraryMaintenanceMessage.isEmpty {
+      Text(libraryMaintenanceMessage).font(.system(size: 11)).foregroundStyle(.secondary)
+     }
      Text("Автоимпорт поддерживает GB, GBC, GBA, NES, SNES и Mega Drive. ZIP можно импортировать, выбрав платформу вручную. BIN и ISO требуют ручного выбора из-за неоднозначных расширений.")
       .font(.system(size: 11)).foregroundStyle(.secondary)
     }
