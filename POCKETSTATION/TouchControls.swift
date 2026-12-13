@@ -130,8 +130,71 @@ struct GameSettingsProfile: Codable {
     var virtualPad: Bool
     var showFPS: Bool
     var showControls: Bool
+    var performancePreset: String
+    var internalResolution: String
+    var frameSkip: String
+    var textureFilter: String
+    var vsync: Bool
+    var threadedVideo: Bool
+    var fastMemory: Bool
 
     static func defaults(for system: String) -> GameSettingsProfile {
-        GameSettingsProfile(controls: TouchControlButton.defaults(for: system), opacity: 0.75, buttonScale: 1.0, virtualPad: true, showFPS: true, showControls: true)
+        GameSettingsProfile(
+            controls: TouchControlButton.defaults(for: system),
+            opacity: 0.75,
+            buttonScale: 1.0,
+            virtualPad: true,
+            showFPS: true,
+            showControls: true,
+            performancePreset: "Баланс",
+            internalResolution: "2x",
+            frameSkip: "Выкл.",
+            textureFilter: "Авто",
+            vsync: true,
+            threadedVideo: true,
+            fastMemory: true
+        )
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case controls, opacity, buttonScale, virtualPad, showFPS, showControls
+        case performancePreset, internalResolution, frameSkip, textureFilter, vsync, threadedVideo, fastMemory
+    }
+
+    init(controls: [TouchControlButton], opacity: Double, buttonScale: Double,
+         virtualPad: Bool, showFPS: Bool, showControls: Bool,
+         performancePreset: String = "Баланс", internalResolution: String = "2x",
+         frameSkip: String = "Выкл.", textureFilter: String = "Авто",
+         vsync: Bool = true, threadedVideo: Bool = true, fastMemory: Bool = true) {
+        self.controls = controls
+        self.opacity = opacity
+        self.buttonScale = buttonScale
+        self.virtualPad = virtualPad
+        self.showFPS = showFPS
+        self.showControls = showControls
+        self.performancePreset = performancePreset
+        self.internalResolution = internalResolution
+        self.frameSkip = frameSkip
+        self.textureFilter = textureFilter
+        self.vsync = vsync
+        self.threadedVideo = threadedVideo
+        self.fastMemory = fastMemory
+    }
+
+    init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        controls = try values.decodeIfPresent([TouchControlButton].self, forKey: .controls) ?? []
+        opacity = try values.decodeIfPresent(Double.self, forKey: .opacity) ?? 0.75
+        buttonScale = try values.decodeIfPresent(Double.self, forKey: .buttonScale) ?? 1.0
+        virtualPad = try values.decodeIfPresent(Bool.self, forKey: .virtualPad) ?? true
+        showFPS = try values.decodeIfPresent(Bool.self, forKey: .showFPS) ?? true
+        showControls = try values.decodeIfPresent(Bool.self, forKey: .showControls) ?? true
+        performancePreset = try values.decodeIfPresent(String.self, forKey: .performancePreset) ?? "Баланс"
+        internalResolution = try values.decodeIfPresent(String.self, forKey: .internalResolution) ?? "2x"
+        frameSkip = try values.decodeIfPresent(String.self, forKey: .frameSkip) ?? "Выкл."
+        textureFilter = try values.decodeIfPresent(String.self, forKey: .textureFilter) ?? "Авто"
+        vsync = try values.decodeIfPresent(Bool.self, forKey: .vsync) ?? true
+        threadedVideo = try values.decodeIfPresent(Bool.self, forKey: .threadedVideo) ?? true
+        fastMemory = try values.decodeIfPresent(Bool.self, forKey: .fastMemory) ?? true
     }
 }
