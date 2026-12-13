@@ -172,4 +172,36 @@ fi
   find "$ARTIFACT_DIR/lib" -type f -name '*.a' -exec shasum -a 256 {} \;
 } > "$ARTIFACT_DIR/SHA256SUMS.txt"
 file "$ARTIFACT_DIR/libPCSX2.a"
-echo "PS2 engine archive and validation report built. This is a compile milestone, not proof of game boot."
+# Build the complete upstream iPSX2 iOS app as a separate reference artifact.
+# This intentionally does NOT embed its app entry point into POCKETSTATION. It validates
+# the upstream SDL3/Metal host, ObjC++ bridge, Swift frontend and bundled resources so
+# a POCKETSTATION-owned adapter can be designed against a known-good reference build.
+echo "Building upstream iPSX2 app reference target (separate app bundle)..."
+cmake --build "$BUILD_DIR" --target iPSX2 --config Release --parallel 3
+
+UPSTREAM_APP="$(find "$BUILD_DIR" -type d -name 'iPSX2.app' -print -quit)"
+if [[ -z "$UPSTREAM_APP" || ! -d "$UPSTREAM_APP" ]]; then
+  echo "Upstream iPSX2 app target built but its .app bundle was not found."
+  find "$BUILD_DIR" -maxdepth 7 -type d -name '*.app' -print
+  exit 1
+fi
+
+APP_EXECUTABLE="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$UPSTREAM_APP/Info.plist")"
+if [[ -z "$APP_EXECUTABLE" || ! -s "$UPSTREAM_APP/$APP_EXECUTABLE" ]]; then
+  echo "Upstream iPSX2 app bundle has no valid executable."
+  exit 1
+fi
+lipo "$UPSTREAM_APP/$APP_EXECUTABLE" -verify_arch arm64
+mkdir -p "$ARTIFACT_DIR/upstream-reference"
+ditto "$UPSTREAM_APP" "$ARTIFACT_DIR/upstream-reference/iPSX2.app"
+
+{
+  echo "Upstream iOS app target: BUILD SUCCEEDED"
+  echo "Bundle: upstream-reference/iPSX2.app"
+  echo "Executable: $APP_EXECUTABLE"
+  echo "Architecture: arm64"
+  echo "Role: reference-only; NOT embedded in POCKETSTATION"
+  echo "Contains upstream app entry point and lifecycle; do not merge as a second app."
+} > "$ARTIFACT_DIR/UPSTREAM-APP-REFERENCE-REPORT.txt"
+
+echo "PS2 engine and separate upstream iPSX2 reference app built. Neither proves POCKETSTATION runtime integration or game boot."
