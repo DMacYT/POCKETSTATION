@@ -611,7 +611,7 @@ struct EmulatorLaunchView: View {
                         }
                         VStack(alignment: .leading, spacing: 8) {
                             Label("Что дальше", systemImage: "hammer").font(.system(size: 14, weight: .bold))
-                            Text(["Game Boy", "Game Boy Color", "Game Boy Advance", "NES", "SNES", "Sega Mega Drive", "Nintendo DS"].contains(game.system)
+                            Text(["Game Boy", "Game Boy Color", "Game Boy Advance", "NES", "SNES", "Sega Mega Drive", "Nintendo DS", "PSP", "Nintendo 64", "PlayStation"].contains(game.system)
                                  ? "Для этой платформы встроено Libretro-ядро и используется общий игровой frontend: загрузка ROM, игровой цикл, вывод кадров, экранное управление, физические контроллеры и сохранение/загрузка состояния. Реальную совместимость конкретных ROM и работу звука нужно проверить на устройстве."
                                  : (game.system == "Xbox (2001)" || game.system == "Xbox")
                                    ? "Xbox добавлен в библиотеку, но xemu пока не встроен. Для iPhone есть отдельный экспериментальный проект DukeX; интеграция его ядра требует отдельной сборки и адаптации."
@@ -631,7 +631,7 @@ struct EmulatorLaunchView: View {
             MGBAPlayerView(game: game, romURL: fileURL)
         }
         .onAppear {
-            guard ["PlayStation", "Game Boy", "Game Boy Color", "Game Boy Advance", "NES", "SNES", "Sega Mega Drive", "Nintendo DS"].contains(game.system) else { return }
+            guard ["PlayStation", "PSP", "Game Boy", "Game Boy Color", "Game Boy Advance", "NES", "SNES", "Sega Mega Drive", "Nintendo DS", "Nintendo 64"].contains(game.system) else { return }
             guard let url = Bundle.main.url(forResource: coreResourceName, withExtension: "dylib", subdirectory: "Frameworks") else {
                 coreProbe = "Бинарник не найден в Frameworks"
                 return
