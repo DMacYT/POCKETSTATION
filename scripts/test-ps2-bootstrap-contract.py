@@ -11,6 +11,9 @@ SCRIPT = (ROOT / "scripts/build-ps2-nojit-ios.sh").read_text()
 PS2_WORKFLOW_FILE = ROOT / ".github/workflows/ps2-nojit-core.yml"
 PS2_WORKFLOW = PS2_WORKFLOW_FILE.read_text()
 IPA_WORKFLOW = (ROOT / ".github/workflows/ios-ipa.yml").read_text()
+PROJECT_SPEC = (ROOT / "project.yml").read_text()
+LINK_EXTRACTOR = (ROOT / "scripts/extract-ps2-link-manifest.py").read_text()
+XCCONFIG_GENERATOR = (ROOT / "scripts/generate-ps2-xcconfig.py").read_text()
 APP_VIEW = (ROOT / "POCKETSTATION/ContentView.swift").read_text()
 BIOS_SETTINGS_VIEW = APP_VIEW[APP_VIEW.index('section("PlayStation 2 BIOS"'):APP_VIEW.index('section("Режим без JIT"')]
 CALLBACKS = (ROOT / "native/ps2/HostCallbacks.cpp").read_text()
@@ -292,7 +295,8 @@ launch_gate = APP_VIEW[launch_gate_start:launch_gate_end]
 assert "PlayStation 2" not in launch_gate, "PS2 must not appear as a runnable Libretro core"
 assert "PS2MetalHostView()" in APP_VIEW
 assert "Нативное ядро ещё не подключено к IPA" in APP_VIEW, "UI must not claim PS2 is runnable before native linkage"
-\n# The IPA workflow must consume the exact verified artifact produced by the reusable PS2 build.
+
+# The IPA workflow must consume the exact verified artifact produced by the reusable PS2 build.
 assert "workflow_call:" in PS2_WORKFLOW, "PS2 workflow must be callable from the IPA workflow"
 assert "uses: ./.github/workflows/ps2-nojit-core.yml" in IPA_WORKFLOW
 assert "needs: build-ps2" in IPA_WORKFLOW, "IPA build must wait for the PS2 artifact job"
@@ -304,5 +308,25 @@ assert "build/ps2-nojit" in IPA_WORKFLOW, "PS2 artifacts must be downloaded into
 assert "workflow_dispatch:" in PS2_WORKFLOW, "PS2 workflow must remain manually runnable"
 assert "github.workflow" in PS2_WORKFLOW, "manual and reusable PS2 build concurrency groups must remain isolated"
 
+# Native app integration is driven by the real CMake smoke-link order, never a sorted archive list.
+assert '--verbose --parallel 3' in SCRIPT and 'PS2-LINK-SMOKE-BUILD.log' in SCRIPT
+assert 'extract-ps2-link-manifest.py' in SCRIPT
+assert 'PS2-LINK-DEPENDENCIES.txt' in SCRIPT and 'PS2-LINK-SYSTEM-FLAGS.txt' in SCRIPT
+assert 'UPSTREAM_RESOURCES=' in SCRIPT and 'ditto "$UPSTREAM_RESOURCES" "$ARTIFACT_DIR/resources"' in SCRIPT
+for resource in ("GameIndex.yaml", "patches.zip", "game_controller_db.txt", "cover-placeholder.png"):
+    assert resource in SCRIPT, f"upstream runtime resource is not required: {resource}"
+for manifest in ("PS2-LINK-DEPENDENCIES.txt", "PS2-LINK-SYSTEM-FLAGS.txt", "PS2-LINK-COMMAND-AUDIT.txt"):
+    assert manifest in ARTIFACT_VERIFIER, f"artifact verifier does not require {manifest}"
+assert "PS2-LINK-DEPENDENCIES.txt" in ARTIFACT_VERIFIER
+assert "actual linker order" in ARTIFACT_VERIFIER
+assert "resources/GameIndex.yaml" in ARTIFACT_VERIFIER
+assert "PS2-LINK-DEPENDENCIES.txt" in LINK_EXTRACTOR and "POCKETSTATION_PS2_LINK_SMOKE" in LINK_EXTRACTOR
+assert "libPCSX2.a" in LINK_EXTRACTOR and "libPOCKETSTATION_PS2_HOST_ADAPTER.a" in LINK_EXTRACTOR
+assert "PS2-LINK-DEPENDENCIES.txt" in XCCONFIG_GENERATOR
+assert "OTHER_LDFLAGS = $(inherited)" in XCCONFIG_GENERATOR
+assert "configFiles:" in PROJECT_SPEC and "POCKETSTATION/PS2Runtime.xcconfig" in PROJECT_SPEC
+assert "POCKETSTATION/Resources/PS2" in PROJECT_SPEC
+assert 'generate-ps2-xcconfig.py build/ps2-nojit POCKETSTATION/PS2Runtime.xcconfig' in IPA_WORKFLOW
+assert 'ditto build/ps2-nojit/resources POCKETSTATION/Resources/PS2' in IPA_WORKFLOW
 print("PS2 bootstrap contract: PASS")
 print(f"Validated {len(required_api)} public APIs, BIOS/ISO guards, no-JIT policy, sandbox restore and VM lifecycle.")
