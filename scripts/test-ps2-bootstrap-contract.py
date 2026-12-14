@@ -132,6 +132,18 @@ assert "VMManager::Shutdown(false)" in COORDINATOR
 assert "ResetCPUThreadQueue()" in COORDINATOR
 assert "catch (const std::exception& exception)" in COORDINATOR
 assert "VM cleanup also raised" in COORDINATOR
+# Stop/join semantics must not detach or destroy a VM while its CPU thread is unwinding.
+stop_body = COORDINATOR[COORDINATOR.index("void VMCoordinator::RequestStop()"):COORDINATOR.index("void VMCoordinator::Join()")]
+assert "m_stop_requested.store(true" in stop_body
+assert "RuntimeState::Running" in stop_body and "RuntimeState::Starting" in stop_body
+assert "compare_exchange_strong" in stop_body
+assert "m_worker.get_id() == std::this_thread::get_id()" in COORDINATOR
+assert "m_worker.detach()" not in COORDINATOR
+assert "m_worker.join();" in COORDINATOR
+worker_body = COORDINATOR[COORDINATOR.index("void VMCoordinator::WorkerMain"):COORDINATOR.rindex("} // namespace")]
+assert worker_body.index("VMManager::Shutdown(false)") < worker_body.index("CPUThreadShutdown()")
+assert worker_body.index("ResetCPUThreadQueue()") < worker_body.index("CPUThreadShutdown()")
+assert "m_state.store(final_state" in worker_body
 
 # Host callbacks must fail closed when no app service is registered.
 for symbol in ("ReportInfoAsync", "ReportErrorAsync", "ConfirmMessage", "RequestVMShutdown", "RequestResizeHostDisplay", "RefreshGameListAsync", "CancelGameListRefresh", "RequestResetSettings", "OpenURL", "CopyTextToClipboard", "CreateHostProgressCallback"):
