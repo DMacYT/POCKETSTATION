@@ -6,6 +6,8 @@ on:
     paths:
       - ".github/workflows/ps2-nojit-core.yml"
       - "scripts/build-ps2-nojit-ios.sh"
+      - "scripts/test-ps2-bootstrap-contract.py"
+      - "native/ps2/**"
   workflow_dispatch:
 
 permissions:
