@@ -13,6 +13,9 @@ bool InitializeHostBootstrap(const std::string& data_root,
                              const std::string& bundled_resources,
                              std::string* error = nullptr);
 
+// Validates and selects a BIOS file from the app-owned BIOS folder.
+bool SelectBIOSFile(const std::string& filename, std::string* error = nullptr);
+
 // Returns the canonical writable PS2 data root after successful initialization.
 std::string GetHostDataRoot();
 } // namespace PocketStation::PS2
