@@ -75,7 +75,8 @@ for path in required:
         raise SystemExit(f"Required PS2 artifact is absent from SHA256SUMS.txt: {path.name}")
 
 link_report = (root / "PS2-LINK-SMOKE-REPORT.txt").read_text()
-if "Final-link smoke: SUCCESS" not in link_report or "Architecture: arm64" not in link_report:
+if ("Final-link smoke: SUCCESS" not in link_report or "Architecture: arm64" not in link_report or
+        "transitive SDL3/static dependencies" not in link_report):
     raise SystemExit("PS2 final-link smoke report is missing or incomplete")
 
 print(f"PS2 artifact verification: PASS ({len(libraries)} static libraries, {len(expected)} C ABI exports, {len(checksummed)} checksums)")
