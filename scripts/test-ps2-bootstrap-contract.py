@@ -80,7 +80,9 @@ assert "ps2_metal_host_get_render_view" in metal_host, "native GS host must obta
 for symbol in ("CAMetalLayer", "AcquireRenderWindow", "WindowInfo::Type::iOS",
                "surface_width", "surface_height", "dispatch_get_main_queue"):
     assert symbol in metal_host, f"missing iOS Metal host implementation: {symbol}"
-assert "UIApplicationMain" not in metal_host and "SceneDelegate" not in metal_host, "Metal host must not introduce a second iOS app lifecycle"
+# Ignore comments when checking for forbidden app-entrypoint symbols: the file header documents these ownership boundaries.
+metal_host_code = re.sub(r"/\*[\s\S]*?\*/|//[^\\n]*", "", metal_host)
+assert "UIApplicationMain" not in metal_host_code and "SceneDelegate" not in metal_host_code, "Metal host must not introduce a second iOS app lifecycle"
 for symbol in ("AcquireRenderWindow", "BeginPresentFrame", "ReleaseRenderWindow",
                "IsFullscreen", "SetFullscreen", "OnCaptureStarted", "OnCaptureStopped"):
     assert symbol in metal_host, f"missing PCSX2 GS host callback: {symbol}"
