@@ -187,6 +187,20 @@ Upstream PCSX2 CMake содержит предупреждение, что Apple
 
 В upstream iOS реализация ряда функций — пустые заглушки (например, часть achievements, clipboard, fullscreen controls, progress callback). Это объясняет, почему нельзя механически копировать их как готовую реализацию: для POCKETSTATION надо решить, какие callbacks реально вызываются выбранным PCSX2 build path, какие можно безопасно отключить, а какие являются обязательными для VM/render/audio.
 
+### Первый реальный Host support слой
+
+В ветке добавлен `native/ps2/HostRuntime.cpp`: он определяет `Host::PumpMessagesOnCPUThread()`, который PCSX2 вызывает из `VMManager::Execute()` через input polling. Функция передаёт управление в upstream shared `iPSX2::DrainCPUThreadTasks()`.
+
+В собственную static adapter target теперь включаются:
+- `VMCoordinator.cpp` — выделенный VM worker;
+- `HostRuntime.cpp` — CPU-thread pump;
+- upstream `HostCpuQueue.cpp` — отложенные задачи `Host::RunOnCPUThread`;
+- upstream `HostSettings.cpp` — сохранение изменений базовых настроек.
+
+Координатор сбрасывает CPU task queue после VM shutdown и перед завершением CPU thread; это будит блокирующих callers и не оставляет задачи для уже уничтоженной VM. Сброс также выполняется при отмене до VM initialization.
+
+Это уже не только отдельный VM coordinator: добавлен минимальный путь обслуживания очереди CPU thread и persistence settings. При этом он ещё не является полным host layer. Остальные callbacks, корректный SettingsInterface/DataRoot bootstrap, SDL/Metal surface, аудио и ввод остаются незавершёнными. Новый CI должен подтвердить компиляцию расширенной static target.
+
 ### Обязательный CPU-thread контракт
 
 Upstream `HostCpuQueue.cpp` хранит очередь closures и ожидает регулярного drain. `Host::RunOnCPUThread(function, block)` выполняет closure сразу, если VM/CPU thread отсутствует, иначе ставит в очередь. В upstream drain выполняется в начале `Host::PumpMessagesOnCPUThread()`, до проверок, которые могут вернуть управление раньше.
