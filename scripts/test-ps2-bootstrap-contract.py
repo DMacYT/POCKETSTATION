@@ -279,10 +279,10 @@ assert "path: build/ps2-nojit/**" in PS2_WORKFLOW, "PS2 workflow must upload the
 assert "name: pocketstation-ps2-nojit-arm64" in PS2_WORKFLOW
 
 # Keep the iOS host boundary explicit: no second UIApplication entry point,
-# and no claim that the current compile-only archive is linked into the app.
+# and do not enable VM boot until SDL/audio/input host services are implemented.
 HOST_DOC = (ROOT / "docs/PS2-IOS-HOST-ADAPTER-RU.md").read_text()
 for detail in ("SDL_Metal_CreateView", "CAMetalLayer", "UIApplicationMain",
-               "PS2MetalHostView", "AVAudioSession", "notIntegrated"):
+               "PS2MetalHostView", "AVAudioSession", "ps2_host_initialize", "SDL lifecycle"):
     assert detail in HOST_DOC, f"missing iOS host integration constraint: {detail}"
 assert "ios_main.mm" not in "\\n".join(line for line in SCRIPT.splitlines() if not line.lstrip().startswith("#")), "upstream app entrypoint must not enter the POCKETSTATION adapter"
 
