@@ -218,8 +218,13 @@ bool CreateBootParameters(const std::string& iso_path, bool fast_boot,
 
     const fs::path bios_path = fs::path(EmuFolders::Bios) / EmuConfig.BaseFilenames.Bios;
     std::error_code ec;
-    if (!fs::is_regular_file(bios_path, ec) || ec)
-        return Fail(error, "The selected PS2 BIOS is missing from the app BIOS folder.");
+    const fs::path bios_root = fs::canonical(EmuFolders::Bios, ec);
+    if (ec)
+        return Fail(error, "The PS2 BIOS directory cannot be resolved.");
+    const fs::path resolved_bios = fs::canonical(bios_path, ec);
+    if (ec || !fs::is_regular_file(resolved_bios, ec) || ec ||
+        resolved_bios.parent_path() != bios_root)
+        return Fail(error, "The selected PS2 BIOS is missing or resolves outside the app BIOS folder.");
 
     if (iso_path.empty())
         return Fail(error, "Select a PS2 disc image first.");
