@@ -1,10 +1,12 @@
 name: Build PS2 No-JIT runtime prototype
 
 on:
+  workflow_call:
   push:
     branches: [feature/psvita-ps2-integration]
     paths:
       - ".github/workflows/ps2-nojit-core.yml"
+      - ".github/workflows/ios-ipa.yml"
       - "scripts/build-ps2-nojit-ios.sh"
       - "scripts/test-ps2-bootstrap-contract.py"
       - "scripts/verify-ps2-artifact.py"
