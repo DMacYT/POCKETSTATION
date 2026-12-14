@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// C ABI boundary for Swift/Objective-C++ callers. This exposes lifecycle only;
-// it does not pretend that video, audio, SDL or touch input are implemented.
+// C ABI boundary for Swift/Objective-C++ callers. VM lifecycle, SDL host,
+// Metal surface and touch virtual-gamepad APIs are supplied by the platform adapter.
 #include "PS2Bridge.h"
 
 #include "HostBootstrap.hpp"
