@@ -1,0 +1,69 @@
+#!/usr/bin/env python3
+"""Verify the complete iOS arm64 PS2 artifact package before GitHub upload."""
+from pathlib import Path
+import hashlib
+import subprocess
+import sys
+
+root = Path(sys.argv[1] if len(sys.argv) > 1 else "build/ps2-nojit").resolve()
+required = [
+    root / "libPCSX2.a",
+    root / "libPOCKETSTATION_PS2_HOST_ADAPTER.a",
+    root / "include/PS2Bridge.h",
+    root / "include/PS2IOSMetalHost.h",
+    root / "PS2-HOST-SYMBOL-AUDIT.txt",
+    root / "PS2-ADAPTER-EXPORTED-SYMBOLS.txt",
+    root / "PS2-PUBLIC-ABI-SYMBOLS.txt",
+    root / "STATIC-LIBRARIES.txt",
+    root / "SHA256SUMS.txt",
+    root / "PS2-CORE-REPORT.txt",
+    root / "POCKETSTATION-HOST-ADAPTER-REPORT.txt",
+]
+missing = [str(path.relative_to(root)) for path in required if not path.is_file() or path.stat().st_size == 0]
+if missing:
+    raise SystemExit("PS2 artifact package is incomplete: " + ", ".join(missing))
+
+symbols = set()
+for line in (root / "PS2-ADAPTER-EXPORTED-SYMBOLS.txt").read_text(errors="replace").splitlines():
+    fields = line.split()
+    if fields:
+        symbols.add(fields[-1].lstrip("_"))
+expected = {
+    "ps2_host_initialize", "ps2_host_prepare_runtime", "ps2_host_select_bios",
+    "ps2_host_start_game", "ps2_host_request_stop", "ps2_host_join",
+    "ps2_host_state", "ps2_host_set_callbacks", "ps2_host_clear_callbacks",
+}
+missing_symbols = sorted(expected - symbols)
+if missing_symbols:
+    raise SystemExit("PS2 adapter is missing exported symbols: " + ", ".join(missing_symbols))
+
+manifest = (root / "PS2-PUBLIC-ABI-SYMBOLS.txt").read_text().splitlines()
+if set(manifest) != expected:
+    raise SystemExit("Public ABI manifest does not match the required C bridge functions")
+
+libraries = [line.split("\t", 1)[0] for line in (root / "STATIC-LIBRARIES.txt").read_text().splitlines() if line.strip()]
+if "libPCSX2.a" not in libraries:
+    raise SystemExit("Static library manifest does not include libPCSX2.a")
+for name in libraries:
+    candidate = root / "lib" / name
+    if name == "libPCSX2.a":
+        candidate = root / name
+    if not candidate.is_file() or candidate.stat().st_size == 0:
+        raise SystemExit(f"Static dependency is missing from package: {name}")
+    subprocess.run(["lipo", str(candidate), "-verify_arch", "arm64"], check=True)
+
+for line in (root / "SHA256SUMS.txt").read_text().splitlines():
+    if not line.strip():
+        continue
+    digest, filename = line.split(None, 1)
+    target = Path(filename.strip().lstrip("*"))
+    if not target.is_absolute():
+        target = Path.cwd() / target
+    if not target.is_file():
+        # Build script writes paths relative to repository root.
+        target = root / target.name
+    actual = hashlib.sha256(target.read_bytes()).hexdigest()
+    if actual != digest:
+        raise SystemExit(f"SHA-256 mismatch: {target}")
+
+print(f"PS2 artifact verification: PASS ({len(libraries)} static libraries, {len(expected)} C ABI exports)")
