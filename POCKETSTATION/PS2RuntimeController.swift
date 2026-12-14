@@ -174,12 +174,15 @@ final class PS2RuntimeController: ObservableObject {
                 try? await Task.sleep(for: .milliseconds(16))
             }
 
+            let finalState = ps2_host_state()
             await MainActor.run {
                 ps2_host_shutdown_platform()
                 self?.isRunning = false
                 self?.isStarting = false
                 self?.operationTask = nil
-                self?.status = "Эмуляция остановлена, SDL3 и аудиосессия освобождены."
+                self?.status = finalState == PS2_HOST_FAILED
+                    ? "PCSX2 не смог запустить или продолжить игру. Проверь BIOS, образ и журнал приложения."
+                    : "Эмуляция остановлена, SDL3 и аудиосессия освобождены."
             }
         }
     }
