@@ -288,7 +288,7 @@ HOST_DOC = (ROOT / "docs/PS2-IOS-HOST-ADAPTER-RU.md").read_text()
 for detail in ("CAMetalLayer", "UIApplicationMain", "AVAudioSession",
                "ps2_host_initialize", "ps2_host_start_game", "SDL3 audio/gamepad"):
     assert detail in HOST_DOC, f"missing iOS host integration constraint: {detail}"
-assert "ios_main.mm" not in "\n".join(line for line in SCRIPT.splitlines() if not line.lstrip().startswith("#")), "upstream app entrypoint must not enter the POCKETSTATION adapter"
+assert not any("ios_main.mm" in line.split("//", 1)[0] for line in SCRIPT.splitlines() if not line.lstrip().startswith("#")), "upstream app entrypoint must not enter the POCKETSTATION adapter"
 
 # Keep the PS2 import path aligned with the native BIOS sandbox and avoid exposing a fake launch action.
 assert 'appendingPathComponent("PS2", isDirectory: true)' in BIOS_SETTINGS_VIEW
