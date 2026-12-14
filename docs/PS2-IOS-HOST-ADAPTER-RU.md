@@ -54,23 +54,22 @@ Pinned revision: `f6354b417efc7e48f6e51586d48e3c61749b5e7d`
 
 ## Текущие проверенные границы
 
-- `PS2Bridge.h/.cpp` предоставляет C ABI для bootstrap, BIOS selection, boot, stop, join и состояния VM.
-- `VMCoordinator` владеет CPU worker и держит VMManager calls на этом потоке.
-- `HostRuntime.cpp` прокачивает очередь CPU-thread задач.
-- `HostCallbacks.cpp` реализует callback symbols, но пока использует безопасные fallback, если app services не зарегистрированы.
-- CMake target `POCKETSTATION_PS2_HOST_ADAPTER` экспортирует `PCSX2`, `SDL3::SDL3`, SDL3 headers и Apple frameworks UIKit, Metal, MetalKit, QuartzCore, CoreGraphics, AudioToolbox, AVFoundation и GameController.
-- `PS2IOSMetalHost.mm` реализует PCSX2 GS host callbacks (`AcquireRenderWindow`, `BeginPresentFrame`, `ReleaseRenderWindow`, fullscreen/capture hooks) и получает зарегистрированную SwiftUI view через C ABI. UIKit geometry читается на main queue; второй UIApplication/SceneDelegate lifecycle не добавляется.
-- В app target добавлены `PS2MetalViewBridge.mm`, `PS2MetalHostView.swift` и bridging header. Экран сведений PS2 показывает пустую `CAMetalLayer`-поверхность, но пока без игры: это проверка app-side view bridge, не доказательство вывода GS кадров.
-- Проверено, что pinned PCSX2 включает `Host/SDLAudioStream.cpp` в сборку. iOS bootstrap принудительно выбирает `AudioBackend::SDL`, чтобы desktop INI не переключил звук на Oboe/Cubeb. SDL audio output ещё нужно проверить на устройстве.
-- `project.yml` включает Swift/Objective-C bridging header, но `native/ps2` и PS2 native archives всё ещё не линкуются в POCKETSTATION app target. C ABI для view уже реализован в app target; native GS callbacks пока находятся только в отдельном adapter archive.
-- Статус PS2 остаётся `notIntegrated`. Наличие C ABI и compile-only archive не подтверждает запуск игры.
+- PS2Bridge.h/.cpp предоставляет C ABI для bootstrap, BIOS selection, boot, stop, join и состояния VM.
+- VMCoordinator владеет CPU worker и держит VMManager calls на этом потоке.
+- HostRuntime.cpp прокачивает очередь CPU-thread задач.
+- HostCallbacks.cpp реализует callback symbols, но пока использует безопасные fallback, если app services не зарегистрированы.
+- CMake target POCKETSTATION_PS2_HOST_ADAPTER экспортирует PCSX2, SDL3::SDL3, SDL3 headers и Apple frameworks UIKit, Metal, MetalKit, QuartzCore, CoreGraphics, AudioToolbox, AVFoundation и GameController.
+- PS2IOSMetalHost.mm реализует PCSX2 GS host callbacks и получает зарегистрированную SwiftUI view через C ABI. UIKit geometry читается на main queue; второй UIApplication/SceneDelegate lifecycle не добавляется.
+- В app target есть PS2MetalViewBridge.mm, PS2MetalHostView.swift и bridging header. Экран PS2 использует собственную CAMetalLayer surface.
+- IPA workflow теперь скачивает проверенный PS2 artifact, копирует upstream PCSX2 runtime resources в папку PS2, извлекает реальный порядок статических архивов из verbose iOS link command и генерирует PS2Runtime.xcconfig для Release target.
+- PS2RuntimeController.swift делает первый настоящий Swift → C ABI вызов ps2_host_initialize, чтобы проверить sandbox и resources через встроенный native bridge.
+- После сборки IPA workflow должен проверить наличие _ps2_host_initialize в executable и обязательных ресурсов в POCKETSTATION.app/PS2. До успешного CI это остаётся настроенной проверкой, а не подтверждённым результатом.
+- ps2_host_prepare_runtime и ps2_host_start_game намеренно ещё не вызываются: SDL lifecycle, iOS audio output и input host не готовы. Пустая Metal surface не является доказательством вывода GS кадров или запуска игры.
 
 ## Следующий технический этап
 
-1. Дождаться CI-компиляции нового Objective-C++ GS host и app-side SwiftUI/Metal bridge; исправить реальные compiler/linker errors.
-2. Реализовать SDL3 lifecycle и проверить SDL audio backend на iOS.
-3. Добавить touch gamepad и связать его с PCSX2 input.
-4. Подключить Swift runtime controller к `PS2Bridge.h`, подготовить sandbox/resources и разрешить все символы host adapter.
-5. Добавить PCSX2/adapter/dependency archives в XcodeGen app target и собрать IPA.
-6. Проверить BIOS boot, затем одну пользовательскую/homebrew игру на физическом iPhone.
-
+1. Получить успешный PS2 link-smoke и проверить извлечение реального линкерного списка.
+2. Получить успешную IPA-сборку с _ps2_host_initialize внутри app executable и всеми PCSX2 resources в bundle.
+3. Реализовать SDL3 lifecycle для существующей SwiftUI/Metal поверхности, не добавляя вторую точку входа приложения.
+4. Реализовать и проверить iOS audio output, затем touch/gamepad input.
+5. Только после этого включать ps2_host_prepare_runtime и ps2_host_start_game, проверять BIOS boot и запускать тестовую игру на физическом iPhone.
