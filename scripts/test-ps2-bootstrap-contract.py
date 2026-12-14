@@ -8,6 +8,9 @@ HEADER = (ROOT / "native/ps2/HostBootstrap.hpp").read_text()
 SOURCE = (ROOT / "native/ps2/HostBootstrap.cpp").read_text()
 COORDINATOR = (ROOT / "native/ps2/VMCoordinator.cpp").read_text()
 SCRIPT = (ROOT / "scripts/build-ps2-nojit-ios.sh").read_text()
+PS2_WORKFLOW_FILE = ROOT / ".github/workflows/ps2-nojit-core.yml"
+PS2_WORKFLOW = PS2_WORKFLOW_FILE.read_text()
+IPA_WORKFLOW = (ROOT / ".github/workflows/ios-ipa.yml").read_text()
 CALLBACKS = (ROOT / "native/ps2/HostCallbacks.cpp").read_text()
 SERVICES = (ROOT / "native/ps2/HostServices.hpp").read_text()
 
@@ -276,6 +279,17 @@ for detail in ("SDL_Metal_CreateView", "CAMetalLayer", "UIApplicationMain",
                "PS2MetalHostView", "AVAudioSession", "notIntegrated"):
     assert detail in HOST_DOC, f"missing iOS host integration constraint: {detail}"
 assert "ios_main.mm" not in "\\n".join(line for line in SCRIPT.splitlines() if not line.lstrip().startswith("#")), "upstream app entrypoint must not enter the POCKETSTATION adapter"
+
+# The IPA workflow must consume the exact verified artifact produced by the reusable PS2 build.
+assert "workflow_call:" in PS2_WORKFLOW, "PS2 workflow must be callable from the IPA workflow"
+assert "uses: ./.github/workflows/ps2-nojit-core.yml" in IPA_WORKFLOW
+assert "needs: build-ps2" in IPA_WORKFLOW, "IPA build must wait for the PS2 artifact job"
+assert "name: pocketstation-ps2-nojit-arm64" in PS2_WORKFLOW
+assert "name: pocketstation-ps2-nojit-arm64" in IPA_WORKFLOW
+assert "actions/download-artifact@v4" in IPA_WORKFLOW
+assert "python3 scripts/verify-ps2-artifact.py build/ps2-nojit" in IPA_WORKFLOW
+assert "build/ps2-nojit" in IPA_WORKFLOW, "PS2 artifacts must be downloaded into a stable build path"
+assert '.github/workflows/ios-ipa.yml' in PS2_WORKFLOW, "PS2 build workflow must rerun when IPA handoff changes"
 
 print("PS2 bootstrap contract: PASS")
 print(f"Validated {len(required_api)} public APIs, BIOS/ISO guards, no-JIT policy, sandbox restore and VM lifecycle.")
