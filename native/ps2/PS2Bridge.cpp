@@ -102,6 +102,13 @@ int ps2_host_start_game(const char* disc_path, bool fast_boot,
         CopyError(error, error_buffer, error_capacity);
         return 0;
     }
+    // A completed worker remains joinable until its thread is joined.
+    // Reap it before allowing a subsequent game launch.
+    const auto previous_state = s_vm.State();
+    if (previous_state == PocketStation::PS2::RuntimeState::Stopped ||
+        previous_state == PocketStation::PS2::RuntimeState::Failed)
+        s_vm.Join();
+
     if (!s_vm.Start(std::move(parameters)))
     {
         CopyError("The PS2 VM is already active or its worker could not start.",
