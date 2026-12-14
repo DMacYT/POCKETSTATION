@@ -118,8 +118,15 @@ patched_sdl_text = sdl_text.replace(old_poll, new_poll, 1)
 sdl_input.write_text(patched_sdl_text)
 if "TARGET_OS_IPHONE" not in patched_sdl_text or "SDL_PeepEvents" not in patched_sdl_text:
     raise SystemExit("SDL input main-thread patch audit failed: patched source is missing the iOS guard or queued-event pump")
-if "SDL_PollEvent(&ev)" in patched_sdl_text[patched_sdl_text.index("void SDLInputSource::PollEvents()"):patched_sdl_text.index("\n}", patched_sdl_text.index("void SDLInputSource::PollEvents()"))]:
-    raise SystemExit("SDL input main-thread patch audit failed: iOS PollEvents still invokes SDL_PollEvent")
+poll_start = patched_sdl_text.index("void SDLInputSource::PollEvents()")
+poll_body = patched_sdl_text[poll_start:patched_sdl_text.index("\n}", poll_start)]
+ios_start = poll_body.index("#elif defined(__APPLE__) && TARGET_OS_IPHONE")
+ios_end = poll_body.index("#else", ios_start)
+ios_branch = poll_body[ios_start:ios_end]
+if "SDL_PollEvent" in ios_branch:
+    raise SystemExit("SDL input main-thread patch audit failed: iOS branch still invokes SDL_PollEvent")
+if "SDL_PeepEvents" not in ios_branch:
+    raise SystemExit("SDL input main-thread patch audit failed: iOS branch does not consume queued SDL events")
 
 darwin = root / "src/cpp/common/Darwin/DarwinMisc.cpp"
 vm = root / "src/cpp/pcsx2/VMManager.cpp"
