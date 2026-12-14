@@ -75,6 +75,11 @@ for symbol in ("AcquireRenderWindow", "BeginPresentFrame", "ReleaseRenderWindow"
     assert symbol in metal_host, f"missing PCSX2 GS host callback: {symbol}"
 assert "ps2_metal_host_create_view" in swift_metal_view and "ps2_metal_host_set_render_view" in swift_metal_view
 assert "POCKETSTATION-Bridging-Header.h" in (ROOT / "project.yml").read_text()
+project_settings = (ROOT / "project.yml").read_text()
+assert project_settings.count("SWIFT_OBJC_BRIDGING_HEADER:") == 1, "Swift bridging header must be declared exactly once"
+content_view = (ROOT / "POCKETSTATION/ContentView.swift").read_text()
+assert content_view.count('Label("PS2 Metal Host", systemImage: "display")') == 1, "PS2 Metal preview panel must appear exactly once"
+assert "PS2MetalHostView()" in content_view, "PS2 details must mount the Metal host view"
 assert "PS2IOSMetalHost.mm" in SCRIPT and "PS2IOSMetalHost.h" in SCRIPT, "native Metal host files must be staged for the iOS build"
 
 # ISO paths are canonical regular files and must be recognized by PCSX2.
