@@ -199,6 +199,16 @@ Upstream `HostCpuQueue.cpp` хранит очередь closures и ожидае
 4. Любой callback, который синхронно ждёт main queue, не должен вызываться из main queue сам по себе — иначе возникает deadlock.
 5. Нельзя оставлять upstream `s_requestVMStop`, `g_gameRenderView` или `iPSX2_SetSDLFullscreen` как неинициализированные extern globals в новом target.
 
+## CI build diagnostics and Swift 6 correction
+
+На run `49153613745` (upstream reference target, commit `181c43c`) PCSX2 и `POCKETSTATION_PS2_HOST_ADAPTER` успешно дошли до компиляции/создания static archive. Падение произошло позже, при компиляции SwiftUI reference app: Xcode 16.4 / Swift 6.0 выявили три actor-isolation ошибки в двух Timer closures:
+- `CoverDownloadView.start()`: изменение @State `progress` из Sendable closure.
+- `GamepadSettingsView.startCapture()`: вызов main-actor `stopCapture()` и изменение @State `mappingVersion` из Sendable closure.
+
+В `scripts/build-ps2-nojit-ios.sh` добавлены точечные проверяемые source patches: UI state mutations в обоих Timer callbacks теперь выполняются внутри `Task { @MainActor in ... }`. Строгий режим Swift 6 не отключается и язык проекта не понижается. Патч прекращает выполнение с понятной ошибкой, если upstream блоки изменились и точная замена больше не применима.
+
+Новый CI run `49195794944` проверяет исправление. До завершения этого run нельзя считать reference app target собранным. Успешная компиляция host coordinator в предыдущем run подтверждена, но сам архив тогда не был загружен из-за падения общего build step позднее.
+
 ### Следующий инженерный шаг
 
 Не писать фиктивные callback definitions ради успешного линкера. Сначала получить точный список undefined symbols из итогового `iPSX2` reference executable и разделить его на: (a) PCSX2/SDL/system libraries, (b) общие upstream host sources, (c) iOS app-specific globals/notifications/UI. Затем добавлять минимальный POCKETSTATION-owned Host implementation и линковать её с уже проверенными PCSX2/SDL dependencies. Только после этого имеет смысл подключать Swift wrapper и экран игры.
