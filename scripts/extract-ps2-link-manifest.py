@@ -11,6 +11,10 @@ if len(sys.argv) != 4:
 log_path, build_dir, output_dir = map(Path, sys.argv[1:])
 build_dir = build_dir.resolve()
 output_dir.mkdir(parents=True, exist_ok=True)
+
+def resolve_link_path(value):
+    candidate = Path(value)
+    return (candidate if candidate.is_absolute() else build_dir / candidate).resolve()
 lines = log_path.read_text(errors="replace").splitlines()
 candidates = []
 for line in lines:
@@ -43,7 +47,7 @@ while index < len(tokens):
         continue
     if token.startswith("-Wl,-force_load,"):
         archive_token = token.split(",", 2)[2]
-        path = Path(archive_token).resolve()
+        path = resolve_link_path(archive_token)
         if path.is_file() and path.is_relative_to(build_dir):
             archives.append((path.name, "-force_load"))
         index += 1
@@ -60,7 +64,7 @@ while index < len(tokens):
         index += 2
         continue
     if token.endswith(".a"):
-        path = Path(token).resolve()
+        path = resolve_link_path(token)
         if path.is_file() and path.is_relative_to(build_dir):
             archives.append((path.name, ""))
         index += 1
