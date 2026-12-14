@@ -7,8 +7,11 @@
 #include "pcsx2/INISettingsInterface.h"
 #include "pcsx2/VMManager.h"
 
+#include <algorithm>
 #include <array>
+#include <cctype>
 #include <filesystem>
+#include <fstream>
 #include <memory>
 #include <mutex>
 #include <system_error>
@@ -155,6 +158,45 @@ bool InitializeHostBootstrap(const std::string& data_root,
     s_data_root = data.string();
     s_settings = std::move(settings_interface);
     Host::Internal::SetBaseSettingsLayer(s_settings.get());
+
+    if (error)
+        error->clear();
+    return true;
+}
+
+bool SelectBIOSFile(const std::string& filename, std::string* error)
+{
+    std::lock_guard<std::mutex> guard(s_bootstrap_mutex);
+    if (!s_settings)
+        return Fail(error, "PS2 host bootstrap must complete before selecting a BIOS.");
+
+    const fs::path name(filename);
+    if (filename.empty() || name.has_parent_path() || name.filename().string() != filename ||
+        filename == "." || filename == "..")
+        return Fail(error, "Select a BIOS by filename only; directory paths are not accepted.");
+
+    std::string extension = name.extension().string();
+    std::transform(extension.begin(), extension.end(), extension.begin(),
+                   [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
+    if (extension != ".bin" && extension != ".rom")
+        return Fail(error, "PS2 BIOS must use a .bin or .rom file.");
+
+    const fs::path bios_path = fs::path(EmuFolders::Bios) / name;
+    std::error_code ec;
+    if (!fs::is_regular_file(bios_path, ec) || ec)
+        return Fail(error, "The selected PS2 BIOS file does not exist in the app BIOS folder.");
+
+    const std::uintmax_t size = fs::file_size(bios_path, ec);
+    if (ec || size < 512 * 1024 || size > 16 * 1024 * 1024)
+        return Fail(error, "The selected PS2 BIOS file has an unsupported size (expected 512 KB–16 MB).");
+
+    std::ifstream input(bios_path, std::ios::binary);
+    if (!input.good())
+        return Fail(error, "The selected PS2 BIOS file cannot be read.");
+
+    EmuConfig.BaseFilenames.Bios = filename;
+    Host::SetBaseStringSettingValue("Filenames", "BIOS", filename.c_str());
+    Host::CommitBaseSettingChanges();
 
     if (error)
         error->clear();
