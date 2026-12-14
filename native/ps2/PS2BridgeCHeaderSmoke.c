@@ -9,6 +9,7 @@ int ps2_bridge_c_header_smoke(void)
     PS2HostCallbacks callbacks = {0};
 
     int (*initialize_platform)(char*, size_t) = ps2_host_initialize_platform;
+    void (*pump_events)(void) = ps2_host_pump_events;
     void (*shutdown_platform)(void) = ps2_host_shutdown_platform;
     int (*initialize)(const char*, const char*, char*, size_t) = ps2_host_initialize;
     int (*prepare_runtime)(char*, size_t) = ps2_host_prepare_runtime;
@@ -27,6 +28,7 @@ int ps2_bridge_c_header_smoke(void)
     void* (*get_metal_view)(void) = ps2_metal_host_get_render_view;
 
     (void)initialize_platform;
+    (void)pump_events;
     (void)shutdown_platform;
     (void)callbacks;
     (void)initialize;
