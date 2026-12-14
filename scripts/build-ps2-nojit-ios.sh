@@ -113,6 +113,56 @@ missing_languages = [language for language in required_languages if language not
 if missing_languages:
     raise SystemExit("iOS CMake language audit failed: " + repr(missing_languages))
 
+# The pinned upstream SwiftUI target declares Swift 6.0. Xcode 16.4 diagnoses
+# Timer closures as Sendable, so UI state mutations must hop explicitly to MainActor.
+# Apply narrow, exact compatibility patches rather than weakening concurrency checking.
+python3 - "$SOURCE_DIR" <<'PY'
+from pathlib import Path
+import sys
+
+root = Path(sys.argv[1]) / "src/swift"
+
+cover = root / "Views/CoverDownloadView.swift"
+text = cover.read_text()
+old = """        timer = Timer.scheduledTimer(withTimeInterval: 0.3, repeats: true) { _ in
+            progress = Int(iPSX2Bridge.coverDownloadProgress())
+        }
+"""
+new = """        timer = Timer.scheduledTimer(withTimeInterval: 0.3, repeats: true) { _ in
+            let currentProgress = Int(iPSX2Bridge.coverDownloadProgress())
+            Task { @MainActor in
+                progress = currentProgress
+            }
+        }
+"""
+if text.count(old) != 1:
+    raise SystemExit("Swift 6 compatibility patch failed: CoverDownloadView timer block changed")
+cover.write_text(text.replace(old, new, 1))
+
+gamepad = root / "Views/Settings/GamepadSettingsView.swift"
+text = gamepad.read_text()
+old = """            let captured = iPSX2Bridge.capturedButton()
+            if captured >= 0 {
+                iPSX2Bridge.setButtonMapping(Int32(ps2Index), toSDLButton: captured)
+                stopCapture()
+                mappingVersion += 1
+            }
+"""
+new = """            let captured = iPSX2Bridge.capturedButton()
+            if captured >= 0 {
+                Task { @MainActor in
+                    iPSX2Bridge.setButtonMapping(Int32(ps2Index), toSDLButton: captured)
+                    stopCapture()
+                    mappingVersion += 1
+                }
+            }
+"""
+if text.count(old) != 1:
+    raise SystemExit("Swift 6 compatibility patch failed: GamepadSettingsView capture block changed")
+gamepad.write_text(text.replace(old, new, 1))
+print("Swift 6 MainActor callback audit passed for the two upstream Timer closures.")
+PY
+
 # Add a separately-built POCKETSTATION VM coordinator archive. It is intentionally
 # not linked into iPSX2.app: this milestone verifies the native adapter against
 # the pinned PCSX2 headers without importing the upstream app lifecycle.
