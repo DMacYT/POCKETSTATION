@@ -38,6 +38,9 @@ typedef enum PS2HostRuntimeState {
 int ps2_host_initialize_platform(char* error_buffer, size_t error_capacity);
 // Pump SDL events from the iOS main thread while the VM is active.
 void ps2_host_pump_events(void);
+// Touch controls feed a SDL virtual gamepad, which PCSX2 can enumerate as a controller.
+int ps2_host_touch_button(int button, bool pressed);
+int ps2_host_touch_axis(int axis, float value);
 // Call only after the VM worker has stopped and joined.
 void ps2_host_shutdown_platform(void);
 
