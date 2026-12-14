@@ -1,0 +1,161 @@
+name: Build PS2 test IPA (iPSX2)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/build-ps2-test.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pocketstation-ps2-test
+  cancel-in-progress: true
+
+jobs:
+  build-ps2:
+    name: Build standalone PS2 test app
+    runs-on: macos-15
+    timeout-minutes: 120
+    env:
+      IPSX2_REVISION: 079d7437dcf01ceeb40147b9c80bec66c2c2d5c4
+      BUILD_DIR: ${{ github.workspace }}/build-ps2
+      ARCHIVE_PATH: ${{ github.workspace }}/build-ps2/iPSX2.xcarchive
+      IPA_DIR: ${{ github.workspace }}/ps2-ipa-staging
+      IPA_PATH: ${{ github.workspace }}/iPSX2-unsigned.ipa
+
+    steps:
+      - name: Checkout POCKETSTATION
+        uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: |
+          xcode-select -p
+          xcodebuild -version
+          swift --version
+
+      - name: Ensure Metal toolchain
+        run: |
+          if ! xcrun -sdk iphoneos metal --version >/dev/null 2>&1; then
+            xcodebuild -downloadComponent MetalToolchain
+          fi
+          xcrun -sdk iphoneos metal --version | head -1
+
+      - name: Install CMake and xcbeautify if missing
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+          HOMEBREW_NO_INSTALL_UPGRADE: "1"
+        run: |
+          for tool in cmake xcbeautify; do
+            if ! command -v "$tool" >/dev/null 2>&1; then
+              brew install "$tool"
+            fi
+          done
+
+      - name: Checkout pinned iPSX2 source
+        run: |
+          git clone https://github.com/iPSX2/iPSX2.git build-ps2/source
+          git -C build-ps2/source checkout "$IPSX2_REVISION"
+          test "$(git -C build-ps2/source rev-parse HEAD)" = "$IPSX2_REVISION"
+          echo "Building iPSX2 revision $IPSX2_REVISION"
+
+      - name: Configure iOS arm64 project
+        working-directory: build-ps2/source/cpp
+        run: |
+          set -o pipefail
+          cmake -B "$BUILD_DIR" -G Xcode \
+            -DCMAKE_SYSTEM_NAME=iOS \
+            -DCMAKE_OSX_SYSROOT=iphoneos \
+            -DCMAKE_OSX_ARCHITECTURES=arm64 \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=18.0 \
+            -DiPSX2_REAL_DEVICE=ON \
+            -DUSE_DISCORD_SDK=OFF \
+            -DUSE_VULKAN=OFF \
+            -DSDL_VULKAN=OFF \
+            -DSDL_RENDER_VULKAN=OFF \
+            -DENABLE_TESTS=OFF \
+            -DENABLE_GSRUNNER=OFF \
+            -DWEBP_BUILD_ANIM_UTILS=OFF \
+            -DWEBP_BUILD_CWEBP=OFF \
+            -DWEBP_BUILD_DWEBP=OFF \
+            -DWEBP_BUILD_GIF2WEBP=OFF \
+            -DWEBP_BUILD_IMG2WEBP=OFF \
+            -DWEBP_BUILD_VWEBP=OFF \
+            -DWEBP_BUILD_WEBPINFO=OFF \
+            -DWEBP_BUILD_WEBPMUX=OFF \
+            -DWEBP_BUILD_EXTRAS=OFF \
+            -DCMAKE_XCODE_ATTRIBUTE_CODE_SIGNING_REQUIRED=NO \
+            -DCMAKE_XCODE_ATTRIBUTE_CODE_SIGNING_ALLOWED=NO \
+            "-DCMAKE_XCODE_ATTRIBUTE_CODE_SIGN_IDENTITY=" \
+            --fresh 2>&1 | tee /tmp/ps2-cmake.log
+          if grep -q "^CMake Error" /tmp/ps2-cmake.log; then
+            exit 1
+          fi
+
+      - name: Discover Xcode project
+        run: |
+          XCODEPROJ="$(find "$BUILD_DIR" -maxdepth 1 -name '*.xcodeproj' -print -quit)"
+          test -n "$XCODEPROJ"
+          echo "XCODEPROJ=$XCODEPROJ" >> "$GITHUB_ENV"
+          xcodebuild -project "$XCODEPROJ" -list
+
+      - name: Archive unsigned PS2 app
+        run: |
+          set -o pipefail
+          xcodebuild archive \
+            -project "$XCODEPROJ" \
+            -scheme iPSX2 \
+            -configuration Release \
+            -sdk iphoneos \
+            -archivePath "$ARCHIVE_PATH" \
+            ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            DEVELOPMENT_TEAM="" \
+            PROVISIONING_PROFILE_SPECIFIER="" \
+            SKIP_INSTALL=NO 2>&1 | xcbeautify
+          test -d "$ARCHIVE_PATH"
+
+      - name: Package and verify IPA
+        run: |
+          set -euo pipefail
+          APP_PATH="$(find "$BUILD_DIR" -name 'iPSX2*.app' -type d -print -quit)"
+          test -n "$APP_PATH"
+          mkdir -p "$IPA_DIR/Payload" "$IPA_DIR/SwiftSupport/iphoneos"
+          cp -R "$APP_PATH" "$IPA_DIR/Payload/"
+          SWIFT_LIBS_DIR="$(xcode-select -p)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos"
+          FRAMEWORKS_DIR="$IPA_DIR/Payload/$(basename "$APP_PATH")/Frameworks"
+          if [ -d "$FRAMEWORKS_DIR" ]; then
+            for dylib in "$FRAMEWORKS_DIR"/libswift*.dylib; do
+              [ -f "$dylib" ] || continue
+              libname="$(basename "$dylib")"
+              [ ! -f "$SWIFT_LIBS_DIR/$libname" ] || cp "$SWIFT_LIBS_DIR/$libname" "$IPA_DIR/SwiftSupport/iphoneos/$libname"
+            done
+          fi
+          cd "$IPA_DIR"
+          zip -qyr "$IPA_PATH" Payload SwiftSupport
+          unzip -t "$IPA_PATH"
+          unzip -l "$IPA_PATH" | grep -q 'Payload/.*\.app/'
+          shasum -a 256 "$IPA_PATH" > "$IPA_PATH.sha256"
+
+      - name: Upload standalone PS2 test IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: POCKETSTATION-PS2-test-IPA
+          path: |
+            iPSX2-unsigned.ipa
+            iPSX2-unsigned.ipa.sha256
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Upload build logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: POCKETSTATION-PS2-build-logs
+          path: /tmp/ps2-cmake.log
+          retention-days: 7
+          if-no-files-found: ignore
