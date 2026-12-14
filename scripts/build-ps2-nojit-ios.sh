@@ -424,7 +424,7 @@ Upstream: otti83/iPSX2
 CPU execution policy: hard-patched interpreter/IV2 only; JIT mode parser is clamped
 Renderer: upstream PCSX2 Metal backend; POCKETSTATION CAMetalLayer host surface compiled into adapter, SwiftUI registration pending
 Deployment target: iOS 18.0
-Artifact: PCSX2 engine plus static dependency archive collection; bridge not yet integrated
+Artifact: PCSX2 engine, static dependency archives, public C headers and exported ABI audit; bridge not yet integrated
 No-JIT enforcement: DarwinMisc force flag + JIT INI mode mapped to IV2
 CONFIG
 
@@ -456,6 +456,8 @@ fi
 {
   shasum -a 256 "$ARTIFACT_DIR/libPCSX2.a"
   find "$ARTIFACT_DIR/lib" -type f -name '*.a' -exec shasum -a 256 {} \;
+  find "$ARTIFACT_DIR/include" -type f -name '*.h' -exec shasum -a 256 {} \\;
+  shasum -a 256 "$ARTIFACT_DIR/PS2-ADAPTER-EXPORTED-SYMBOLS.txt" "$ARTIFACT_DIR/PS2-PUBLIC-ABI-SYMBOLS.txt"
 } > "$ARTIFACT_DIR/SHA256SUMS.txt"
 file "$ARTIFACT_DIR/libPCSX2.a"
 # Build the complete upstream iPSX2 iOS app as a separate reference artifact.
