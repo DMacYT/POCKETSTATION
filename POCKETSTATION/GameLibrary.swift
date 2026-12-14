@@ -1,5 +1,6 @@
 import SwiftUI
 import ZIPFoundation
+import UIKit
 
 struct PocketGame: Identifiable, Codable, Equatable {
     var id = UUID()
@@ -427,6 +428,81 @@ final class GameLibrary: ObservableObject {
             print("Artwork extraction failed: \(error)")
             return nil
         }
+    }
+
+    func downloadArtworkURL(for game: PocketGame) async -> URL? {
+        let artworkFolder = folder.appendingPathComponent("Artwork", isDirectory: true)
+        let cached = artworkFolder.appendingPathComponent(game.id.uuidString + ".remote.png")
+        if FileManager.default.fileExists(atPath: cached.path) { return cached }
+
+        let repositories: [String: String] = [
+            "Game Boy": "Nintendo - Game Boy",
+            "Game Boy Color": "Nintendo - Game Boy Color",
+            "Game Boy Advance": "Nintendo - Game Boy Advance",
+            "NES": "Nintendo - Nintendo Entertainment System",
+            "SNES": "Nintendo - Super Nintendo Entertainment System",
+            "Sega Mega Drive": "Sega - Mega Drive - Genesis",
+            "Game Gear": "Sega - Game Gear",
+            "Sega Master System": "Sega - Master System - Mark III",
+            "SG-1000": "Sega - SG-1000",
+            "PlayStation": "Sony - PlayStation",
+            "PlayStation 2": "Sony - PlayStation 2",
+            "PlayStation Vita": "Sony - PlayStation Portable Vita",
+            "PSP": "Sony - PlayStation Portable",
+            "Nintendo DS": "Nintendo - Nintendo DS",
+            "Nintendo 64": "Nintendo - Nintendo 64",
+            "Atari 2600": "Atari - 2600",
+            "PC Engine": "NEC - PC Engine - TurboGrafx 16",
+            "Atari Lynx": "Atari - Lynx"
+        ]
+        guard let repository = repositories[game.system] else { return nil }
+
+        let rawTitle = game.title.trimmingCharacters(in: .whitespacesAndNewlines)
+        let cleanTitle = rawTitle.replacingOccurrences(
+            of: #"^\\d{3,6}\\s*[-_.]\\s*"#,
+            with: "",
+            options: .regularExpression
+        )
+        let normalized = cleanTitle
+            .replacingOccurrences(of: "&", with: "_")
+            .replacingOccurrences(of: "*", with: "_")
+            .replacingOccurrences(of: "/", with: "_")
+            .replacingOccurrences(of: ":", with: "_")
+            .replacingOccurrences(of: "<", with: "_")
+            .replacingOccurrences(of: ">", with: "_")
+            .replacingOccurrences(of: "?", with: "_")
+            .replacingOccurrences(of: #"\\s+"#, with: " ", options: .regularExpression)
+
+        var candidates = [normalized]
+        let withoutRegion = normalized.replacingOccurrences(
+            of: #"\\s*\\([^)]*(?:USA|US|Europe|Japan|World)[^)]*\\)\\s*$"#,
+            with: "",
+            options: [.regularExpression, .caseInsensitive]
+        ).trimmingCharacters(in: .whitespaces)
+        if withoutRegion != normalized { candidates.append(withoutRegion) }
+        for region in ["USA", "Europe", "Japan", "World"] {
+            candidates.append("\\(withoutRegion) (\\(region))")
+        }
+        var seen = Set<String>()
+        candidates = candidates.filter { !$0.isEmpty && seen.insert($0).inserted }
+
+        for candidate in candidates {
+            guard let encoded = candidate.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed),
+                  let url = URL(string: "https://raw.githubusercontent.com/libretro-thumbnails/libretro-thumbnails/master/\\(repository)/Named_Boxarts/\\(encoded).png") else { continue }
+            do {
+                let (data, response) = try await URLSession.shared.data(from: url)
+                guard let http = response as? HTTPURLResponse,
+                      http.statusCode == 200,
+                      data.starts(with: [137, 80, 78, 71, 13, 10, 26, 10]),
+                      !Task.isCancelled else { continue }
+                try FileManager.default.createDirectory(at: artworkFolder, withIntermediateDirectories: true)
+                try data.write(to: cached, options: .atomic)
+                return cached
+            } catch {
+                continue
+            }
+        }
+        return nil
     }
 
 
