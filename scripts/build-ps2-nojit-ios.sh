@@ -407,6 +407,7 @@ cp "$PWD/native/ps2/PS2IOSMetalHost.h" "$ARTIFACT_DIR/include/PS2IOSMetalHost.h"
 xcrun nm -gU "$ARTIFACT_DIR/libPOCKETSTATION_PS2_HOST_ADAPTER.a" > "$ARTIFACT_DIR/PS2-ADAPTER-EXPORTED-SYMBOLS.txt"
 required_bridge_symbols=(
   ps2_host_initialize_platform
+  ps2_host_pump_events
   ps2_host_shutdown_platform
   ps2_host_initialize
   ps2_host_prepare_runtime
@@ -432,8 +433,8 @@ printf '%s\n' "${required_bridge_symbols[@]}" > "$ARTIFACT_DIR/PS2-PUBLIC-ABI-SY
   echo "Included host support: CPU-thread pump/queue, sandbox and BIOS/ISO bootstrap, no-JIT settings, app callback bridge, SDL3 audio/gamepad and AVAudioSession initialization"
   echo "Included Metal host: POCKETSTATION-owned CAMetalLayer UIView factory, UIKit-safe render-window acquisition and GS lifecycle callbacks"
   echo "Included app bridge: SwiftUI UIViewRepresentable + UIKit CAMetalLayer view factory in the POCKETSTATION app target"
-  echo "Swift app bridge: calls ps2_host_initialize and validates app sandbox/resources; game boot remains gated"
-  echo "Missing runtime work: SDL event/input mapping, PCSX2 VM prepare/start lifecycle, verified audio playback, touch/gamepad input and on-device rendering/game validation"
+  echo "Swift app bridge: initializes SDL/audio, prepares PCSX2, selects user BIOS, starts/stops VM and pumps SDL events on main thread"
+  echo "Remaining runtime validation: touch-to-DualShock mapping, verified PCM audio, physical GameController mapping and on-device rendering/game validation"
 } > "$ARTIFACT_DIR/POCKETSTATION-HOST-ADAPTER-REPORT.txt"
 
 # Collect static dependencies emitted by the PCSX2 target's build graph.
