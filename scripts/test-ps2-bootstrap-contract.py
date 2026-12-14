@@ -280,11 +280,11 @@ assert SCRIPT.count("find \"$ARTIFACT_DIR\" -type f ! -name 'SHA256SUMS.txt'") =
 assert "path: build/ps2-nojit/**" in PS2_WORKFLOW, "PS2 workflow must upload the complete engine/adapter package"
 assert "name: pocketstation-ps2-nojit-arm64" in PS2_WORKFLOW
 
-# Keep the iOS host boundary explicit: no second UIApplication entry point,
-# and do not enable VM boot until SDL/audio/input host services are implemented.
+# Keep the iOS host boundary explicit: no second UIApplication entry point;
+# VM lifecycle is wired, while touch, audio and render output need device validation.
 HOST_DOC = (ROOT / "docs/PS2-IOS-HOST-ADAPTER-RU.md").read_text()
-for detail in ("SDL_Metal_CreateView", "CAMetalLayer", "UIApplicationMain",
-               "PS2MetalHostView", "AVAudioSession", "ps2_host_initialize", "SDL lifecycle"):
+for detail in ("CAMetalLayer", "UIApplicationMain", "AVAudioSession",
+               "ps2_host_initialize", "ps2_host_start_game", "SDL3 audio/gamepad"):
     assert detail in HOST_DOC, f"missing iOS host integration constraint: {detail}"
 assert "ios_main.mm" not in "\\n".join(line for line in SCRIPT.splitlines() if not line.lstrip().startswith("#")), "upstream app entrypoint must not enter the POCKETSTATION adapter"
 
@@ -307,6 +307,8 @@ assert "ps2_host_start_game(" in SWIFT_PS2_CONTROLLER, "Swift app must call the 
 assert "ps2_host_request_stop()" in SWIFT_PS2_CONTROLLER and "ps2_host_join()" in SWIFT_PS2_CONTROLLER
 assert "ps2_host_shutdown_platform()" in SWIFT_PS2_CONTROLLER
 assert "ps2_host_pump_events" in (ROOT / "native/ps2/PS2Bridge.h").read_text()
+assert "ps2_host_pump_events" in c_header_smoke and "ps2_host_pump_events" in LINK_SMOKE
+assert "SDL_PumpEvents()" in PS2_PLATFORM_SOURCE
 assert "startGame(at: gameURL" in SWIFT_PS2_CONTROLLER
 assert "BIOS" in SWIFT_PS2_CONTROLLER and "resourceURL" in SWIFT_PS2_CONTROLLER
 assert "SDL_INIT_AUDIO | SDL_INIT_GAMEPAD" in PS2_PLATFORM_SOURCE
