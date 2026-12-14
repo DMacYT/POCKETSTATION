@@ -92,8 +92,8 @@ new_poll = """void SDLInputSource::PollEvents()
 	return;
 #elif defined(__APPLE__) && TARGET_OS_IPHONE
 	// POCKETSTATION: SDL_PumpEvents runs on UIKit's main thread. Consume the
-	// queued events here on the VM thread without calling SDL_PollEvent(), which
-	// would implicitly pump UIKit events from this worker thread.
+	// queued events here on the VM thread; avoid APIs that implicitly pump
+	// UIKit events from this worker thread.
 	SDL_Event ev;
 	while (SDL_PeepEvents(&ev, 1, SDL_GETEVENT,
 		SDL_EVENT_JOYSTICK_AXIS_MOTION, SDL_EVENT_JOYSTICK_UPDATE_COMPLETE) > 0)
