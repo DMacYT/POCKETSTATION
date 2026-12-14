@@ -183,7 +183,7 @@ for function_name in ("ReportInfoAsync", "ReportErrorAsync", "ConfirmMessage", "
                       "CopyTextToClipboard", "RequestResetSettings", "RequestResizeHostDisplay",
                       "RefreshGameListAsync", "CancelGameListRefresh", "RequestVMShutdown"):
     start = CALLBACKS.index("Host::" + function_name)
-    next_function = CALLBACKS.find("\\n}", start) + 2
+    next_function = CALLBACKS.find("\n}", start) + 2
     body = CALLBACKS[start:next_function]
     assert "CopyHostServices()" in body, f"{function_name} must snapshot callbacks under lock"
     assert "s_host_services_mutex" not in body, f"{function_name} must not invoke app code while holding the callback mutex"
