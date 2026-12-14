@@ -82,15 +82,15 @@ for name, _ in ordered:
             raise SystemExit(f"Link command archive is not present in build tree: {name}")
 
 (output_dir / "PS2-LINK-DEPENDENCIES.txt").write_text(
-    "".join(f"{name}\\t{mode}\\n" for name, mode in ordered)
+    "".join(f"{name}\t{mode}\n" for name, mode in ordered)
 )
 (output_dir / "PS2-LINK-SYSTEM-FLAGS.txt").write_text(
-    "".join(f"{flag}\\n" for flag in system_flags)
+    "".join(f"{flag}\n" for flag in system_flags)
 )
 (output_dir / "PS2-LINK-COMMAND-AUDIT.txt").write_text(
-    "Selected linker command: POCKETSTATION_PS2_LINK_SMOKE\\n"
-    f"Static archives in actual linker order: {len(ordered)}\\n"
-    f"System linker flags retained: {len(system_flags)}\\n"
-    + "".join(f"  {name}{' (' + mode + ')' if mode else ''}\\n" for name, mode in ordered)
+    "Selected linker command: POCKETSTATION_PS2_LINK_SMOKE\n"
+    f"Static archives in actual linker order: {len(ordered)}\n"
+    f"System linker flags retained: {len(system_flags)}\n"
+    + "".join(f"  {name}{' (' + mode + ')' if mode else ''}\n" for name, mode in ordered)
 )
 print(f"Extracted {len(ordered)} static archives and {len(system_flags)} system linker flags from the real iOS link command.")
