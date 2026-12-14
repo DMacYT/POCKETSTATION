@@ -301,7 +301,7 @@ assert "PS2RuntimeController" in SWIFT_PS2_CONTROLLER
 assert "PS2" in SWIFT_PS2_CONTROLLER and "resourceURL" in SWIFT_PS2_CONTROLLER
 assert "ps2_host_start_game(" not in SWIFT_PS2_CONTROLLER, "game launch must remain gated until SDL/audio host exists"
 assert "ps2_host_prepare_runtime(" not in SWIFT_PS2_CONTROLLER, "runtime preparation must remain gated until SDL/audio host exists"
-assert "SDL and audio" in SWIFT_PS2_CONTROLLER, "UI must explain why game boot remains disabled"
+assert "SDL" in SWIFT_PS2_CONTROLLER and "аудиохост" in SWIFT_PS2_CONTROLLER, "UI must explain why game boot remains disabled"
 
 # The IPA workflow must consume the exact verified artifact produced by the reusable PS2 build.
 assert "workflow_call:" in PS2_WORKFLOW, "PS2 workflow must be callable from the IPA workflow"
