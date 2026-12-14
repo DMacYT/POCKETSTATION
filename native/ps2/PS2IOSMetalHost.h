@@ -15,6 +15,8 @@ void ps2_metal_host_release_view(void* view);
 // The adapter retains the view until it is cleared or replaced.
 int ps2_metal_host_set_render_view(void* view);
 void ps2_metal_host_clear_render_view(void);
+// Borrowed pointer to the currently registered SwiftUI view; valid until cleared.
+void* ps2_metal_host_get_render_view(void);
 
 #ifdef __cplusplus
 }
