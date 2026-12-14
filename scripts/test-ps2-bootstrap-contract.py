@@ -108,7 +108,7 @@ c_header_smoke = (ROOT / "native/ps2/PS2BridgeCHeaderSmoke.c").read_text()
 assert '#include "PS2IOSMetalHost.h"' in c_header_smoke, "Metal C ABI must be included in the C header smoke test"
 assert "ps2_metal_host_create_view" in c_header_smoke and "ps2_metal_host_set_render_view" in c_header_smoke
 for symbol in (
-    "ps2_host_initialize_platform", "ps2_host_shutdown_platform",
+    "ps2_host_initialize_platform", "ps2_host_pump_events", "ps2_host_shutdown_platform",
     "ps2_host_initialize", "ps2_host_prepare_runtime", "ps2_host_select_bios",
     "ps2_host_start_game", "ps2_host_request_stop", "ps2_host_join",
     "ps2_host_state", "ps2_host_set_callbacks", "ps2_host_clear_callbacks",
@@ -300,11 +300,13 @@ assert "PS2RuntimePanel(gameURL: fileURL)" in APP_VIEW
 assert "PS2MetalHostView()" in SWIFT_PS2_CONTROLLER
 assert "ps2_host_initialize(" in SWIFT_PS2_CONTROLLER, "Swift app must make a real call into the native PS2 C ABI"
 assert "ps2_host_initialize_platform(" in SWIFT_PS2_CONTROLLER, "Swift app must initialize SDL3/AVAudioSession before PCSX2"
+assert "ps2_host_pump_events()" in SWIFT_PS2_CONTROLLER, "Swift main actor must pump SDL3 events for GameController"
 assert "ps2_host_prepare_runtime(" in SWIFT_PS2_CONTROLLER, "Swift app must prepare the native PCSX2 runtime"
 assert "ps2_host_select_bios(" in SWIFT_PS2_CONTROLLER, "Swift app must select the imported user BIOS"
 assert "ps2_host_start_game(" in SWIFT_PS2_CONTROLLER, "Swift app must call the native VM game boot API"
 assert "ps2_host_request_stop()" in SWIFT_PS2_CONTROLLER and "ps2_host_join()" in SWIFT_PS2_CONTROLLER
 assert "ps2_host_shutdown_platform()" in SWIFT_PS2_CONTROLLER
+assert "ps2_host_pump_events" in (ROOT / "native/ps2/PS2Bridge.h").read_text()
 assert "startGame(at: gameURL" in SWIFT_PS2_CONTROLLER
 assert "BIOS" in SWIFT_PS2_CONTROLLER and "resourceURL" in SWIFT_PS2_CONTROLLER
 assert "SDL_INIT_AUDIO | SDL_INIT_GAMEPAD" in PS2_PLATFORM_SOURCE
