@@ -3,6 +3,7 @@
 #import <UIKit/UIKit.h>
 #import <QuartzCore/CAMetalLayer.h>
 #import <Metal/Metal.h>
+#import <dispatch/dispatch.h>
 
 #include "../native/ps2/PS2IOSMetalHost.h"
 
