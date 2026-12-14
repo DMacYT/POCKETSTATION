@@ -11,6 +11,8 @@ SCRIPT = (ROOT / "scripts/build-ps2-nojit-ios.sh").read_text()
 PS2_WORKFLOW_FILE = ROOT / ".github/workflows/ps2-nojit-core.yml"
 PS2_WORKFLOW = PS2_WORKFLOW_FILE.read_text()
 IPA_WORKFLOW = (ROOT / ".github/workflows/ios-ipa.yml").read_text()
+APP_VIEW = (ROOT / "POCKETSTATION/ContentView.swift").read_text()
+BIOS_SETTINGS_VIEW = APP_VIEW[APP_VIEW.index('section("PlayStation 2 BIOS"'):APP_VIEW.index('section("Режим без JIT"')]
 CALLBACKS = (ROOT / "native/ps2/HostCallbacks.cpp").read_text()
 SERVICES = (ROOT / "native/ps2/HostServices.hpp").read_text()
 
@@ -280,7 +282,17 @@ for detail in ("SDL_Metal_CreateView", "CAMetalLayer", "UIApplicationMain",
     assert detail in HOST_DOC, f"missing iOS host integration constraint: {detail}"
 assert "ios_main.mm" not in "\\n".join(line for line in SCRIPT.splitlines() if not line.lstrip().startswith("#")), "upstream app entrypoint must not enter the POCKETSTATION adapter"
 
-# The IPA workflow must consume the exact verified artifact produced by the reusable PS2 build.
+# Keep the PS2 import path aligned with the native BIOS sandbox and avoid exposing a fake launch action.
+assert 'appendingPathComponent("PS2", isDirectory: true)' in BIOS_SETTINGS_VIEW
+assert 'appendingPathComponent("BIOS", isDirectory: true)' in BIOS_SETTINGS_VIEW
+assert "importPS2BIOS(from: url)" in BIOS_SETTINGS_VIEW
+launch_gate_start = APP_VIEW.index("if [\\"PlayStation\\", \\"PSP\\",")
+launch_gate_end = APP_VIEW.index("Button { showingGameSettings = true }", launch_gate_start)
+launch_gate = APP_VIEW[launch_gate_start:launch_gate_end]
+assert "PlayStation 2" not in launch_gate, "PS2 must not appear as a runnable Libretro core"
+assert "PS2MetalHostView()" in APP_VIEW
+assert "Нативное ядро ещё не подключено к IPA" in APP_VIEW, "UI must not claim PS2 is runnable before native linkage"
+\n# The IPA workflow must consume the exact verified artifact produced by the reusable PS2 build.
 assert "workflow_call:" in PS2_WORKFLOW, "PS2 workflow must be callable from the IPA workflow"
 assert "uses: ./.github/workflows/ps2-nojit-core.yml" in IPA_WORKFLOW
 assert "needs: build-ps2" in IPA_WORKFLOW, "IPA build must wait for the PS2 artifact job"
