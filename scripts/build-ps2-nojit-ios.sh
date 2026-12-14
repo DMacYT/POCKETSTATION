@@ -457,7 +457,7 @@ fi
   shasum -a 256 "$ARTIFACT_DIR/libPCSX2.a"
   find "$ARTIFACT_DIR/lib" -type f -name '*.a' -exec shasum -a 256 {} \;
   find "$ARTIFACT_DIR/include" -type f -name '*.h' -exec shasum -a 256 {} \;
-  shasum -a 256 "$ARTIFACT_DIR/PS2-ADAPTER-EXPORTED-SYMBOLS.txt" "$ARTIFACT_DIR/PS2-PUBLIC-ABI-SYMBOLS.txt"
+  shasum -a 256 "$ARTIFACT_DIR/libPOCKETSTATION_PS2_HOST_ADAPTER.a" "$ARTIFACT_DIR/PS2-ADAPTER-EXPORTED-SYMBOLS.txt" "$ARTIFACT_DIR/PS2-PUBLIC-ABI-SYMBOLS.txt"
 } > "$ARTIFACT_DIR/SHA256SUMS.txt"
 file "$ARTIFACT_DIR/libPCSX2.a"
 # Build the complete upstream iPSX2 iOS app as a separate reference artifact.
