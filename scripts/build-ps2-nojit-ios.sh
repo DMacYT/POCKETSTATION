@@ -38,6 +38,12 @@ adapter_target.mkdir(parents=True, exist_ok=True)
 for name in ("VMCoordinator.cpp", "VMCoordinator.hpp", "HostRuntime.cpp", "HostBootstrap.cpp", "HostBootstrap.hpp"):
     (adapter_target / name).write_bytes((adapter_source / name).read_bytes())
 
+bootstrap_cpp = (adapter_source / "HostBootstrap.cpp").read_text()
+bootstrap_hpp = (adapter_source / "HostBootstrap.hpp").read_text()
+for symbol in ("InitializeHostBootstrap", "PrepareRuntime", "SelectBIOSFile", "CreateBootParameters"):
+    if symbol not in bootstrap_cpp or symbol not in bootstrap_hpp:
+        raise SystemExit("PS2 bootstrap API audit failed: missing " + symbol)
+
 darwin = root / "src/cpp/common/Darwin/DarwinMisc.cpp"
 vm = root / "src/cpp/pcsx2/VMManager.cpp"
 
