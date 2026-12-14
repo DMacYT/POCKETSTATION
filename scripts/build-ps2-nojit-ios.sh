@@ -34,10 +34,10 @@ root = Path(sys.argv[1])
 repo_root = Path.cwd()
 adapter_source = repo_root / "native/ps2"
 adapter_target = root / "src/cpp/pocketstation-host"
-if not all((adapter_source / name).is_file() for name in ("VMCoordinator.cpp", "VMCoordinator.hpp", "HostRuntime.cpp", "HostBootstrap.cpp", "HostBootstrap.hpp", "HostCallbacks.cpp", "HostServices.hpp", "PS2Bridge.cpp", "PS2Bridge.h", "PS2BridgeCHeaderSmoke.c")):
+if not all((adapter_source / name).is_file() for name in ("VMCoordinator.cpp", "VMCoordinator.hpp", "HostRuntime.cpp", "HostBootstrap.cpp", "HostBootstrap.hpp", "HostCallbacks.cpp", "HostServices.hpp", "PS2Bridge.cpp", "PS2Bridge.h", "PS2BridgeCHeaderSmoke.c", "PS2IOSMetalHost.mm", "PS2IOSMetalHost.h")):
     raise SystemExit("POCKETSTATION PS2 host adapter sources are missing")
 adapter_target.mkdir(parents=True, exist_ok=True)
-for name in ("VMCoordinator.cpp", "VMCoordinator.hpp", "HostRuntime.cpp", "HostBootstrap.cpp", "HostBootstrap.hpp", "HostCallbacks.cpp", "HostServices.hpp", "PS2Bridge.cpp", "PS2Bridge.h", "PS2BridgeCHeaderSmoke.c"):
+for name in ("VMCoordinator.cpp", "VMCoordinator.hpp", "HostRuntime.cpp", "HostBootstrap.cpp", "HostBootstrap.hpp", "HostCallbacks.cpp", "HostServices.hpp", "PS2Bridge.cpp", "PS2Bridge.h", "PS2BridgeCHeaderSmoke.c", "PS2IOSMetalHost.mm", "PS2IOSMetalHost.h"):
     (adapter_target / name).write_bytes((adapter_source / name).read_bytes())
 
 bootstrap_cpp = (adapter_source / "HostBootstrap.cpp").read_text()
@@ -148,6 +148,7 @@ if(NOT TARGET POCKETSTATION_PS2_HOST_ADAPTER)
         pocketstation-host/HostCallbacks.cpp
         pocketstation-host/PS2Bridge.cpp
         pocketstation-host/PS2BridgeCHeaderSmoke.c
+        pocketstation-host/PS2IOSMetalHost.mm
         HostCpuQueue.cpp
         HostSettings.cpp
     )
@@ -176,9 +177,12 @@ if(NOT TARGET POCKETSTATION_PS2_HOST_ADAPTER)
         ${CMAKE_SOURCE_DIR}/3rdparty/fmt/include
         ${CMAKE_SOURCE_DIR}/3rdparty/simpleini/include # INISettingsInterface includes SimpleIni.h directly
     )
+    set_source_files_properties(pocketstation-host/PS2IOSMetalHost.mm PROPERTIES COMPILE_FLAGS "-fobjc-arc")
     set_target_properties(POCKETSTATION_PS2_HOST_ADAPTER PROPERTIES
         CXX_STANDARD 20
         CXX_STANDARD_REQUIRED YES
+        OBJCXX_STANDARD 20
+        OBJCXX_STANDARD_REQUIRED YES
     )
 endif()
 '''
@@ -193,6 +197,8 @@ if "target_compile_options(POCKETSTATION_PS2_HOST_ADAPTER PRIVATE -fexceptions)"
     raise SystemExit("Host adapter CMake audit failed: C++ exceptions are disabled")
 if "pocketstation-host/HostRuntime.cpp" not in cmake_text or "pocketstation-host/HostBootstrap.cpp" not in cmake_text or "pocketstation-host/HostCallbacks.cpp" not in cmake_text or "pocketstation-host/PS2Bridge.cpp" not in cmake_text or "pocketstation-host/PS2BridgeCHeaderSmoke.c" not in cmake_text or "HostCpuQueue.cpp" not in cmake_text or "HostSettings.cpp" not in cmake_text:
     raise SystemExit("Host adapter CMake audit failed: CPU queue/settings sources are missing")
+if "pocketstation-host/PS2IOSMetalHost.mm" not in cmake_text or "OBJCXX_STANDARD 20" not in cmake_text:
+    raise SystemExit("Host adapter CMake audit failed: Objective-C++ Metal host source is missing")
 if "SDL3::SDL3" not in cmake_text or "framework Metal" not in cmake_text or "framework AVFoundation" not in cmake_text:
     raise SystemExit("Host adapter CMake audit failed: SDL3/Metal/audio dependencies are missing")
 if "${CMAKE_SOURCE_DIR}/3rdparty/SDL3/include" not in cmake_text:
