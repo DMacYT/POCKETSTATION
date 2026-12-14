@@ -406,6 +406,8 @@ cp "$PWD/native/ps2/PS2IOSMetalHost.h" "$ARTIFACT_DIR/include/PS2IOSMetalHost.h"
 # lifecycle entry point is actually exported from the adapter archive.
 xcrun nm -gU "$ARTIFACT_DIR/libPOCKETSTATION_PS2_HOST_ADAPTER.a" > "$ARTIFACT_DIR/PS2-ADAPTER-EXPORTED-SYMBOLS.txt"
 required_bridge_symbols=(
+  ps2_host_initialize_platform
+  ps2_host_shutdown_platform
   ps2_host_initialize
   ps2_host_prepare_runtime
   ps2_host_select_bios
