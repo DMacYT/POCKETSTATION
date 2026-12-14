@@ -152,22 +152,35 @@ extern "C" int ps2_host_initialize_platform(char* error_buffer, size_t error_cap
         return 0;
     }
 
-    SDL_SetMainReady();
-    if (!SDL_Init(SDL_INIT_AUDIO | SDL_INIT_GAMEPAD | SDL_INIT_JOYSTICK)) {
-        error = std::string("SDL3 audio/gamepad initialization failed: ") + SDL_GetError();
+    __block bool initialized = false;
+    __block std::string sdl_error;
+    void (^initialize_sdl)(void) = ^{
+        // SDL's iOS joystick/GameController backends must be initialized on main.
+        SDL_SetMainReady();
+        if (!SDL_Init(SDL_INIT_AUDIO | SDL_INIT_GAMEPAD | SDL_INIT_JOYSTICK)) {
+            sdl_error = std::string("SDL3 audio/gamepad initialization failed: ") + SDL_GetError();
+            return;
+        }
+
+        if (!CreateTouchGamepad(&sdl_error)) {
+            SDL_QuitSubSystem(SDL_INIT_GAMEPAD | SDL_INIT_JOYSTICK | SDL_INIT_AUDIO);
+            return;
+        }
+
+        s_platform_initialized = true;
+        initialized = true;
+    };
+    if ([NSThread isMainThread])
+        initialize_sdl();
+    else
+        dispatch_sync(dispatch_get_main_queue(), initialize_sdl);
+
+    if (!initialized) {
         DeactivateAudioSession();
-        CopyPlatformError(error, error_buffer, error_capacity);
+        CopyPlatformError(sdl_error, error_buffer, error_capacity);
         return 0;
     }
 
-    if (!CreateTouchGamepad(&error)) {
-        SDL_QuitSubSystem(SDL_INIT_GAMEPAD | SDL_INIT_JOYSTICK | SDL_INIT_AUDIO);
-        DeactivateAudioSession();
-        CopyPlatformError(error, error_buffer, error_capacity);
-        return 0;
-    }
-
-    s_platform_initialized = true;
     CopyPlatformError({}, error_buffer, error_capacity);
     return 1;
 }
@@ -208,8 +221,15 @@ extern "C" void ps2_host_shutdown_platform(void)
     std::lock_guard<std::mutex> lock(s_platform_mutex);
     if (!s_platform_initialized)
         return;
-    DestroyTouchGamepad();
-    SDL_QuitSubSystem(SDL_INIT_GAMEPAD | SDL_INIT_JOYSTICK | SDL_INIT_AUDIO);
-    DeactivateAudioSession();
-    s_platform_initialized = false;
+
+    void (^shutdown_sdl)(void) = ^{
+        DestroyTouchGamepad();
+        SDL_QuitSubSystem(SDL_INIT_GAMEPAD | SDL_INIT_JOYSTICK | SDL_INIT_AUDIO);
+        DeactivateAudioSession();
+        s_platform_initialized = false;
+    };
+    if ([NSThread isMainThread])
+        shutdown_sdl();
+    else
+        dispatch_sync(dispatch_get_main_queue(), shutdown_sdl);
 }
