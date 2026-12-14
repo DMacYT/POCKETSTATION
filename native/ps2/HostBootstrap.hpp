@@ -1,0 +1,18 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// POCKETSTATION-owned PCSX2 filesystem/settings bootstrap.
+#pragma once
+
+#include <string>
+
+namespace PocketStation::PS2
+{
+// Initializes PCSX2's writable sandbox folders and read-only bundled resources.
+// The settings interface is process-lifetime because PCSX2's Host layer retains
+// its pointer and the pinned upstream API has no supported "unset base layer".
+bool InitializeHostBootstrap(const std::string& data_root,
+                             const std::string& bundled_resources,
+                             std::string* error = nullptr);
+
+// Returns the canonical writable PS2 data root after successful initialization.
+std::string GetHostDataRoot();
+} // namespace PocketStation::PS2
