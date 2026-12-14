@@ -2,29 +2,14 @@ name: Build PS2 No-JIT runtime prototype
 
 on:
   workflow_call:
-  push:
-    branches: [feature/psvita-ps2-integration]
-    paths:
-      - ".github/workflows/ps2-nojit-core.yml"
-      - ".github/workflows/ios-ipa.yml"
-      - "scripts/build-ps2-nojit-ios.sh"
-      - "scripts/test-ps2-bootstrap-contract.py"
-      - "scripts/verify-ps2-artifact.py"
-      - "POCKETSTATION/ContentView.swift"
-      - "POCKETSTATION/GameLibrary.swift"
-      - "POCKETSTATION/PS2MetalHostView.swift"
-      - "POCKETSTATION/PS2MetalViewBridge.mm"
-      - "POCKETSTATION/POCKETSTATION-Bridging-Header.h"
-      - "project.yml"
-      - "native/ps2/**"
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  # Keep only the newest PS2 interpreter build for this branch.
-  group: pocketstation-ps2-nojit-${{ github.ref }}
+  # Separate manual PS2 builds from the reusable build invoked by the IPA workflow.
+  group: pocketstation-ps2-nojit-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
