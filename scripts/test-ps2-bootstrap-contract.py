@@ -66,6 +66,9 @@ for symbol in ("CAMetalLayer", "AcquireRenderWindow", "WindowInfo::Type::iOS",
                "surface_width", "surface_height", "dispatch_get_main_queue"):
     assert symbol in metal_host, f"missing iOS Metal host implementation: {symbol}"
 assert "UIApplicationMain" not in metal_host and "SceneDelegate" not in metal_host, "Metal host must not introduce a second iOS app lifecycle"
+for symbol in ("AcquireRenderWindow", "BeginPresentFrame", "ReleaseRenderWindow",
+               "IsFullscreen", "SetFullscreen", "OnCaptureStarted", "OnCaptureStopped"):
+    assert symbol in metal_host, f"missing PCSX2 GS host callback: {symbol}"
 assert "PS2IOSMetalHost.mm" in SCRIPT and "PS2IOSMetalHost.h" in SCRIPT, "Metal host files must be staged for the iOS build"
 
 # ISO paths are canonical regular files and must be recognized by PCSX2.
