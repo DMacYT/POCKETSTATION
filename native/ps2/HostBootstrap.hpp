@@ -4,6 +4,8 @@
 
 #include <string>
 
+#include "pcsx2/VMManager.h"
+
 namespace PocketStation::PS2
 {
 // Initializes PCSX2's writable sandbox folders and read-only bundled resources.
