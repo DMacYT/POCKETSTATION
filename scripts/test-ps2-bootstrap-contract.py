@@ -126,5 +126,13 @@ assert "libPOCKETSTATION_PS2_HOST_ADAPTER.a" in SCRIPT
 assert "3rdparty/simpleini/include" in SCRIPT, "SimpleIni include path missing from adapter target"
 assert "target_compile_options(POCKETSTATION_PS2_HOST_ADAPTER PRIVATE -fexceptions)" in SCRIPT, "adapter exception handling must be enabled"
 
+# Keep the iOS host boundary explicit: no second UIApplication entry point,
+# and no claim that the current compile-only archive is linked into the app.
+HOST_DOC = (ROOT / "docs/PS2-IOS-HOST-ADAPTER-RU.md").read_text()
+for detail in ("SDL_Metal_CreateView", "CAMetalLayer", "UIApplicationMain",
+               "PS2MetalHostView", "AVAudioSession", "notIntegrated"):
+    assert detail in HOST_DOC, f"missing iOS host integration constraint: {detail}"
+assert "ios_main.mm" not in SCRIPT, "upstream app entrypoint must not enter the POCKETSTATION adapter"
+
 print("PS2 bootstrap contract: PASS")
 print(f"Validated {len(required_api)} public APIs, BIOS/ISO guards, no-JIT policy, sandbox restore and VM lifecycle.")
