@@ -15,6 +15,7 @@ PROJECT_SPEC = (ROOT / "project.yml").read_text()
 LINK_EXTRACTOR = (ROOT / "scripts/extract-ps2-link-manifest.py").read_text()
 XCCONFIG_GENERATOR = (ROOT / "scripts/generate-ps2-xcconfig.py").read_text()
 APP_VIEW = (ROOT / "POCKETSTATION/ContentView.swift").read_text()
+SWIFT_PS2_CONTROLLER = (ROOT / "POCKETSTATION/PS2RuntimeController.swift").read_text()
 BIOS_SETTINGS_VIEW = APP_VIEW[APP_VIEW.index('section("PlayStation 2 BIOS"'):APP_VIEW.index('section("Режим без JIT"')]
 CALLBACKS = (ROOT / "native/ps2/HostCallbacks.cpp").read_text()
 SERVICES = (ROOT / "native/ps2/HostServices.hpp").read_text()
@@ -294,7 +295,13 @@ launch_gate_end = APP_VIEW.index("Button { showingGameSettings = true }", launch
 launch_gate = APP_VIEW[launch_gate_start:launch_gate_end]
 assert "PlayStation 2" not in launch_gate, "PS2 must not appear as a runnable Libretro core"
 assert "PS2MetalHostView()" in APP_VIEW
-assert "Нативное ядро ещё не подключено к IPA" in APP_VIEW, "UI must not claim PS2 is runnable before native linkage"
+assert "PS2NativeBootstrapStatusView()" in APP_VIEW
+assert "ps2_host_initialize(" in SWIFT_PS2_CONTROLLER, "Swift app must make a real call into the native PS2 C ABI"
+assert "PS2RuntimeController" in SWIFT_PS2_CONTROLLER
+assert "PS2" in SWIFT_PS2_CONTROLLER and "resourceURL" in SWIFT_PS2_CONTROLLER
+assert "ps2_host_start_game(" not in SWIFT_PS2_CONTROLLER, "game launch must remain gated until SDL/audio host exists"
+assert "ps2_host_prepare_runtime(" not in SWIFT_PS2_CONTROLLER, "runtime preparation must remain gated until SDL/audio host exists"
+assert "SDL and audio" in SWIFT_PS2_CONTROLLER, "UI must explain why game boot remains disabled"
 
 # The IPA workflow must consume the exact verified artifact produced by the reusable PS2 build.
 assert "workflow_call:" in PS2_WORKFLOW, "PS2 workflow must be callable from the IPA workflow"
