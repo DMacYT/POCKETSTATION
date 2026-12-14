@@ -357,7 +357,8 @@ cp "$HOST_ADAPTER_LIBRARY" "$ARTIFACT_DIR/libPOCKETSTATION_PS2_HOST_ADAPTER.a"
   echo "Archive: libPOCKETSTATION_PS2_HOST_ADAPTER.a"
   echo "Integration: NOT linked into POCKETSTATION IPA"
   echo "Included host support: CPU-thread pump/queue, sandbox and BIOS/ISO bootstrap, no-JIT settings, app callback bridge"
-  echo "Missing runtime work: Metal surface, SDL/audio/input implementation, Swift/ObjC++ registration and app-target linkage"
+  echo "Included Metal host: POCKETSTATION-owned CAMetalLayer UIView factory, UIKit-safe render-window acquisition and GS lifecycle callbacks"
+  echo "Missing runtime work: SwiftUI view registration, SDL/gamepad lifecycle, app-target linkage and on-device rendering/audio validation"
 } > "$ARTIFACT_DIR/POCKETSTATION-HOST-ADAPTER-REPORT.txt"
 
 # Collect static dependencies emitted by the PCSX2 target's build graph.
@@ -392,7 +393,7 @@ Target: iOS device / arm64
 Configuration: Release
 Upstream: otti83/iPSX2
 CPU execution policy: hard-patched interpreter/IV2 only; JIT mode parser is clamped
-Renderer: Vulkan disabled; upstream iOS Metal path to be integrated separately
+Renderer: upstream PCSX2 Metal backend; POCKETSTATION CAMetalLayer host surface compiled into adapter, SwiftUI registration pending
 Deployment target: iOS 18.0
 Artifact: PCSX2 engine plus static dependency archive collection; bridge not yet integrated
 No-JIT enforcement: DarwinMisc force flag + JIT INI mode mapped to IV2
