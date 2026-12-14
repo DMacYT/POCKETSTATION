@@ -197,6 +197,8 @@ struct PS2RuntimePanel: View {
                 .tint(.red)
                 .disabled(controller.isStarting || controller.isRunning)
 
+            PS2TouchControllerView(isEnabled: controller.isRunning)
+
             if controller.isRunning || controller.isStarting {
                 Button(role: .destructive) {
                     controller.stopGame()
@@ -226,6 +228,161 @@ struct PS2RuntimePanel: View {
             if controller.isRunning {
                 controller.stopGame()
             }
+        }
+    }
+}
+
+
+private struct PS2TouchControllerView: View {
+    let isEnabled: Bool
+
+    var body: some View {
+        VStack(spacing: 10) {
+            HStack(spacing: 8) {
+                PS2TouchButton(label: "L1", button: 6, isEnabled: isEnabled)
+                PS2TouchTrigger(label: "L2", axis: 4, isEnabled: isEnabled)
+                Spacer(minLength: 4)
+                PS2TouchTrigger(label: "R2", axis: 5, isEnabled: isEnabled)
+                PS2TouchButton(label: "R1", button: 7, isEnabled: isEnabled)
+            }
+
+            HStack(alignment: .center, spacing: 10) {
+                VStack(spacing: 4) {
+                    PS2TouchButton(label: "↑", button: 10, isEnabled: isEnabled)
+                    HStack(spacing: 4) {
+                        PS2TouchButton(label: "←", button: 12, isEnabled: isEnabled)
+                        PS2TouchButton(label: "↓", button: 11, isEnabled: isEnabled)
+                        PS2TouchButton(label: "→", button: 13, isEnabled: isEnabled)
+                    }
+                }
+                Spacer(minLength: 2)
+                VStack(spacing: 4) {
+                    HStack(spacing: 4) {
+                        PS2TouchButton(label: "△", button: 3, isEnabled: isEnabled)
+                        PS2TouchButton(label: "○", button: 1, isEnabled: isEnabled)
+                    }
+                    HStack(spacing: 4) {
+                        PS2TouchButton(label: "□", button: 2, isEnabled: isEnabled)
+                        PS2TouchButton(label: "×", button: 0, isEnabled: isEnabled)
+                    }
+                }
+            }
+
+            HStack(spacing: 8) {
+                PS2TouchStick(title: "L-STICK", xAxis: 0, yAxis: 1, isEnabled: isEnabled)
+                PS2TouchButton(label: "SELECT", button: 4, isEnabled: isEnabled, compact: true)
+                PS2TouchButton(label: "START", button: 5, isEnabled: isEnabled, compact: true)
+                PS2TouchStick(title: "R-STICK", xAxis: 2, yAxis: 3, isEnabled: isEnabled)
+            }
+        }
+        .padding(10)
+        .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 13))
+        .opacity(isEnabled ? 1 : 0.42)
+        .disabled(!isEnabled)
+        .onDisappear {
+            for button in 0...14 { _ = ps2_host_touch_button(Int32(button), false) }
+            for axis in 0...5 { _ = ps2_host_touch_axis(Int32(axis), 0) }
+        }
+    }
+}
+
+private struct PS2TouchButton: View {
+    let label: String
+    let button: Int
+    let isEnabled: Bool
+    var compact = false
+    @State private var pressed = false
+
+    var body: some View {
+        Text(label)
+            .font(.system(size: compact ? 8 : 13, weight: .heavy, design: .rounded))
+            .foregroundStyle(.white)
+            .frame(width: compact ? 43 : 38, height: compact ? 32 : 38)
+            .background(pressed ? Color.red.opacity(0.75) : Color.white.opacity(0.12), in: Circle())
+            .overlay(Circle().stroke(.white.opacity(0.12), lineWidth: 1))
+            .contentShape(Circle())
+            .gesture(DragGesture(minimumDistance: 0)
+                .onChanged { _ in
+                    guard isEnabled, !pressed else { return }
+                    pressed = true
+                    _ = ps2_host_touch_button(Int32(button), true)
+                }
+                .onEnded { _ in
+                    pressed = false
+                    _ = ps2_host_touch_button(Int32(button), false)
+                })
+            .onDisappear {
+                if pressed { _ = ps2_host_touch_button(Int32(button), false) }
+                pressed = false
+            }
+    }
+}
+
+private struct PS2TouchTrigger: View {
+    let label: String
+    let axis: Int
+    let isEnabled: Bool
+    @State private var pressed = false
+
+    var body: some View {
+        Text(label)
+            .font(.system(size: 10, weight: .bold))
+            .foregroundStyle(.white)
+            .frame(maxWidth: .infinity)
+            .frame(height: 30)
+            .background(pressed ? Color.red.opacity(0.75) : Color.white.opacity(0.10), in: RoundedRectangle(cornerRadius: 9))
+            .contentShape(RoundedRectangle(cornerRadius: 9))
+            .gesture(DragGesture(minimumDistance: 0)
+                .onChanged { _ in
+                    guard isEnabled, !pressed else { return }
+                    pressed = true
+                    _ = ps2_host_touch_axis(Int32(axis), 1)
+                }
+                .onEnded { _ in
+                    pressed = false
+                    _ = ps2_host_touch_axis(Int32(axis), 0)
+                })
+            .onDisappear {
+                if pressed { _ = ps2_host_touch_axis(Int32(axis), 0) }
+                pressed = false
+            }
+    }
+}
+
+private struct PS2TouchStick: View {
+    let title: String
+    let xAxis: Int
+    let yAxis: Int
+    let isEnabled: Bool
+
+    var body: some View {
+        VStack(spacing: 3) {
+            Text(title).font(.system(size: 7, weight: .bold)).foregroundStyle(.secondary)
+            GeometryReader { geometry in
+                Circle()
+                    .fill(Color.white.opacity(0.10))
+                    .overlay(Circle().stroke(.white.opacity(0.16), lineWidth: 1))
+                    .overlay(Circle().fill(Color.white.opacity(0.45)).frame(width: 19, height: 19))
+                    .contentShape(Circle())
+                    .gesture(DragGesture(minimumDistance: 0)
+                        .onChanged { value in
+                            guard isEnabled else { return }
+                            let x = max(-1.0, min(1.0, (value.location.x / geometry.size.width - 0.5) * 2.0))
+                            let y = max(-1.0, min(1.0, (value.location.y / geometry.size.height - 0.5) * 2.0))
+                            _ = ps2_host_touch_axis(Int32(xAxis), Float(x))
+                            _ = ps2_host_touch_axis(Int32(yAxis), Float(y))
+                        }
+                        .onEnded { _ in
+                            _ = ps2_host_touch_axis(Int32(xAxis), 0)
+                            _ = ps2_host_touch_axis(Int32(yAxis), 0)
+                        })
+            }
+            .frame(width: 54, height: 54)
+        }
+        .frame(maxWidth: .infinity)
+        .onDisappear {
+            _ = ps2_host_touch_axis(Int32(xAxis), 0)
+            _ = ps2_host_touch_axis(Int32(yAxis), 0)
         }
     }
 }
