@@ -318,6 +318,7 @@ assert "SDL_AttachVirtualJoystick" in PS2_PLATFORM_SOURCE
 assert "SDL_SetJoystickVirtualButton" in PS2_PLATFORM_SOURCE
 assert "SDL_SetJoystickVirtualAxis" in PS2_PLATFORM_SOURCE
 assert "SDL_PumpEvents()" in PS2_PLATFORM_SOURCE
+assert "dispatch_sync(dispatch_get_main_queue(), initialize_sdl)" in PS2_PLATFORM_SOURCE, "SDL iOS backends must initialize on the main thread"
 assert "SDL_PeepEvents" in SCRIPT and "TARGET_OS_IPHONE" in SCRIPT, "PCSX2 SDL input must consume the main-thread-pumped queue on its VM thread"
 assert "SDL_EVENT_JOYSTICK_AXIS_MOTION" in SCRIPT and "SDL_EVENT_GAMEPAD_AXIS_MOTION" in SCRIPT, "SDL queue must filter to controller events only"
 assert "PS2TouchControllerView(isEnabled: controller.isRunning)" in SWIFT_PS2_CONTROLLER
