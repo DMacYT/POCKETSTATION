@@ -34,10 +34,10 @@ root = Path(sys.argv[1])
 repo_root = Path.cwd()
 adapter_source = repo_root / "native/ps2"
 adapter_target = root / "src/cpp/pocketstation-host"
-if not all((adapter_source / name).is_file() for name in ("VMCoordinator.cpp", "VMCoordinator.hpp", "HostRuntime.cpp", "HostBootstrap.cpp", "HostBootstrap.hpp")):
+if not all((adapter_source / name).is_file() for name in ("VMCoordinator.cpp", "VMCoordinator.hpp", "HostRuntime.cpp", "HostBootstrap.cpp", "HostBootstrap.hpp", "HostCallbacks.cpp", "HostServices.hpp")):
     raise SystemExit("POCKETSTATION PS2 host adapter sources are missing")
 adapter_target.mkdir(parents=True, exist_ok=True)
-for name in ("VMCoordinator.cpp", "VMCoordinator.hpp", "HostRuntime.cpp", "HostBootstrap.cpp", "HostBootstrap.hpp"):
+for name in ("VMCoordinator.cpp", "VMCoordinator.hpp", "HostRuntime.cpp", "HostBootstrap.cpp", "HostBootstrap.hpp", "HostCallbacks.cpp", "HostServices.hpp"):
     (adapter_target / name).write_bytes((adapter_source / name).read_bytes())
 
 bootstrap_cpp = (adapter_source / "HostBootstrap.cpp").read_text()
@@ -133,6 +133,7 @@ if(NOT TARGET POCKETSTATION_PS2_HOST_ADAPTER)
         pocketstation-host/VMCoordinator.cpp
         pocketstation-host/HostRuntime.cpp
         pocketstation-host/HostBootstrap.cpp
+        pocketstation-host/HostCallbacks.cpp
         HostCpuQueue.cpp
         HostSettings.cpp
     )
@@ -157,7 +158,7 @@ if "POCKETSTATION_PS2_HOST_ADAPTER" not in cmake_text:
     cmake_file.write_text(cmake_text)
 if "add_library(POCKETSTATION_PS2_HOST_ADAPTER STATIC" not in cmake_text:
     raise SystemExit("Host adapter CMake target was not added")
-if "pocketstation-host/HostRuntime.cpp" not in cmake_text or "pocketstation-host/HostBootstrap.cpp" not in cmake_text or "HostCpuQueue.cpp" not in cmake_text or "HostSettings.cpp" not in cmake_text:
+if "pocketstation-host/HostRuntime.cpp" not in cmake_text or "pocketstation-host/HostBootstrap.cpp" not in cmake_text or "pocketstation-host/HostCallbacks.cpp" not in cmake_text or "HostCpuQueue.cpp" not in cmake_text or "HostSettings.cpp" not in cmake_text:
     raise SystemExit("Host adapter CMake audit failed: CPU queue/settings sources are missing")
 
 print("POCKETSTATION No-JIT audit passed: EE, IOP, VU0 and VU1 JIT modes are clamped to IV2.")
@@ -312,8 +313,8 @@ cp "$HOST_ADAPTER_LIBRARY" "$ARTIFACT_DIR/libPOCKETSTATION_PS2_HOST_ADAPTER.a"
   echo "POCKETSTATION VM coordinator: COMPILED against pinned PCSX2 headers"
   echo "Archive: libPOCKETSTATION_PS2_HOST_ADAPTER.a"
   echo "Integration: NOT linked into POCKETSTATION IPA"
-  echo "Included host support: CPU-thread pump, deferred CPU queue, sandbox path bootstrap, persistent no-JIT settings"
-  echo "Missing runtime work: remaining host callbacks, Metal surface, SDL/audio/input, BIOS/ISO boot bridge"
+  echo "Included host support: CPU-thread pump/queue, sandbox and BIOS/ISO bootstrap, no-JIT settings, app callback bridge"
+  echo "Missing runtime work: Metal surface, SDL/audio/input implementation, Swift/ObjC++ registration and app-target linkage"
 } > "$ARTIFACT_DIR/POCKETSTATION-HOST-ADAPTER-REPORT.txt"
 
 # Collect static dependencies emitted by the PCSX2 target's build graph.
