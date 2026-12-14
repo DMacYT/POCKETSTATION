@@ -67,10 +67,10 @@ Pinned revision: `f6354b417efc7e48f6e51586d48e3c61749b5e7d`
 
 ## Следующий технический этап
 
-1. Добавить отдельный ObjC++ `PS2IOSMetalHost.mm` с проверяемым SDL3/UIView ownership, без app entrypoint.
-2. Добавить Swift `UIViewRepresentable` wrapper и связать его с C ABI через bridging header.
-3. Подключить SDL3 target и необходимые Apple frameworks к native adapter.
-4. Реализовать iOS audio output и touch/gamepad input.
-5. Только затем добавить native archives в XcodeGen app target и выполнять финальную линковку IPA.
+1. Дождаться CI-компиляции нового Objective-C++ GS host и app-side SwiftUI/Metal bridge; исправить реальные compiler/linker errors.
+2. Реализовать SDL3 lifecycle и проверить SDL audio backend на iOS.
+3. Добавить touch gamepad и связать его с PCSX2 input.
+4. Подключить Swift runtime controller к `PS2Bridge.h`, подготовить sandbox/resources и разрешить все символы host adapter.
+5. Добавить PCSX2/adapter/dependency archives в XcodeGen app target и собрать IPA.
 6. Проверить BIOS boot, затем одну пользовательскую/homebrew игру на физическом iPhone.
 
