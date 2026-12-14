@@ -286,6 +286,12 @@ struct GameArtwork: View {
                 seed = UInt64(abs(game.filename.hashValue))
             }
         }
+        .task(id: game.id) {
+            guard embeddedArtwork == nil,
+                  let artworkURL = await library.downloadArtworkURL(for: game),
+                  !Task.isCancelled else { return }
+            embeddedArtwork = UIImage(contentsOfFile: artworkURL.path)
+        }
         .accessibilityLabel(game.title)
     }
 }
