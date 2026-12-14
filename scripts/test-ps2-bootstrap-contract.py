@@ -81,6 +81,9 @@ content_view = (ROOT / "POCKETSTATION/ContentView.swift").read_text()
 assert content_view.count('Label("PS2 Metal Host", systemImage: "display")') == 1, "PS2 Metal preview panel must appear exactly once"
 assert "PS2MetalHostView()" in content_view, "PS2 details must mount the Metal host view"
 assert "PS2IOSMetalHost.mm" in SCRIPT and "PS2IOSMetalHost.h" in SCRIPT, "native Metal host files must be staged for the iOS build"
+c_header_smoke = (ROOT / "native/ps2/PS2BridgeCHeaderSmoke.c").read_text()
+assert '#include "PS2IOSMetalHost.h"' in c_header_smoke, "Metal C ABI must be included in the C header smoke test"
+assert "ps2_metal_host_create_view" in c_header_smoke and "ps2_metal_host_set_render_view" in c_header_smoke
 
 # ISO paths are canonical regular files and must be recognized by PCSX2.
 assert "fs::canonical(fs::path(iso_path)" in SOURCE
