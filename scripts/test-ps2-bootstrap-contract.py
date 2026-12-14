@@ -59,9 +59,13 @@ for setting in (
 
 metal_header = (ROOT / "native/ps2/PS2IOSMetalHost.h").read_text()
 metal_host = (ROOT / "native/ps2/PS2IOSMetalHost.mm").read_text()
+app_metal_bridge = (ROOT / "POCKETSTATION/PS2MetalViewBridge.mm").read_text()
+swift_metal_view = (ROOT / "POCKETSTATION/PS2MetalHostView.swift").read_text()
 for symbol in ("ps2_metal_host_create_view", "ps2_metal_host_release_view",
-               "ps2_metal_host_set_render_view", "ps2_metal_host_clear_render_view"):
-    assert symbol in metal_header and symbol in metal_host, f"missing Metal host C ABI symbol: {symbol}"
+               "ps2_metal_host_set_render_view", "ps2_metal_host_clear_render_view",
+               "ps2_metal_host_get_render_view"):
+    assert symbol in metal_header and symbol in app_metal_bridge, f"missing app Metal view C ABI symbol: {symbol}"
+assert "ps2_metal_host_get_render_view" in metal_host, "native GS host must obtain the registered SwiftUI surface"
 for symbol in ("CAMetalLayer", "AcquireRenderWindow", "WindowInfo::Type::iOS",
                "surface_width", "surface_height", "dispatch_get_main_queue"):
     assert symbol in metal_host, f"missing iOS Metal host implementation: {symbol}"
@@ -69,7 +73,9 @@ assert "UIApplicationMain" not in metal_host and "SceneDelegate" not in metal_ho
 for symbol in ("AcquireRenderWindow", "BeginPresentFrame", "ReleaseRenderWindow",
                "IsFullscreen", "SetFullscreen", "OnCaptureStarted", "OnCaptureStopped"):
     assert symbol in metal_host, f"missing PCSX2 GS host callback: {symbol}"
-assert "PS2IOSMetalHost.mm" in SCRIPT and "PS2IOSMetalHost.h" in SCRIPT, "Metal host files must be staged for the iOS build"
+assert "ps2_metal_host_create_view" in swift_metal_view and "ps2_metal_host_set_render_view" in swift_metal_view
+assert "POCKETSTATION-Bridging-Header.h" in (ROOT / "project.yml").read_text()
+assert "PS2IOSMetalHost.mm" in SCRIPT and "PS2IOSMetalHost.h" in SCRIPT, "native Metal host files must be staged for the iOS build"
 
 # ISO paths are canonical regular files and must be recognized by PCSX2.
 assert "fs::canonical(fs::path(iso_path)" in SOURCE
