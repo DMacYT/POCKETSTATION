@@ -132,6 +132,7 @@ if(NOT TARGET POCKETSTATION_PS2_HOST_ADAPTER)
         ${CMAKE_SOURCE_DIR}
         ${CMAKE_SOURCE_DIR}/common
         ${CMAKE_SOURCE_DIR}/pcsx2
+        ${CMAKE_SOURCE_DIR}/3rdparty/fmt/include
     )
     set_target_properties(POCKETSTATION_PS2_HOST_ADAPTER PROPERTIES
         CXX_STANDARD 20
