@@ -76,6 +76,9 @@ for symbol in ("AcquireRenderWindow", "BeginPresentFrame", "ReleaseRenderWindow"
     assert symbol in metal_host, f"missing PCSX2 GS host callback: {symbol}"
 assert "ps2_metal_host_create_view" in swift_metal_view and "ps2_metal_host_set_render_view" in swift_metal_view
 assert "POCKETSTATION-Bridging-Header.h" in (ROOT / "project.yml").read_text()
+BRIDGING_HEADER = (ROOT / "POCKETSTATION/POCKETSTATION-Bridging-Header.h").read_text()
+assert '#include "../native/ps2/PS2IOSMetalHost.h"' in BRIDGING_HEADER
+assert '#include "../native/ps2/PS2Bridge.h"' in BRIDGING_HEADER, "Swift target must import the PS2 runtime C ABI"
 project_settings = (ROOT / "project.yml").read_text()
 assert project_settings.count("SWIFT_OBJC_BRIDGING_HEADER:") == 1, "Swift bridging header must be declared exactly once"
 content_view = (ROOT / "POCKETSTATION/ContentView.swift").read_text()
