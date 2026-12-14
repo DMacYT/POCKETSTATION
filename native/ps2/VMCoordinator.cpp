@@ -2,7 +2,10 @@
 #include "VMCoordinator.hpp"
 #include "HostCpuQueue.h"
 
+#include "common/Console.h"
+
 #include <chrono>
+#include <exception>
 #include <utility>
 
 namespace PocketStation::PS2
@@ -22,7 +25,16 @@ bool VMCoordinator::Start(VMBootParameters boot_parameters)
 
     m_stop_requested.store(false, std::memory_order_release);
     m_state.store(RuntimeState::Starting, std::memory_order_release);
-    m_worker = std::thread(&VMCoordinator::WorkerMain, this, std::move(boot_parameters));
+    try
+    {
+        m_worker = std::thread(&VMCoordinator::WorkerMain, this, std::move(boot_parameters));
+    }
+    catch (const std::exception& exception)
+    {
+        Console.Error("[POCKETSTATION PS2] Could not create VM worker: %s", exception.what());
+        m_state.store(RuntimeState::Failed, std::memory_order_release);
+        return false;
+    }
     return true;
 }
 
@@ -55,45 +67,81 @@ void VMCoordinator::WorkerMain(VMBootParameters boot_parameters)
 {
     bool cpu_thread_initialized = false;
     bool vm_initialized = false;
+    bool failed = false;
 
-    if (!VMManager::Internal::CPUThreadInitialize())
+    try
     {
-        m_state.store(RuntimeState::Failed, std::memory_order_release);
-        return;
-    }
-    cpu_thread_initialized = true;
-
-    if (m_stop_requested.load(std::memory_order_acquire))
-    {
-        iPSX2::ResetCPUThreadQueue();
-        VMManager::Internal::CPUThreadShutdown();
-        m_state.store(RuntimeState::Stopped, std::memory_order_release);
-        return;
-    }
-
-    vm_initialized = VMManager::Initialize(std::move(boot_parameters));
-
-    if (vm_initialized)
-    {
-        VMManager::SetState(VMState::Running);
-        m_state.store(RuntimeState::Running, std::memory_order_release);
-
-        while (!m_stop_requested.load(std::memory_order_acquire))
+        if (!VMManager::Internal::CPUThreadInitialize())
         {
-            const VMState vm_state = VMManager::GetState();
-            if (vm_state == VMState::Stopping || vm_state == VMState::Shutdown)
-                break;
-
-            if (vm_state == VMState::Running)
-                VMManager::Execute();
-            else
-                std::this_thread::sleep_for(std::chrono::milliseconds(10));
+            m_state.store(RuntimeState::Failed, std::memory_order_release);
+            return;
         }
+        cpu_thread_initialized = true;
 
-        // Shutdown is performed on the same CPU thread that initialized and executed the VM.
-        if (VMManager::GetState() != VMState::Shutdown)
-            VMManager::SetState(VMState::Stopping);
-        VMManager::Shutdown(false);
+        if (!m_stop_requested.load(std::memory_order_acquire))
+        {
+            vm_initialized = VMManager::Initialize(std::move(boot_parameters));
+            if (!vm_initialized)
+            {
+                failed = true;
+            }
+            else
+            {
+                VMManager::SetState(VMState::Running);
+                m_state.store(RuntimeState::Running, std::memory_order_release);
+
+                while (!m_stop_requested.load(std::memory_order_acquire))
+                {
+                    const VMState vm_state = VMManager::GetState();
+                    if (vm_state == VMState::Stopping || vm_state == VMState::Shutdown)
+                        break;
+
+                    if (vm_state == VMState::Running)
+                        VMManager::Execute();
+                    else
+                        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+                }
+
+                // Shutdown is performed on the same CPU thread that initialized and executed the VM.
+                if (VMManager::GetState() != VMState::Shutdown)
+                    VMManager::SetState(VMState::Stopping);
+                VMManager::Shutdown(false);
+            }
+        }
+    }
+    catch (const std::exception& exception)
+    {
+        Console.Error("[POCKETSTATION PS2] VM worker failed: %s", exception.what());
+        failed = true;
+        try
+        {
+            if (VMManager::GetState() != VMState::Shutdown)
+            {
+                VMManager::SetState(VMState::Stopping);
+                VMManager::Shutdown(false);
+            }
+        }
+        catch (...)
+        {
+            Console.Error("[POCKETSTATION PS2] VM cleanup also raised an exception.");
+        }
+    }
+    catch (...)
+    {
+        Console.Error("[POCKETSTATION PS2] VM worker failed with an unknown exception.");
+        failed = true;
+        try
+        {
+            if (VMManager::GetState() != VMState::Shutdown)
+            {
+                VMManager::SetState(VMState::Stopping);
+                VMManager::Shutdown(false);
+            }
+        }
+        catch (...)
+        {
+            Console.Error("[POCKETSTATION PS2] VM cleanup also raised an unknown exception.");
+        }
     }
 
     // Discard queued work before the CPU thread disappears. This also wakes
@@ -104,10 +152,12 @@ void VMCoordinator::WorkerMain(VMBootParameters boot_parameters)
         VMManager::Internal::CPUThreadShutdown();
     }
 
-    const RuntimeState final_state =
-        (vm_initialized || m_stop_requested.load(std::memory_order_acquire))
+    const RuntimeState final_state = failed
+        ? RuntimeState::Failed
+        : ((vm_initialized || m_stop_requested.load(std::memory_order_acquire))
             ? RuntimeState::Stopped
-            : RuntimeState::Failed;
+            : RuntimeState::Failed);
     m_state.store(final_state, std::memory_order_release);
 }
+
 } // namespace PocketStation::PS2
