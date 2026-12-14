@@ -3,6 +3,7 @@
 #include "HostCpuQueue.h"
 
 #include "common/Console.h"
+#include "pcsx2/Host.h"
 
 #include <chrono>
 #include <exception>
@@ -97,9 +98,18 @@ void VMCoordinator::WorkerMain(VMBootParameters boot_parameters)
                         break;
 
                     if (vm_state == VMState::Running)
+                    {
                         VMManager::Execute();
+                    }
                     else
+                    {
+                        // Execute() pumps Host messages while running, but a paused
+                        // VM does not enter it. Keep queued UI/VM work and controller
+                        // polling alive while paused instead of starving the CPU queue.
+                        Host::PumpMessagesOnCPUThread();
+                        VMManager::IdlePollUpdate();
                         std::this_thread::sleep_for(std::chrono::milliseconds(10));
+                    }
                 }
 
                 // Shutdown is performed on the same CPU thread that initialized and executed the VM.
