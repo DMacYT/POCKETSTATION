@@ -14,6 +14,7 @@
 #include <cctype>
 #include <filesystem>
 #include <fstream>
+#include <exception>
 #include <memory>
 #include <mutex>
 #include <system_error>
@@ -199,37 +200,50 @@ bool PrepareRuntime(std::string* error)
         resources = s_resources_root;
     }
 
-    // SDL video/audio and the Metal surface must already be initialized by the
-    // app before these settings are applied. Never hold our mutex through Host APIs.
-    VMManager::Internal::LoadStartupSettings();
-
-    // LoadStartupSettings can restore paths from an older desktop INI. Reassert
-    // the app sandbox so BIOS, saves, memory cards and caches stay in Application Support.
-    std::string folder_error;
-    if (!ApplyEmuFolderOverrides(data, resources, &folder_error))
+    try
     {
-        std::lock_guard<std::mutex> guard(s_bootstrap_mutex);
-        s_runtime_preparing = false;
-        return Fail(error, folder_error);
+        // SDL video/audio and the Metal surface must already be initialized by the
+        // app before these settings are applied. Never hold our mutex through Host APIs.
+        VMManager::Internal::LoadStartupSettings();
+
+        // LoadStartupSettings can restore paths from an older desktop INI. Reassert
+        // the app sandbox so BIOS, saves, memory cards and caches stay in Application Support.
+        std::string folder_error;
+        if (!ApplyEmuFolderOverrides(data, resources, &folder_error))
+        {
+            std::lock_guard<std::mutex> guard(s_bootstrap_mutex);
+            s_runtime_preparing = false;
+            return Fail(error, folder_error);
+        }
+
+        // First-boot profile prioritizes compatibility over image quality.
+        EmuConfig.GS.UpscaleMultiplier = 1.0f;
+        EmuConfig.GS.MaxAnisotropy = 0;
+        EmuConfig.GS.TexturePreloading = TexturePreloadingLevel::Off;
+        EmuConfig.GS.HWMipmap = false;
+        EmuConfig.GS.FXAA = false;
+        EmuConfig.GS.ShadeBoost = false;
+        EmuConfig.GS.VsyncEnable = true;
+
+        VMManager::ApplySettings();
+
+        {
+            std::lock_guard<std::mutex> guard(s_bootstrap_mutex);
+            s_runtime_preparing = false;
+            s_runtime_prepared = true;
+        }
     }
-
-    // POCKETSTATION first-boot profile: prioritize booting and stable frame delivery
-    // over image quality. Keep native PS2 output at 1x and avoid optional GPU work.
-    // These are runtime defaults only; a future in-app profile can override them.
-    EmuConfig.GS.UpscaleMultiplier = 1.0f;
-    EmuConfig.GS.MaxAnisotropy = 0;
-    EmuConfig.GS.TexturePreloading = TexturePreloadingLevel::Off;
-    EmuConfig.GS.HWMipmap = false;
-    EmuConfig.GS.FXAA = false;
-    EmuConfig.GS.ShadeBoost = false;
-    EmuConfig.GS.VsyncEnable = true;
-
-    VMManager::ApplySettings();
-
+    catch (const std::exception& exception)
     {
         std::lock_guard<std::mutex> guard(s_bootstrap_mutex);
         s_runtime_preparing = false;
-        s_runtime_prepared = true;
+        return Fail(error, std::string("PS2 runtime preparation failed: ") + exception.what());
+    }
+    catch (...)
+    {
+        std::lock_guard<std::mutex> guard(s_bootstrap_mutex);
+        s_runtime_preparing = false;
+        return Fail(error, "PS2 runtime preparation failed with an unknown exception.");
     }
 
     if (error)
