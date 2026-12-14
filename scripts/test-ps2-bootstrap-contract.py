@@ -286,7 +286,7 @@ assert "ios_main.mm" not in "\\n".join(line for line in SCRIPT.splitlines() if n
 assert 'appendingPathComponent("PS2", isDirectory: true)' in BIOS_SETTINGS_VIEW
 assert 'appendingPathComponent("BIOS", isDirectory: true)' in BIOS_SETTINGS_VIEW
 assert "importPS2BIOS(from: url)" in BIOS_SETTINGS_VIEW
-launch_gate_start = APP_VIEW.index("if [\\"PlayStation\\", \\"PSP\\",")
+launch_gate_start = APP_VIEW.index('if ["PlayStation", "PSP",')
 launch_gate_end = APP_VIEW.index("Button { showingGameSettings = true }", launch_gate_start)
 launch_gate = APP_VIEW[launch_gate_start:launch_gate_end]
 assert "PlayStation 2" not in launch_gate, "PS2 must not appear as a runnable Libretro core"
