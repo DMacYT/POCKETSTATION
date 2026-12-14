@@ -172,7 +172,7 @@ bool SelectBIOSFile(const std::string& filename, std::string* error)
 
     const fs::path name(filename);
     if (filename.empty() || name.has_parent_path() || name.filename().string() != filename ||
-        filename == "." || filename == "..")
+        filename.find('\\\\') != std::string::npos || filename == "." || filename == "..")
         return Fail(error, "Select a BIOS by filename only; directory paths are not accepted.");
 
     std::string extension = name.extension().string();
@@ -186,11 +186,18 @@ bool SelectBIOSFile(const std::string& filename, std::string* error)
     if (!fs::is_regular_file(bios_path, ec) || ec)
         return Fail(error, "The selected PS2 BIOS file does not exist in the app BIOS folder.");
 
-    const auto size = fs::file_size(bios_path, ec);
+    const fs::path bios_root = fs::canonical(EmuFolders::Bios, ec);
+    if (ec)
+        return Fail(error, "The PS2 BIOS directory cannot be resolved.");
+    const fs::path resolved_bios = fs::canonical(bios_path, ec);
+    if (ec || resolved_bios.parent_path() != bios_root)
+        return Fail(error, "The selected PS2 BIOS resolves outside the app BIOS directory.");
+
+    const auto size = fs::file_size(resolved_bios, ec);
     if (ec || size < 512 * 1024 || size > 16 * 1024 * 1024)
         return Fail(error, "The selected PS2 BIOS file has an unsupported size (expected 512 KB–16 MB).");
 
-    std::ifstream input(bios_path, std::ios::binary);
+    std::ifstream input(resolved_bios, std::ios::binary);
     if (!input.good())
         return Fail(error, "The selected PS2 BIOS file cannot be read.");
 
