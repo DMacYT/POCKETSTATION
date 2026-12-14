@@ -319,6 +319,7 @@ assert "SDL_SetJoystickVirtualButton" in PS2_PLATFORM_SOURCE
 assert "SDL_SetJoystickVirtualAxis" in PS2_PLATFORM_SOURCE
 assert "SDL_PumpEvents()" in PS2_PLATFORM_SOURCE
 assert "PS2TouchControllerView(isEnabled: controller.isRunning)" in SWIFT_PS2_CONTROLLER
+assert 'label: "L3", button: 8' in SWIFT_PS2_CONTROLLER and 'label: "R3", button: 9' in SWIFT_PS2_CONTROLLER
 assert "ps2_host_touch_button" in SWIFT_PS2_CONTROLLER and "ps2_host_touch_axis" in SWIFT_PS2_CONTROLLER
 assert "startGame(at: gameURL" in SWIFT_PS2_CONTROLLER
 assert "BIOS" in SWIFT_PS2_CONTROLLER and "resourceURL" in SWIFT_PS2_CONTROLLER
