@@ -53,6 +53,7 @@ for setting in (
     "EmuConfig.GS.HWMipmap = false;",
     "EmuConfig.GS.FXAA = false;",
     "EmuConfig.GS.ShadeBoost = false;",
+    "EmuConfig.SPU2.Backend = AudioBackend::SDL;",
 ):
     assert setting in SOURCE, f"missing lightweight PS2 default: {setting}"
 
