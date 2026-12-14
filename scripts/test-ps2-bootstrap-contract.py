@@ -1,0 +1,59 @@
+#!/usr/bin/env python3
+"""Static contract tests for the POCKETSTATION-owned PCSX2 bootstrap."""
+from pathlib import Path
+import re
+
+ROOT = Path(__file__).resolve().parents[1]
+HEADER = (ROOT / "native/ps2/HostBootstrap.hpp").read_text()
+SOURCE = (ROOT / "native/ps2/HostBootstrap.cpp").read_text()
+COORDINATOR = (ROOT / "native/ps2/VMCoordinator.cpp").read_text()
+SCRIPT = (ROOT / "scripts/build-ps2-nojit-ios.sh").read_text()
+
+required_api = (
+    "InitializeHostBootstrap",
+    "PrepareRuntime",
+    "SelectBIOSFile",
+    "CreateBootParameters",
+    "GetHostDataRoot",
+)
+for name in required_api:
+    assert re.search(r"\b" + name + r"\s*\(", HEADER), f"missing declaration: {name}"
+    assert re.search(r"\b" + name + r"\s*\(", SOURCE), f"missing implementation: {name}"
+
+# The Swift importer stores BIOS under Application Support/POCKETSTATION/PS2/BIOS.
+# The bridge passes the PS2 directory as data_root, so the native folder must be BIOS.
+assert '"BIOS"' in SOURCE and '(data / "BIOS")' in SOURCE
+assert 'filename.find(\'\\\\\')' in SOURCE, "BIOS path traversal guard missing"
+assert "fs::canonical(bios_path" in SOURCE, "BIOS symlink escape check missing"
+assert "size < 512 * 1024 || size > 16 * 1024 * 1024" in SOURCE
+
+# Every execution engine is clamped in persisted settings, and the build source
+# itself also applies a hard no-JIT patch.
+for key in ("EEMode", "IOPMode", "VU0Mode", "VU1Mode"):
+    assert f'"{key}", "iv2"' in SOURCE, f"missing no-JIT setting: {key}"
+assert 'v == "jit"' in SCRIPT and "return ENG_IV2" in SCRIPT
+
+# Startup settings can contain desktop paths. The app-owned sandbox must be
+# restored after loading them, before applying runtime settings.
+prepare = SOURCE[SOURCE.index("bool PrepareRuntime"):SOURCE.index("bool SelectBIOSFile")]
+assert prepare.index("LoadStartupSettings") < prepare.index("ApplyEmuFolderOverrides")
+assert prepare.index("ApplyEmuFolderOverrides") < prepare.index("VMManager::ApplySettings")
+
+# ISO paths are canonical regular files and must be recognized by PCSX2.
+assert "fs::canonical(fs::path(iso_path)" in SOURCE
+assert "VMManager::IsDiscFileName(canonical_disc)" in SOURCE
+assert "CDVD_SourceType::Iso" in SOURCE
+
+# VM lifecycle must remain on the coordinator-owned CPU worker.
+assert "CPUThreadInitialize()" in COORDINATOR
+assert "VMManager::Initialize" in COORDINATOR
+assert "VMManager::Execute()" in COORDINATOR
+assert "VMManager::Shutdown(false)" in COORDINATOR
+assert "ResetCPUThreadQueue()" in COORDINATOR
+
+# Bootstrap must be compiled into the adapter archive, not merely copied.
+assert "pocketstation-host/HostBootstrap.cpp" in SCRIPT
+assert "libPOCKETSTATION_PS2_HOST_ADAPTER.a" in SCRIPT
+
+print("PS2 bootstrap contract: PASS")
+print(f"Validated {len(required_api)} public APIs, BIOS/ISO guards, no-JIT policy, sandbox restore and VM lifecycle.")
