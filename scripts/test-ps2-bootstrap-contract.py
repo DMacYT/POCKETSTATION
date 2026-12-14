@@ -108,6 +108,7 @@ c_header_smoke = (ROOT / "native/ps2/PS2BridgeCHeaderSmoke.c").read_text()
 assert '#include "PS2IOSMetalHost.h"' in c_header_smoke, "Metal C ABI must be included in the C header smoke test"
 assert "ps2_metal_host_create_view" in c_header_smoke and "ps2_metal_host_set_render_view" in c_header_smoke
 for symbol in (
+    "ps2_host_initialize_platform", "ps2_host_shutdown_platform",
     "ps2_host_initialize", "ps2_host_prepare_runtime", "ps2_host_select_bios",
     "ps2_host_start_game", "ps2_host_request_stop", "ps2_host_join",
     "ps2_host_state", "ps2_host_set_callbacks", "ps2_host_clear_callbacks",
