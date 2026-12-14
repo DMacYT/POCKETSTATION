@@ -972,9 +972,7 @@ struct EmulatorLaunchView: View {
                                         .frame(height: 190)
                                         .clipShape(RoundedRectangle(cornerRadius: 12))
                                         .overlay(RoundedRectangle(cornerRadius: 12).stroke(.white.opacity(0.1), lineWidth: 1))
-                                    Text("Поверхность Metal и SwiftUI-мост подготовлены. Нативное ядро ещё не подключено к IPA, поэтому это окно пока не запускает игру.")
-                                        .font(.system(size: 11))
-                                        .foregroundStyle(.secondary)
+                                    PS2NativeBootstrapStatusView()
                                 }
                                 .padding(13)
                                 .background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 14))
