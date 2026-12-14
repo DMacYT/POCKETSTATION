@@ -186,7 +186,7 @@ bool SelectBIOSFile(const std::string& filename, std::string* error)
     if (!fs::is_regular_file(bios_path, ec) || ec)
         return Fail(error, "The selected PS2 BIOS file does not exist in the app BIOS folder.");
 
-    const std::uintmax_t size = fs::file_size(bios_path, ec);
+    const auto size = fs::file_size(bios_path, ec);
     if (ec || size < 512 * 1024 || size > 16 * 1024 * 1024)
         return Fail(error, "The selected PS2 BIOS file has an unsupported size (expected 512 KB–16 MB).");
 
