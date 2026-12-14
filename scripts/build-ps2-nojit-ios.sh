@@ -486,7 +486,7 @@ printf '%s\n' "${required_bridge_symbols[@]}" > "$ARTIFACT_DIR/PS2-PUBLIC-ABI-SY
   echo "POCKETSTATION VM coordinator: COMPILED against pinned PCSX2 headers"
   echo "Archive: libPOCKETSTATION_PS2_HOST_ADAPTER.a"
   echo "Integration: consumed by IPA workflow through exact ordered static-link manifest and generated Xcode xcconfig"
-  echo "Included host support: CPU-thread pump/queue, sandbox and BIOS/ISO bootstrap, no-JIT settings, app callback bridge, SDL3 audio/gamepad and AVAudioSession initialization"
+  echo "Included host support: CPU-thread pump/queue, sandbox and BIOS/ISO bootstrap, no-JIT settings, app callback bridge, SDL3 audio/gamepad, main-thread event pump and AVAudioSession initialization"
   echo "Included Metal host: POCKETSTATION-owned CAMetalLayer UIView factory, UIKit-safe render-window acquisition and GS lifecycle callbacks"
   echo "Included app bridge: SwiftUI UIViewRepresentable + UIKit CAMetalLayer view factory in the POCKETSTATION app target"
   echo "Swift app bridge: initializes SDL/audio, prepares PCSX2, selects user BIOS, starts/stops VM and pumps SDL events on main thread"
