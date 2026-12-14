@@ -109,3 +109,41 @@ u32 IOCtlSrc::GetLayerBreakAddress() const { return 0; }
 s32 IOCtlSrc::GetMediaType() const { return 0; }
 void IOCtlSrc::SetSpindleSpeed(bool) const {}
 bool IOCtlSrc::DiscReady() { return false; }
+
+
+// iOS has no physical optical-drive picker; game images are imported by SwiftUI.
+std::vector<std::string> GetOpticalDriveList() { return {}; }
+void GetValidDrive(std::string& drive) { drive.clear(); }
+
+// Android content:// descriptors are not used by the iOS document importer.
+int FileSystem::OpenFDFileContent(const char*) { return -1; }
+
+// POCKETSTATION uses SDL3 for iOS audio; Oboe is Android-only.
+std::unique_ptr<AudioStream> AudioStream::CreateOboeAudioStream(
+    u32, const AudioStreamParameters&, bool, Error* error)
+{
+    Error::SetStringView(error, "Oboe audio backend is unavailable on iOS.");
+    return nullptr;
+}
+
+std::optional<u32> InputManager::ConvertHostKeyboardStringToCode(const std::string_view value)
+{
+    const std::string name(value);
+    const SDL_Keycode key = SDL_GetKeyFromName(name.c_str());
+    if (key == SDLK_UNKNOWN)
+        return std::nullopt;
+    return static_cast<u32>(key);
+}
+
+std::optional<std::string> InputManager::ConvertHostKeyboardCodeToString(u32 code)
+{
+    const char* name = SDL_GetKeyName(static_cast<SDL_Keycode>(code));
+    if (!name || !*name)
+        return std::nullopt;
+    return std::string(name);
+}
+
+const char* InputManager::ConvertHostKeyboardCodeToIcon(u32)
+{
+    return nullptr;
+}
