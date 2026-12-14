@@ -253,6 +253,7 @@ private struct PS2GameScreen: View {
     let fastBoot: Bool
     @ObservedObject var controller: PS2RuntimeController
     @Environment(\.dismiss) private var dismiss
+    @State private var shouldDismissAfterStop = false
 
     var body: some View {
         ZStack {
@@ -263,8 +264,15 @@ private struct PS2GameScreen: View {
                         .font(.system(size: 14, weight: .bold))
                         .lineLimit(1)
                     Spacer()
-                    Button("Закрыть") { dismiss() }
-                        .font(.system(size: 12, weight: .semibold))
+                    Button("Закрыть") {
+                        if controller.isStarting || controller.isRunning {
+                            shouldDismissAfterStop = true
+                            controller.stopGame()
+                        } else {
+                            dismiss()
+                        }
+                    }
+                    .font(.system(size: 12, weight: .semibold))
                 }
                 .foregroundStyle(.white)
 
@@ -300,7 +308,18 @@ private struct PS2GameScreen: View {
             .padding(.bottom, 8)
         }
         .preferredColorScheme(.dark)
+        .interactiveDismissDisabled(controller.isStarting || controller.isRunning)
         .onAppear { controller.startGame(at: gameURL, fastBoot: fastBoot) }
+        .onChange(of: controller.isRunning) { _ in
+            if shouldDismissAfterStop && !controller.isRunning && !controller.isStarting {
+                dismiss()
+            }
+        }
+        .onChange(of: controller.isStarting) { _ in
+            if shouldDismissAfterStop && !controller.isRunning && !controller.isStarting {
+                dismiss()
+            }
+        }
         .onDisappear {
             if controller.isStarting || controller.isRunning {
                 controller.stopGame()
