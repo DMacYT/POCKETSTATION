@@ -12,6 +12,12 @@
 #include <string>
 #include <utility>
 
+static_assert(static_cast<int>(PocketStation::PS2::RuntimeState::Stopped) == PS2_HOST_STOPPED);
+static_assert(static_cast<int>(PocketStation::PS2::RuntimeState::Starting) == PS2_HOST_STARTING);
+static_assert(static_cast<int>(PocketStation::PS2::RuntimeState::Running) == PS2_HOST_RUNNING);
+static_assert(static_cast<int>(PocketStation::PS2::RuntimeState::Stopping) == PS2_HOST_STOPPING);
+static_assert(static_cast<int>(PocketStation::PS2::RuntimeState::Failed) == PS2_HOST_FAILED);
+
 namespace
 {
 PocketStation::PS2::VMCoordinator s_vm;
