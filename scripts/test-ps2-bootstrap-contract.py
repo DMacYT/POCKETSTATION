@@ -74,6 +74,12 @@ assert "referenced.allSatisfy { reference in" in GAME_LIBRARY
 assert "let validPlaylists = playlists.filter" in GAME_LIBRARY
 assert "copiedNames.contains(where: { $0.caseInsensitiveCompare(reference) == .orderedSame })" in GAME_LIBRARY
 
+# The app-side BIOS picker accepts only formats the native bootstrap can select.
+CONTENT_VIEW = (ROOT / "POCKETSTATION/ContentView.swift").read_text()
+assert 'extensionName == "bin" || extensionName == "rom"' in CONTENT_VIEW
+assert 'PCSX2 arm64 • сборка проверяется' in CONTENT_VIEW
+assert 'PCSX2 arm64 • собрано, не встроено' not in CONTENT_VIEW
+
 # VM lifecycle must remain on the coordinator-owned CPU worker.
 assert "CPUThreadInitialize()" in COORDINATOR
 assert "VMManager::Initialize" in COORDINATOR
