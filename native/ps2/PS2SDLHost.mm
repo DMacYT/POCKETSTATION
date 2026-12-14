@@ -17,6 +17,67 @@ namespace
 {
 std::mutex s_platform_mutex;
 bool s_platform_initialized = false;
+SDL_JoystickID s_touch_joystick_id = 0;
+SDL_Joystick* s_touch_joystick = nullptr;
+
+constexpr SDL_GamepadButton kTouchButtons[] = {
+    SDL_GAMEPAD_BUTTON_SOUTH, SDL_GAMEPAD_BUTTON_EAST,
+    SDL_GAMEPAD_BUTTON_WEST, SDL_GAMEPAD_BUTTON_NORTH,
+    SDL_GAMEPAD_BUTTON_BACK, SDL_GAMEPAD_BUTTON_START,
+    SDL_GAMEPAD_BUTTON_LEFT_SHOULDER, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER,
+    SDL_GAMEPAD_BUTTON_LEFT_STICK, SDL_GAMEPAD_BUTTON_RIGHT_STICK,
+    SDL_GAMEPAD_BUTTON_DPAD_UP, SDL_GAMEPAD_BUTTON_DPAD_DOWN,
+    SDL_GAMEPAD_BUTTON_DPAD_LEFT, SDL_GAMEPAD_BUTTON_DPAD_RIGHT,
+    SDL_GAMEPAD_BUTTON_GUIDE
+};
+
+constexpr SDL_GamepadAxis kTouchAxes[] = {
+    SDL_GAMEPAD_AXIS_LEFTX, SDL_GAMEPAD_AXIS_LEFTY,
+    SDL_GAMEPAD_AXIS_RIGHTX, SDL_GAMEPAD_AXIS_RIGHTY,
+    SDL_GAMEPAD_AXIS_LEFT_TRIGGER, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER
+};
+
+bool CreateTouchGamepad(std::string* error)
+{
+    SDL_VirtualJoystickDesc desc;
+    SDL_INIT_INTERFACE(&desc);
+    desc.type = SDL_JOYSTICK_TYPE_GAMEPAD;
+    desc.naxes = SDL_GAMEPAD_AXIS_COUNT;
+    desc.nbuttons = SDL_GAMEPAD_BUTTON_COUNT;
+    desc.button_mask = (1u << SDL_GAMEPAD_BUTTON_COUNT) - 1u;
+    desc.axis_mask = (1u << SDL_GAMEPAD_AXIS_COUNT) - 1u;
+    desc.name = "POCKETSTATION Virtual DualShock 2";
+    s_touch_joystick_id = SDL_AttachVirtualJoystick(&desc);
+    if (s_touch_joystick_id == 0) {
+        if (error) *error = std::string("SDL virtual DualShock 2 creation failed: ") + SDL_GetError();
+        return false;
+    }
+    s_touch_joystick = SDL_OpenJoystick(s_touch_joystick_id);
+    if (!s_touch_joystick) {
+        SDL_DetachVirtualJoystick(s_touch_joystick_id);
+        s_touch_joystick_id = 0;
+        if (error) *error = std::string("SDL virtual DualShock 2 open failed: ") + SDL_GetError();
+        return false;
+    }
+    for (int axis = 0; axis < SDL_GAMEPAD_AXIS_COUNT; ++axis) {
+        const Sint16 initial = axis >= SDL_GAMEPAD_AXIS_LEFT_TRIGGER
+            ? SDL_JOYSTICK_AXIS_MIN : 0;
+        SDL_SetJoystickVirtualAxis(s_touch_joystick, axis, initial);
+    }
+    return true;
+}
+
+void DestroyTouchGamepad()
+{
+    if (s_touch_joystick) {
+        SDL_CloseJoystick(s_touch_joystick);
+        s_touch_joystick = nullptr;
+    }
+    if (s_touch_joystick_id != 0) {
+        SDL_DetachVirtualJoystick(s_touch_joystick_id);
+        s_touch_joystick_id = 0;
+    }
+}
 
 void CopyPlatformError(const std::string& message, char* destination, size_t capacity)
 {
@@ -91,8 +152,15 @@ extern "C" int ps2_host_initialize_platform(char* error_buffer, size_t error_cap
     }
 
     SDL_SetMainReady();
-    if (!SDL_Init(SDL_INIT_AUDIO | SDL_INIT_GAMEPAD)) {
+    if (!SDL_Init(SDL_INIT_AUDIO | SDL_INIT_GAMEPAD | SDL_INIT_JOYSTICK)) {
         error = std::string("SDL3 audio/gamepad initialization failed: ") + SDL_GetError();
+        DeactivateAudioSession();
+        CopyPlatformError(error, error_buffer, error_capacity);
+        return 0;
+    }
+
+    if (!CreateTouchGamepad(&error)) {
+        SDL_QuitSubSystem(SDL_INIT_GAMEPAD | SDL_INIT_JOYSTICK | SDL_INIT_AUDIO);
         DeactivateAudioSession();
         CopyPlatformError(error, error_buffer, error_capacity);
         return 0;
@@ -112,12 +180,35 @@ extern "C" void ps2_host_pump_events(void)
         SDL_PumpEvents();
 }
 
+extern "C" int ps2_host_touch_button(int button, bool pressed)
+{
+    std::lock_guard<std::mutex> lock(s_platform_mutex);
+    if (!s_platform_initialized || !s_touch_joystick || button < 0 ||
+        button >= static_cast<int>(std::size(kTouchButtons)))
+        return 0;
+    return SDL_SetJoystickVirtualButton(s_touch_joystick, kTouchButtons[button], pressed) ? 1 : 0;
+}
+
+extern "C" int ps2_host_touch_axis(int axis, float value)
+{
+    std::lock_guard<std::mutex> lock(s_platform_mutex);
+    if (!s_platform_initialized || !s_touch_joystick || axis < 0 ||
+        axis >= static_cast<int>(std::size(kTouchAxes)))
+        return 0;
+    const float normalized = std::clamp(value, -1.0f, 1.0f);
+    const Sint16 scaled = axis >= 4
+        ? static_cast<Sint16>(SDL_JOYSTICK_AXIS_MIN + (normalized * 0.5f + 0.5f) * 65535.0f)
+        : static_cast<Sint16>(normalized * 32767.0f);
+    return SDL_SetJoystickVirtualAxis(s_touch_joystick, kTouchAxes[axis], scaled) ? 1 : 0;
+}
+
 extern "C" void ps2_host_shutdown_platform(void)
 {
     std::lock_guard<std::mutex> lock(s_platform_mutex);
     if (!s_platform_initialized)
         return;
-    SDL_QuitSubSystem(SDL_INIT_GAMEPAD | SDL_INIT_AUDIO);
+    DestroyTouchGamepad();
+    SDL_QuitSubSystem(SDL_INIT_GAMEPAD | SDL_INIT_JOYSTICK | SDL_INIT_AUDIO);
     DeactivateAudioSession();
     s_platform_initialized = false;
 }
