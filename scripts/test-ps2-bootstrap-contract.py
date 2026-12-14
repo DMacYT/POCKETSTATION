@@ -118,7 +118,7 @@ assert "m_worker.join();" in join_body
 assert "worker = std::move(m_worker);" not in join_body, "Join must not permit Start while previous VM worker is unwinding"
 # No C++ exception may unwind through Swift's imported C ABI.
 assert "GuardedCall" in BRIDGE_SOURCE
-assert r"value[0] == '\\0'" in BRIDGE_SOURCE, "empty C string must be rejected using a real NUL character comparison"
+assert r"value[0] == '\0'" in BRIDGE_SOURCE, "empty C string must be rejected using a real NUL character comparison"
 assert "catch (const std::exception& exception)" in BRIDGE_SOURCE
 assert "Unknown exception in PS2 host bridge." in BRIDGE_SOURCE
 for function_name in ("ps2_host_request_stop", "ps2_host_join", "ps2_host_set_callbacks", "ps2_host_clear_callbacks"):
