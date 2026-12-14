@@ -36,11 +36,9 @@ void CheckForSettingsChanges(const Pcsx2Config&) {}
 void RequestExitBigPicture() {}
 void RequestExitApplication(bool)
 {
-    // This host is embedded in an app; it may stop the VM but must not terminate
+    // This host is embedded in an app; request a VM stop without terminating
     // the containing iOS process.
-    const VMState state = VMManager::GetState();
-    if (state != VMState::Shutdown && state != VMState::Stopping)
-        VMManager::SetState(VMState::Stopping);
+    Host::RequestVMShutdown(false, false, false);
 }
 void OnInputDeviceConnected(std::string_view, std::string_view) {}
 void OnInputDeviceDisconnected(InputBindingKey, std::string_view) {}
