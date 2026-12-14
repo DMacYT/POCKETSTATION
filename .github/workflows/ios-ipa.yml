@@ -12,7 +12,7 @@ permissions:
 
 # Avoid duplicate macOS builds when several commits are pushed in quick succession.
 concurrency:
-  group: pocketstation-ios-ipa-${{ github.ref }}
+  group: pocketstation-ios-ipa-${{ github.ref }}-${{ github.sha }}
   cancel-in-progress: false
 
 jobs:
