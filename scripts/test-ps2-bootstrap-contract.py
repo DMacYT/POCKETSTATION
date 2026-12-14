@@ -16,6 +16,7 @@ LINK_EXTRACTOR = (ROOT / "scripts/extract-ps2-link-manifest.py").read_text()
 XCCONFIG_GENERATOR = (ROOT / "scripts/generate-ps2-xcconfig.py").read_text()
 APP_VIEW = (ROOT / "POCKETSTATION/ContentView.swift").read_text()
 SWIFT_PS2_CONTROLLER = (ROOT / "POCKETSTATION/PS2RuntimeController.swift").read_text()
+PS2_PLATFORM_SOURCE = (ROOT / "native/ps2/PS2SDLHost.mm").read_text()
 BIOS_SETTINGS_VIEW = APP_VIEW[APP_VIEW.index('section("PlayStation 2 BIOS"'):APP_VIEW.index('section("Режим без JIT"')]
 CALLBACKS = (ROOT / "native/ps2/HostCallbacks.cpp").read_text()
 SERVICES = (ROOT / "native/ps2/HostServices.hpp").read_text()
@@ -297,11 +298,18 @@ assert "PlayStation 2" not in launch_gate, "PS2 must not appear as a runnable Li
 assert "PS2MetalHostView()" in APP_VIEW
 assert "PS2NativeBootstrapStatusView()" in APP_VIEW
 assert "ps2_host_initialize(" in SWIFT_PS2_CONTROLLER, "Swift app must make a real call into the native PS2 C ABI"
+assert "ps2_host_initialize_platform(" in SWIFT_PS2_CONTROLLER, "Swift app must initialize SDL3/AVAudioSession before PCSX2"
 assert "PS2RuntimeController" in SWIFT_PS2_CONTROLLER
 assert "PS2" in SWIFT_PS2_CONTROLLER and "resourceURL" in SWIFT_PS2_CONTROLLER
 assert "ps2_host_start_game(" not in SWIFT_PS2_CONTROLLER, "game launch must remain gated until SDL/audio host exists"
 assert "ps2_host_prepare_runtime(" not in SWIFT_PS2_CONTROLLER, "runtime preparation must remain gated until SDL/audio host exists"
 assert "SDL" in SWIFT_PS2_CONTROLLER and "аудиохост" in SWIFT_PS2_CONTROLLER, "UI must explain why game boot remains disabled"
+assert "SDL_INIT_AUDIO | SDL_INIT_GAMEPAD" in PS2_PLATFORM_SOURCE
+assert "AVAudioSessionCategoryPlayback" in PS2_PLATFORM_SOURCE
+assert "SDL_INIT_VIDEO" not in PS2_PLATFORM_SOURCE and "SDL_CreateWindow" not in PS2_PLATFORM_SOURCE
+assert "PS2SDLHost.mm" in SCRIPT and "ps2_host_initialize_platform" in SCRIPT
+assert "ps2_host_initialize_platform" in LINK_SMOKE and "ps2_host_shutdown_platform" in (ROOT / "native/ps2/PS2BridgeCHeaderSmoke.c").read_text()
+assert "ps2_host_initialize_platform" in (ROOT / "native/ps2/PS2Bridge.h").read_text()
 
 # The IPA workflow must consume the exact verified artifact produced by the reusable PS2 build.
 assert "workflow_call:" in PS2_WORKFLOW, "PS2 workflow must be callable from the IPA workflow"
