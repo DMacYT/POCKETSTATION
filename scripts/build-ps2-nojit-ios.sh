@@ -241,6 +241,49 @@ if [[ -z "$LIBRARY" || ! -s "$LIBRARY" ]]; then
 fi
 
 lipo "$LIBRARY" -verify_arch arm64
+
+# Produce a concrete inventory of unresolved upstream Host callbacks and which
+# ones the current POCKETSTATION adapter already supplies. This is diagnostic:
+# missing callbacks are expected until the Metal/SDL/input/audio host is complete.
+xcrun nm -u "$LIBRARY" > "$BUILD_DIR/pcsx2-undefined-symbols.txt"
+xcrun nm -gU "$HOST_ADAPTER_LIBRARY" > "$BUILD_DIR/host-adapter-defined-symbols.txt"
+python3 - "$BUILD_DIR/pcsx2-undefined-symbols.txt" "$BUILD_DIR/host-adapter-defined-symbols.txt" "$BUILD_DIR/PS2-HOST-SYMBOL-AUDIT.txt" <<'PY'
+from pathlib import Path
+import re
+import sys
+
+undefined_path, defined_path, report_path = map(Path, sys.argv[1:])
+def host_symbols(path):
+    found = set()
+    for line in path.read_text(errors="replace").splitlines():
+        fields = line.split()
+        if not fields:
+            continue
+        symbol = fields[-1]
+        if symbol.startswith(("__ZN4Host", "_ZN4Host")):
+            found.add(symbol)
+    return found
+
+undefined = host_symbols(undefined_path)
+defined = host_symbols(defined_path)
+missing = sorted(undefined - defined)
+provided = sorted(undefined & defined)
+lines = [
+    "PCSX2 unresolved Host namespace symbol audit",
+    f"Referenced Host symbols: {len(undefined)}",
+    f"Provided by POCKETSTATION adapter: {len(provided)}",
+    f"Still missing: {len(missing)}",
+    "",
+    "PROVIDED:",
+    *provided,
+    "",
+    "MISSING:",
+    *missing,
+]
+report_path.write_text("\\n".join(lines) + "\\n")
+print("\\n".join(lines[:4]))
+PY
+
 ARTIFACT_DIR="$PWD/build/ps2-nojit"
 mkdir -p "$ARTIFACT_DIR/lib"
 cp "$LIBRARY" "$ARTIFACT_DIR/libPCSX2.a"
