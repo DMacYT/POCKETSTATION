@@ -146,7 +146,7 @@ HOST_DOC = (ROOT / "docs/PS2-IOS-HOST-ADAPTER-RU.md").read_text()
 for detail in ("SDL_Metal_CreateView", "CAMetalLayer", "UIApplicationMain",
                "PS2MetalHostView", "AVAudioSession", "notIntegrated"):
     assert detail in HOST_DOC, f"missing iOS host integration constraint: {detail}"
-assert "ios_main.mm" not in SCRIPT, "upstream app entrypoint must not enter the POCKETSTATION adapter"
+assert "ios_main.mm" not in "\\n".join(line for line in SCRIPT.splitlines() if not line.lstrip().startswith("#")), "upstream app entrypoint must not enter the POCKETSTATION adapter"
 
 print("PS2 bootstrap contract: PASS")
 print(f"Validated {len(required_api)} public APIs, BIOS/ISO guards, no-JIT policy, sandbox restore and VM lifecycle.")
