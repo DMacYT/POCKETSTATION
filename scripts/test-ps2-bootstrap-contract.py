@@ -207,6 +207,10 @@ assert "bash -n scripts/build-ps2-nojit-ios.sh" in PS2_WORKFLOW
 assert "python3 scripts/test-ps2-bootstrap-contract.py" in PS2_WORKFLOW
 assert "python3 scripts/verify-ps2-artifact.py build/ps2-nojit" in PS2_WORKFLOW
 assert "find \"$ARTIFACT_DIR\" -type f ! -name 'SHA256SUMS.txt'" in SCRIPT
+checksum_generation = SCRIPT.index("find \"$ARTIFACT_DIR\" -type f ! -name 'SHA256SUMS.txt'")
+upstream_report = SCRIPT.index("UPSTREAM-APP-REFERENCE-REPORT.txt")
+assert checksum_generation > upstream_report, "final checksum manifest must be generated after all reports and app bundles"
+assert SCRIPT.count("find \"$ARTIFACT_DIR\" -type f ! -name 'SHA256SUMS.txt'") == 1
 assert "path: build/ps2-nojit/**" in PS2_WORKFLOW, "PS2 workflow must upload the complete engine/adapter package"
 assert "name: pocketstation-ps2-nojit-arm64" in PS2_WORKFLOW
 
