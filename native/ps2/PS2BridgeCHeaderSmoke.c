@@ -8,6 +8,8 @@ int ps2_bridge_c_header_smoke(void)
     PS2HostRuntimeState state = PS2_HOST_STOPPED;
     PS2HostCallbacks callbacks = {0};
 
+    int (*initialize_platform)(char*, size_t) = ps2_host_initialize_platform;
+    void (*shutdown_platform)(void) = ps2_host_shutdown_platform;
     int (*initialize)(const char*, const char*, char*, size_t) = ps2_host_initialize;
     int (*prepare_runtime)(char*, size_t) = ps2_host_prepare_runtime;
     int (*select_bios)(const char*, char*, size_t) = ps2_host_select_bios;
@@ -24,6 +26,8 @@ int ps2_bridge_c_header_smoke(void)
     void (*clear_metal_view)(void) = ps2_metal_host_clear_render_view;
     void* (*get_metal_view)(void) = ps2_metal_host_get_render_view;
 
+    (void)initialize_platform;
+    (void)shutdown_platform;
     (void)callbacks;
     (void)initialize;
     (void)prepare_runtime;
