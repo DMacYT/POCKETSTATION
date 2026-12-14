@@ -151,7 +151,19 @@ if(NOT TARGET POCKETSTATION_PS2_HOST_ADAPTER)
         HostCpuQueue.cpp
         HostSettings.cpp
     )
-    target_link_libraries(POCKETSTATION_PS2_HOST_ADAPTER PRIVATE PCSX2)
+    # Export the exact upstream SDL3 and Apple rendering dependencies through
+    # the adapter's link interface. The eventual app target must link these too.
+    target_link_libraries(POCKETSTATION_PS2_HOST_ADAPTER
+        PUBLIC PCSX2 SDL3::SDL3
+        "-framework UIKit"
+        "-framework Metal"
+        "-framework MetalKit"
+        "-framework QuartzCore"
+        "-framework CoreGraphics"
+        "-framework AudioToolbox"
+        "-framework AVFoundation"
+        "-framework GameController
+    )
     # The upstream PCSX2 targets disable C++ exceptions globally. The POCKETSTATION
     # worker uses guarded lifecycle cleanup, so explicitly re-enable exceptions
     # for this adapter target only.
@@ -160,6 +172,7 @@ if(NOT TARGET POCKETSTATION_PS2_HOST_ADAPTER)
         ${CMAKE_SOURCE_DIR}
         ${CMAKE_SOURCE_DIR}/common
         ${CMAKE_SOURCE_DIR}/pcsx2
+        ${CMAKE_SOURCE_DIR}/3rdparty/SDL3/include
         ${CMAKE_SOURCE_DIR}/3rdparty/fmt/include
         ${CMAKE_SOURCE_DIR}/3rdparty/simpleini/include # INISettingsInterface includes SimpleIni.h directly
     )
@@ -180,6 +193,10 @@ if "target_compile_options(POCKETSTATION_PS2_HOST_ADAPTER PRIVATE -fexceptions)"
     raise SystemExit("Host adapter CMake audit failed: C++ exceptions are disabled")
 if "pocketstation-host/HostRuntime.cpp" not in cmake_text or "pocketstation-host/HostBootstrap.cpp" not in cmake_text or "pocketstation-host/HostCallbacks.cpp" not in cmake_text or "pocketstation-host/PS2Bridge.cpp" not in cmake_text or "pocketstation-host/PS2BridgeCHeaderSmoke.c" not in cmake_text or "HostCpuQueue.cpp" not in cmake_text or "HostSettings.cpp" not in cmake_text:
     raise SystemExit("Host adapter CMake audit failed: CPU queue/settings sources are missing")
+if "SDL3::SDL3" not in cmake_text or "framework Metal" not in cmake_text or "framework AVFoundation" not in cmake_text:
+    raise SystemExit("Host adapter CMake audit failed: SDL3/Metal/audio dependencies are missing")
+if "${CMAKE_SOURCE_DIR}/3rdparty/SDL3/include" not in cmake_text:
+    raise SystemExit("Host adapter CMake audit failed: SDL3 headers are missing")
 
 print("POCKETSTATION No-JIT audit passed: EE, IOP, VU0 and VU1 JIT modes are clamped to IV2.")
 print("iOS app target language audit passed: Objective-C and Objective-C++ enabled.")
