@@ -379,7 +379,7 @@ for symbol in "${required_bridge_symbols[@]}"; do
     exit 1
   fi
 done
-printf '%s\\n' "${required_bridge_symbols[@]}" > "$ARTIFACT_DIR/PS2-PUBLIC-ABI-SYMBOLS.txt"
+printf '%s\n' "${required_bridge_symbols[@]}" > "$ARTIFACT_DIR/PS2-PUBLIC-ABI-SYMBOLS.txt"
 {
   echo "POCKETSTATION VM coordinator: COMPILED against pinned PCSX2 headers"
   echo "Archive: libPOCKETSTATION_PS2_HOST_ADAPTER.a"
