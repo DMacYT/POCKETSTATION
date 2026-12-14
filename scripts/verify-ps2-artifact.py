@@ -19,6 +19,13 @@ required = [
     root / "PS2-CORE-REPORT.txt",
     root / "POCKETSTATION-HOST-ADAPTER-REPORT.txt",
     root / "PS2-LINK-SMOKE-REPORT.txt",
+    root / "PS2-LINK-DEPENDENCIES.txt",
+    root / "PS2-LINK-SYSTEM-FLAGS.txt",
+    root / "PS2-LINK-COMMAND-AUDIT.txt",
+    root / "resources/GameIndex.yaml",
+    root / "resources/patches.zip",
+    root / "resources/game_controller_db.txt",
+    root / "resources/cover-placeholder.png",
 ]
 missing = [str(path.relative_to(root)) for path in required if not path.is_file() or path.stat().st_size == 0]
 if missing:
@@ -55,6 +62,23 @@ for name in libraries:
 
 subprocess.run(["lipo", str(root / "libPOCKETSTATION_PS2_HOST_ADAPTER.a"), "-verify_arch", "arm64"], check=True)
 
+# The app must reuse the exact archive order extracted from the successful
+# final-link command; a sorted filename inventory is not a valid link order.
+link_dependencies = []
+for line in (root / "PS2-LINK-DEPENDENCIES.txt").read_text().splitlines():
+    if not line.strip():
+        continue
+    name = line.split("\\t", 1)[0]
+    link_dependencies.append(name)
+if len(link_dependencies) != len(set(link_dependencies)):
+    raise SystemExit("PS2 link-order manifest contains duplicate archives")
+if "libPCSX2.a" not in link_dependencies or "libPOCKETSTATION_PS2_HOST_ADAPTER.a" not in link_dependencies:
+    raise SystemExit("PS2 link-order manifest is missing the core or host adapter")
+for name in link_dependencies:
+    candidate = root / name if name in ("libPCSX2.a", "libPOCKETSTATION_PS2_HOST_ADAPTER.a") else root / "lib" / name
+    if not candidate.is_file() or candidate.stat().st_size == 0:
+        raise SystemExit(f"Link-order dependency is missing: {name}")
+
 checksummed = set()
 for line in (root / "SHA256SUMS.txt").read_text().splitlines():
     if not line.strip():
@@ -79,4 +103,4 @@ if ("Final-link smoke: SUCCESS" not in link_report or "Architecture: arm64" not 
         "transitive SDL3/static dependencies" not in link_report):
     raise SystemExit("PS2 final-link smoke report is missing or incomplete")
 
-print(f"PS2 artifact verification: PASS ({len(libraries)} static libraries, {len(expected)} C ABI exports, {len(checksummed)} checksums)")
+print(f"PS2 artifact verification: PASS ({len(libraries)} static libraries, {len(link_dependencies)} ordered link dependencies, {len(expected)} C ABI exports, {len(checksummed)} checksums)")
