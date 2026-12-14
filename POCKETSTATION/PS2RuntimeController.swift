@@ -146,10 +146,11 @@ final class PS2RuntimeController: ObservableObject {
             }
 
             await MainActor.run {
+                ps2_host_shutdown_platform()
                 self?.isRunning = false
                 self?.isStarting = false
                 self?.operationTask = nil
-                self?.status = "Эмуляция остановлена."
+                self?.status = "Эмуляция остановлена, SDL3 и аудиосессия освобождены."
             }
         }
     }
