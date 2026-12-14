@@ -8,6 +8,7 @@
 #include "PS2IOSMetalHost.h"
 #include "common/WindowInfo.h"
 #include "pcsx2/Host.h"
+#include "pcsx2/GS/GS.h"
 
 #include <dispatch/dispatch.h>
 #include <mutex>
@@ -144,9 +145,32 @@ std::optional<WindowInfo> AcquireRenderWindow(bool)
     return info;
 }
 
+void BeginPresentFrame()
+{
+    // The SwiftUI surface is presented by Metal; no separate native UI frame is needed.
+}
+
 void ReleaseRenderWindow()
 {
     // SwiftUI owns the UIView. GSDeviceMTL releases its retained CAMetalLayer
     // reference; the host view remains mounted until the emulator screen closes.
+}
+
+bool IsFullscreen()
+{
+    return true;
+}
+
+void SetFullscreen(bool)
+{
+    // POCKETSTATION owns layout; fullscreen changes are expressed by SwiftUI.
+}
+
+void OnCaptureStarted(const std::string&)
+{
+}
+
+void OnCaptureStopped()
+{
 }
 } // namespace Host
