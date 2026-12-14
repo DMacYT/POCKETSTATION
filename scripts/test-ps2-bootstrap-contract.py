@@ -216,6 +216,19 @@ assert "pocketstation-host/PS2BridgeCHeaderSmoke.c" in SCRIPT
 assert "pocketstation-host/HostBootstrap.cpp" in SCRIPT
 assert "pocketstation-host/HostCallbacks.cpp" in SCRIPT
 assert "pocketstation-host/PS2Bridge.cpp" in SCRIPT
+assert "pocketstation-host/PS2LinkSmoke.cpp" in SCRIPT
+assert "add_executable(POCKETSTATION_PS2_LINK_SMOKE pocketstation-host/PS2LinkSmoke.cpp)" in SCRIPT
+assert "target_link_libraries(POCKETSTATION_PS2_LINK_SMOKE PRIVATE POCKETSTATION_PS2_HOST_ADAPTER)" in SCRIPT
+assert 'cmake --build "$BUILD_DIR" --target POCKETSTATION_PS2_LINK_SMOKE' in SCRIPT
+assert "PS2-LINK-SMOKE-REPORT.txt" in SCRIPT
+LINK_SMOKE = (ROOT / "native/ps2/PS2LinkSmoke.cpp").read_text()
+for symbol in ("ps2_host_initialize", "ps2_host_prepare_runtime", "ps2_host_select_bios",
+               "ps2_host_start_game", "ps2_host_request_stop", "ps2_host_join",
+               "ps2_host_state", "ps2_host_set_callbacks", "ps2_host_clear_callbacks",
+               "ps2_metal_host_create_view", "ps2_metal_host_release_view",
+               "ps2_metal_host_set_render_view", "ps2_metal_host_clear_render_view",
+               "ps2_metal_host_get_render_view"):
+    assert symbol in LINK_SMOKE, f"final-link probe does not reference {symbol}"
 assert "libPOCKETSTATION_PS2_HOST_ADAPTER.a" in SCRIPT
 assert 'mkdir -p "$ARTIFACT_DIR/include"' in SCRIPT
 assert 'include/PS2Bridge.h' in SCRIPT and 'include/PS2IOSMetalHost.h' in SCRIPT
@@ -239,6 +252,8 @@ for detail in (
     "hashlib.sha256",
     "libPOCKETSTATION_PS2_HOST_ADAPTER.a",
     "Required PS2 artifact is absent from SHA256SUMS.txt",
+    "PS2-LINK-SMOKE-REPORT.txt",
+    "Final-link smoke: SUCCESS",
 ):
     assert detail in ARTIFACT_VERIFIER, f"artifact verifier missing check: {detail}"
 assert "bash -n scripts/build-ps2-nojit-ios.sh" in PS2_WORKFLOW
