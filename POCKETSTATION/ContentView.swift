@@ -523,6 +523,11 @@ struct SettingsPanel: View {
   let hasAccess = source.startAccessingSecurityScopedResource()
   defer { if hasAccess { source.stopAccessingSecurityScopedResource() } }
   do {
+   let extensionName = source.pathExtension.lowercased()
+   guard extensionName == "bin" || extensionName == "rom" else {
+    ps2BIOSMessage = "BIOS PS2 должен иметь расширение .bin или .rom."
+    return
+   }
    let attributes = try FileManager.default.attributesOfItem(atPath: source.path)
    guard let size = (attributes[.size] as? NSNumber)?.intValue,
          size >= 512 * 1024, size <= 16 * 1024 * 1024 else {
@@ -559,7 +564,7 @@ struct SettingsPanel: View {
   case "NES": return "FCEUmm • встроено"
   case "SNES": return "Snes9x • встроено"
   case "Sega Mega Drive", "Game Gear", "Sega Master System", "SG-1000": return "Genesis Plus GX • встроено"
-  case "PlayStation 2": return "PCSX2 arm64 • собрано, не встроено"
+  case "PlayStation 2": return "PCSX2 arm64 • сборка проверяется"
   case "PlayStation Vita": return "No-JIT backend • исследуется"
   default: return "Libretro • встроено"
   }
