@@ -15,9 +15,6 @@
 
 namespace
 {
-__strong PS2MetalRenderView* s_render_view = nil;
-std::mutex s_render_view_mutex;
-
 void OnMainThread(dispatch_block_t block)
 {
     if ([NSThread isMainThread])
