@@ -333,7 +333,10 @@ assert "PS2-LINK-DEPENDENCIES.txt" in XCCONFIG_GENERATOR
 assert "OTHER_LDFLAGS = $(inherited)" in XCCONFIG_GENERATOR
 assert "configFiles:" in PROJECT_SPEC and "POCKETSTATION/PS2Runtime.xcconfig" in PROJECT_SPEC
 assert "POCKETSTATION/Resources/PS2" in PROJECT_SPEC
+assert "type: folder" in PROJECT_SPEC, "PCSX2 resources must retain their PS2 subdirectory in the app bundle"
 assert 'generate-ps2-xcconfig.py build/ps2-nojit POCKETSTATION/PS2Runtime.xcconfig' in IPA_WORKFLOW
 assert 'ditto build/ps2-nojit/resources POCKETSTATION/Resources/PS2' in IPA_WORKFLOW
+assert "Verify native PS2 linkage and bundled runtime resources" in IPA_WORKFLOW
+assert "_ps2_host_initialize" in IPA_WORKFLOW and "GameIndex.yaml" in IPA_WORKFLOW
 print("PS2 bootstrap contract: PASS")
 print(f"Validated {len(required_api)} public APIs, BIOS/ISO guards, no-JIT policy, sandbox restore and VM lifecycle.")
