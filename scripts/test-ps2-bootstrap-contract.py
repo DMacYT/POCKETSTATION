@@ -59,6 +59,14 @@ assert "fs::canonical(fs::path(iso_path)" in SOURCE
 assert "VMManager::IsDiscFileName(canonical_disc)" in SOURCE
 assert "CDVD_SourceType::Iso" in SOURCE
 
+# PS2 import must preserve related CUE/BIN tracks and multi-disc playlists.
+GAME_LIBRARY = (ROOT / "POCKETSTATION/GameLibrary.swift").read_text()
+assert 'if system == "PlayStation 2"' in GAME_LIBRARY
+assert '["iso", "chd"]' in GAME_LIBRARY
+assert 'pathExtension.lowercased() == "cue"' in GAME_LIBRARY
+assert 'pathExtension.lowercased() == "m3u"' in GAME_LIBRARY
+assert 'storedFilename: batchFolder + "/" + name' in GAME_LIBRARY
+
 # VM lifecycle must remain on the coordinator-owned CPU worker.
 assert "CPUThreadInitialize()" in COORDINATOR
 assert "VMManager::Initialize" in COORDINATOR
