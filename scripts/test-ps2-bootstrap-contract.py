@@ -111,6 +111,11 @@ assert "CreateBootParameters" in BRIDGE_SOURCE
 assert "s_vm.Start" in BRIDGE_SOURCE
 assert "previous_state == PocketStation::PS2::RuntimeState::Stopped" in BRIDGE_SOURCE
 assert "s_vm.Join();" in BRIDGE_SOURCE
+COORDINATOR_HEADER = (ROOT / "native/ps2/VMCoordinator.hpp").read_text()
+join_body = COORDINATOR[COORDINATOR.index("void VMCoordinator::Join()"):COORDINATOR.index("void VMCoordinator::WorkerMain")]
+assert "std::lock_guard<std::mutex> lock(m_lifecycle_mutex);" in join_body
+assert "m_worker.join();" in join_body
+assert "worker = std::move(m_worker);" not in join_body, "Join must not permit Start while previous VM worker is unwinding"
 assert "s_vm.RequestStop" in BRIDGE_SOURCE
 assert "s_vm.Join" in BRIDGE_SOURCE
 for state in ("Stopped", "Starting", "Running", "Stopping", "Failed"):
