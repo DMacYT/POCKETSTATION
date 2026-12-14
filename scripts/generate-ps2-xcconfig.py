@@ -18,7 +18,7 @@ seen = set()
 for line in dependencies.read_text().splitlines():
     if not line.strip():
         continue
-    name, *rest = line.split("\\t", 1)
+    name, *rest = line.split("\t", 1)
     if name in seen:
         continue
     seen.add(name)
@@ -43,8 +43,8 @@ link_tokens = [f'"{path}"' for _, path in entries]
 link_tokens.extend(flags)
 output.parent.mkdir(parents=True, exist_ok=True)
 output.write_text(
-    "// Generated from the verified PS2 final-link command. Do not edit by hand.\\n"
-    "OTHER_LDFLAGS = $(inherited) " + " ".join(link_tokens) + "\\n"
-    "LIBRARY_SEARCH_PATHS = $(inherited) $(TOOLCHAIN_DIR)/usr/lib/swift/$(PLATFORM_NAME) /usr/lib/swift\\n"
+    "// Generated from the verified PS2 final-link command. Do not edit by hand.\n"
+    "OTHER_LDFLAGS = $(inherited) " + " ".join(link_tokens) + "\n"
+    "LIBRARY_SEARCH_PATHS = $(inherited) $(TOOLCHAIN_DIR)/usr/lib/swift/$(PLATFORM_NAME) /usr/lib/swift\n"
 )
 print(f"Generated {output}: {len(entries)} ordered PS2 archives and {len(flags)} system linker flags.")
