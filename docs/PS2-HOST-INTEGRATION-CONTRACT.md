@@ -28,6 +28,18 @@ Do not copy upstream `ios_main.mm` into the app. It creates its own UIApplicatio
 9. Initialize the VM, transition to Running, execute until stop/shutdown, then call VM shutdown and CPU-thread shutdown on the same worker.
 10. On teardown, drain/reset the CPU task queue, stop audio, release the SDL Metal view/window and detach callbacks before allowing a subsequent boot.
 
+## Implemented bootstrap layer (native, compile-gated)
+
+`native/ps2/HostBootstrap.cpp` now provides the first POCKETSTATION-owned bootstrap primitive:
+
+- Canonicalizes the app-provided writable data root and read-only bundled resource root.
+- Creates the PCSX2 data folders (BIOS, ISO, logs, memory cards, save states, snapshots, cheats, patches, cache, covers, game settings, textures, input profiles, videos, INI, user resources and debugger data).
+- Populates the `EmuFolders` paths instead of relying on upstream Documents-directory assumptions.
+- Loads or seeds `PCSX2.ini`, then forcibly writes `EEMode/IOPMode/VU0Mode/VU1Mode=iv2` and disables the Arm64 dynarec preference.
+- Installs the settings interface as the PCSX2 base layer only after its directories and INI are ready.
+
+The settings object intentionally has process lifetime: this pinned PCSX2 revision exposes a one-way `SetBaseSettingsLayer` API and no supported detach operation. Reinitialization with a different data root is rejected rather than leaving PCSX2 with a dangling settings pointer. The helper is compiled into the native adapter archive; it is not yet called from the POCKETSTATION app, because the Swift/Objective-C++ boot bridge and real app-target linkage remain outstanding.
+
 ## Host API implementation checklist
 
 The pinned `pcsx2/Host.h` declares a larger API than the current minimal adapter. Implement and test each callback according to actual call sites; do not add no-op definitions merely to silence the linker.
