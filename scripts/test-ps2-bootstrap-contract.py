@@ -113,6 +113,10 @@ assert "previous_state == PocketStation::PS2::RuntimeState::Stopped" in BRIDGE_S
 assert "s_vm.Join();" in BRIDGE_SOURCE
 assert "s_vm.RequestStop" in BRIDGE_SOURCE
 assert "s_vm.Join" in BRIDGE_SOURCE
+for state in ("Stopped", "Starting", "Running", "Stopping", "Failed"):
+    assert f"RuntimeState::{state}) ==" in BRIDGE_SOURCE, f"runtime-state ABI mapping missing: {state}"
+assert "PS2BridgeCHeaderSmoke.c" in SCRIPT
+assert "pocketstation-host/PS2BridgeCHeaderSmoke.c" in SCRIPT
 
 # Bootstrap must be compiled into the adapter archive, not merely copied.
 assert "pocketstation-host/HostBootstrap.cpp" in SCRIPT
