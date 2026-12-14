@@ -67,6 +67,13 @@ assert 'pathExtension.lowercased() == "cue"' in GAME_LIBRARY
 assert 'pathExtension.lowercased() == "m3u"' in GAME_LIBRARY
 assert 'storedFilename: batchFolder + "/" + name' in GAME_LIBRARY
 
+# PS2 import rejects colliding filenames and incomplete CUE/M3U disc sets.
+assert "normalizedNames.insert(normalized).inserted" in GAME_LIBRARY
+assert "let validCueFiles = cueFiles.filter" in GAME_LIBRARY
+assert "referenced.allSatisfy { reference in" in GAME_LIBRARY
+assert "let validPlaylists = playlists.filter" in GAME_LIBRARY
+assert "copiedNames.contains(where: { $0.caseInsensitiveCompare(reference) == .orderedSame })" in GAME_LIBRARY
+
 # VM lifecycle must remain on the coordinator-owned CPU worker.
 assert "CPUThreadInitialize()" in COORDINATOR
 assert "VMManager::Initialize" in COORDINATOR
