@@ -33,6 +33,12 @@ typedef enum PS2HostRuntimeState {
     PS2_HOST_FAILED = 4
 } PS2HostRuntimeState;
 
+// Initialize iOS AVAudioSession and SDL3 audio/gamepad before the PCSX2 bootstrap.
+// This intentionally does not create an SDL video window; Metal uses the SwiftUI view.
+int ps2_host_initialize_platform(char* error_buffer, size_t error_capacity);
+// Call only after the VM worker has stopped and joined.
+void ps2_host_shutdown_platform(void);
+
 // Call initialize once with the app-owned PS2 data folder and bundled resources.
 // PrepareRuntime must be called only after the SDL/Metal host surface and audio
 // backend have been initialized by the iOS frontend.
