@@ -23,11 +23,16 @@ targets:
   POCKETSTATION:
     type: application
     platform: iOS
+    configFiles:
+      Release: POCKETSTATION/PS2Runtime.xcconfig
     sources:
       - path: POCKETSTATION
         excludes:
           - Cores/**
+          - Resources/**
       - path: POCKETSTATION/Cores
+        buildPhase: resources
+      - path: POCKETSTATION/Resources/PS2
         buildPhase: resources
     dependencies:
       - package: ZIPFoundation
