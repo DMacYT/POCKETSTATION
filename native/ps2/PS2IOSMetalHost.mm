@@ -113,7 +113,9 @@ extern "C" void ps2_metal_host_clear_render_view(void)
 
 // PCSX2 asks the host for the render target on the VM/GS startup path. The
 // UIView is SwiftUI-owned; UIKit access and geometry reads stay on main.
-std::optional<WindowInfo> Host::AcquireRenderWindow(bool)
+namespace Host
+{
+std::optional<WindowInfo> AcquireRenderWindow(bool)
 {
     __block WindowInfo info = {};
     __block bool available = false;
@@ -142,8 +144,9 @@ std::optional<WindowInfo> Host::AcquireRenderWindow(bool)
     return info;
 }
 
-void Host::ReleaseRenderWindow()
+void ReleaseRenderWindow()
 {
     // SwiftUI owns the UIView. GSDeviceMTL releases its retained CAMetalLayer
     // reference; the host view remains mounted until the emulator screen closes.
 }
+} // namespace Host
