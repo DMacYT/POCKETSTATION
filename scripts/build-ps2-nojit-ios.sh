@@ -35,7 +35,7 @@ adapter_target = root / "src/cpp/pocketstation-host"
 if not (adapter_source / "VMCoordinator.cpp").is_file() or not (adapter_source / "VMCoordinator.hpp").is_file():
     raise SystemExit("POCKETSTATION PS2 host adapter sources are missing")
 adapter_target.mkdir(parents=True, exist_ok=True)
-for name in ("VMCoordinator.cpp", "VMCoordinator.hpp"):
+for name in ("VMCoordinator.cpp", "VMCoordinator.hpp", "HostRuntime.cpp"):
     (adapter_target / name).write_bytes((adapter_source / name).read_bytes())
 
 darwin = root / "src/cpp/common/Darwin/DarwinMisc.cpp"
@@ -171,7 +171,12 @@ adapter_cmake = '''
 # POCKETSTATION-owned VM worker; host callbacks/render/audio are supplied by the
 # eventual POCKETSTATION host and are deliberately not borrowed from ios_main.mm.
 if(NOT TARGET POCKETSTATION_PS2_HOST_ADAPTER)
-    add_library(POCKETSTATION_PS2_HOST_ADAPTER STATIC pocketstation-host/VMCoordinator.cpp)
+    add_library(POCKETSTATION_PS2_HOST_ADAPTER STATIC
+        pocketstation-host/VMCoordinator.cpp
+        pocketstation-host/HostRuntime.cpp
+        HostCpuQueue.cpp
+        HostSettings.cpp
+    )
     target_link_libraries(POCKETSTATION_PS2_HOST_ADAPTER PRIVATE PCSX2)
     target_include_directories(POCKETSTATION_PS2_HOST_ADAPTER PRIVATE
         ${CMAKE_SOURCE_DIR}
@@ -191,6 +196,8 @@ if "POCKETSTATION_PS2_HOST_ADAPTER" not in cmake_text:
     cmake_file.write_text(cmake_text)
 if "add_library(POCKETSTATION_PS2_HOST_ADAPTER STATIC" not in cmake_text:
     raise SystemExit("Host adapter CMake target was not added")
+if "pocketstation-host/HostRuntime.cpp" not in cmake_text or "HostCpuQueue.cpp" not in cmake_text or "HostSettings.cpp" not in cmake_text:
+    raise SystemExit("Host adapter CMake audit failed: CPU queue/settings sources are missing")
 
 print("POCKETSTATION No-JIT audit passed: EE, IOP, VU0 and VU1 JIT modes are clamped to IV2.")
 print("iOS app target language audit passed: Objective-C and Objective-C++ enabled.")
@@ -241,7 +248,8 @@ cp "$HOST_ADAPTER_LIBRARY" "$ARTIFACT_DIR/libPOCKETSTATION_PS2_HOST_ADAPTER.a"
   echo "POCKETSTATION VM coordinator: COMPILED against pinned PCSX2 headers"
   echo "Archive: libPOCKETSTATION_PS2_HOST_ADAPTER.a"
   echo "Integration: NOT linked into POCKETSTATION IPA"
-  echo "Missing runtime work: host callbacks, settings bootstrap, Metal surface, SDL/audio/input"
+  echo "Included host support: CPU-thread pump, deferred CPU queue, settings persistence"
+  echo "Missing runtime work: remaining host callbacks, settings bootstrap, Metal surface, SDL/audio/input"
 } > "$ARTIFACT_DIR/POCKETSTATION-HOST-ADAPTER-REPORT.txt"
 
 # Collect static dependencies emitted by the PCSX2 target's build graph.
