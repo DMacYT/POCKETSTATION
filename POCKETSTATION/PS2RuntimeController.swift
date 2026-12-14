@@ -211,15 +211,10 @@ struct PS2RuntimePanel: View {
     let gameURL: URL
     @AppStorage("ps_fastBoot") private var fastBoot = true
     @StateObject private var controller = PS2RuntimeController()
+    @State private var showingGameScreen = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            PS2MetalHostView()
-                .frame(height: 210)
-                .background(Color.black)
-                .clipShape(RoundedRectangle(cornerRadius: 12))
-                .overlay(RoundedRectangle(cornerRadius: 12).stroke(.white.opacity(0.1), lineWidth: 1))
-
             Text(controller.status)
                 .font(.system(size: 11))
                 .foregroundStyle(.secondary)
@@ -228,34 +223,80 @@ struct PS2RuntimePanel: View {
             Toggle("Быстрый запуск", isOn: $fastBoot)
                 .font(.system(size: 12, weight: .medium))
                 .tint(.red)
-                .disabled(controller.isStarting || controller.isRunning)
 
-            PS2TouchControllerView(isEnabled: controller.isRunning)
-
-            if controller.isRunning || controller.isStarting {
-                Button(role: .destructive) {
-                    controller.stopGame()
-                } label: {
-                    Label(controller.isStarting ? "Отменить / остановить" : "Остановить игру", systemImage: "stop.fill")
-                        .font(.system(size: 14, weight: .bold))
-                        .frame(maxWidth: .infinity)
-                        .padding(13)
-                        .background(Color.red.opacity(0.16), in: RoundedRectangle(cornerRadius: 12))
-                }
-            } else {
-                Button {
-                    controller.startGame(at: gameURL, fastBoot: fastBoot)
-                } label: {
-                    Label("Запустить PS2", systemImage: "play.fill")
-                        .font(.system(size: 14, weight: .bold))
-                        .foregroundStyle(.white)
-                        .frame(maxWidth: .infinity)
-                        .padding(14)
-                        .background(Color.red, in: RoundedRectangle(cornerRadius: 12))
-                }
-                .disabled(!FileManager.default.fileExists(atPath: gameURL.path))
+            Button {
+                showingGameScreen = true
+            } label: {
+                Label("Открыть игровой экран PS2", systemImage: "play.fill")
+                    .font(.system(size: 14, weight: .bold))
+                    .foregroundStyle(.white)
+                    .frame(maxWidth: .infinity)
+                    .padding(14)
+                    .background(Color.red, in: RoundedRectangle(cornerRadius: 12))
             }
+            .disabled(!FileManager.default.fileExists(atPath: gameURL.path))
         }
+        .fullScreenCover(isPresented: $showingGameScreen) {
+            PS2GameScreen(title: gameURL.deletingPathExtension().lastPathComponent,
+                          gameURL: gameURL, fastBoot: fastBoot, controller: controller)
+        }
+    }
+}
+
+private struct PS2GameScreen: View {
+    let title: String
+    let gameURL: URL
+    let fastBoot: Bool
+    @ObservedObject var controller: PS2RuntimeController
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        ZStack {
+            Color.black.ignoresSafeArea()
+            VStack(spacing: 10) {
+                HStack {
+                    Text(title)
+                        .font(.system(size: 14, weight: .bold))
+                        .lineLimit(1)
+                    Spacer()
+                    Button("Закрыть") { dismiss() }
+                        .font(.system(size: 12, weight: .semibold))
+                }
+                .foregroundStyle(.white)
+
+                PS2MetalHostView()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(Color.black)
+                    .clipShape(RoundedRectangle(cornerRadius: 10))
+                    .overlay(RoundedRectangle(cornerRadius: 10).stroke(.white.opacity(0.12), lineWidth: 1))
+
+                Text(controller.status)
+                    .font(.system(size: 10))
+                    .foregroundStyle(.white.opacity(0.72))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .lineLimit(2)
+
+                PS2TouchControllerView(isEnabled: controller.isRunning)
+
+                if controller.isStarting || controller.isRunning {
+                    Button(role: .destructive) {
+                        controller.stopGame()
+                    } label: {
+                        Label(controller.isStarting ? "Отменить запуск" : "Остановить игру",
+                              systemImage: "stop.fill")
+                            .font(.system(size: 13, weight: .bold))
+                            .frame(maxWidth: .infinity)
+                            .padding(12)
+                            .background(Color.red.opacity(0.18), in: RoundedRectangle(cornerRadius: 11))
+                    }
+                }
+            }
+            .padding(.horizontal, 12)
+            .padding(.top, 10)
+            .padding(.bottom, 8)
+        }
+        .preferredColorScheme(.dark)
+        .onAppear { controller.startGame(at: gameURL, fastBoot: fastBoot) }
         .onDisappear {
             if controller.isStarting || controller.isRunning {
                 controller.stopGame()
@@ -263,7 +304,6 @@ struct PS2RuntimePanel: View {
         }
     }
 }
-
 
 private struct PS2TouchControllerView: View {
     let isEnabled: Bool
