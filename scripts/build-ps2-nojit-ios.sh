@@ -150,6 +150,10 @@ if(NOT TARGET POCKETSTATION_PS2_HOST_ADAPTER)
         HostSettings.cpp
     )
     target_link_libraries(POCKETSTATION_PS2_HOST_ADAPTER PRIVATE PCSX2)
+    # The upstream PCSX2 targets disable C++ exceptions globally. The POCKETSTATION
+    # worker uses guarded lifecycle cleanup, so explicitly re-enable exceptions
+    # for this adapter target only.
+    target_compile_options(POCKETSTATION_PS2_HOST_ADAPTER PRIVATE -fexceptions)
     target_include_directories(POCKETSTATION_PS2_HOST_ADAPTER PRIVATE
         ${CMAKE_SOURCE_DIR}
         ${CMAKE_SOURCE_DIR}/common
@@ -170,6 +174,8 @@ if "POCKETSTATION_PS2_HOST_ADAPTER" not in cmake_text:
     cmake_file.write_text(cmake_text)
 if "add_library(POCKETSTATION_PS2_HOST_ADAPTER STATIC" not in cmake_text:
     raise SystemExit("Host adapter CMake target was not added")
+if "target_compile_options(POCKETSTATION_PS2_HOST_ADAPTER PRIVATE -fexceptions)" not in cmake_text:
+    raise SystemExit("Host adapter CMake audit failed: C++ exceptions are disabled")
 if "pocketstation-host/HostRuntime.cpp" not in cmake_text or "pocketstation-host/HostBootstrap.cpp" not in cmake_text or "pocketstation-host/HostCallbacks.cpp" not in cmake_text or "HostCpuQueue.cpp" not in cmake_text or "HostSettings.cpp" not in cmake_text:
     raise SystemExit("Host adapter CMake audit failed: CPU queue/settings sources are missing")
 
