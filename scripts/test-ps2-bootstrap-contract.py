@@ -363,7 +363,7 @@ for manifest in ("PS2-LINK-DEPENDENCIES.txt", "PS2-LINK-SYSTEM-FLAGS.txt", "PS2-
 assert "PS2-LINK-DEPENDENCIES.txt" in ARTIFACT_VERIFIER
 for symbol in ("ps2_host_pump_events", "ps2_host_touch_button", "ps2_host_touch_axis"):
     assert f'"{symbol}"' in ARTIFACT_VERIFIER, f"artifact verifier omits public touch/event API: {symbol}"
-assert "actual linker order" in ARTIFACT_VERIFIER
+assert "exact archive order extracted from the successful" in ARTIFACT_VERIFIER, "artifact verifier must preserve the real final-link archive order"
 assert "resources/GameIndex.yaml" in ARTIFACT_VERIFIER
 assert "PS2-LINK-DEPENDENCIES.txt" in LINK_EXTRACTOR and "POCKETSTATION_PS2_LINK_SMOKE" in LINK_EXTRACTOR
 assert "libPCSX2.a" in LINK_EXTRACTOR and "libPOCKETSTATION_PS2_HOST_ADAPTER.a" in LINK_EXTRACTOR
