@@ -113,6 +113,46 @@ missing_languages = [language for language in required_languages if language not
 if missing_languages:
     raise SystemExit("iOS CMake language audit failed: " + repr(missing_languages))
 
+# Add a separately-built POCKETSTATION VM coordinator archive. It is intentionally
+# not linked into iPSX2.app: this milestone verifies the native adapter against
+# the pinned PCSX2 headers without importing the upstream app lifecycle.
+adapter_marker = "add_subdirectory(pcsx2)"
+adapter_cmake = '''
+# POCKETSTATION-owned VM worker; host callbacks/render/audio are supplied by the
+# eventual POCKETSTATION host and are deliberately not borrowed from ios_main.mm.
+if(NOT TARGET POCKETSTATION_PS2_HOST_ADAPTER)
+    add_library(POCKETSTATION_PS2_HOST_ADAPTER STATIC
+        pocketstation-host/VMCoordinator.cpp
+        pocketstation-host/HostRuntime.cpp
+        HostCpuQueue.cpp
+        HostSettings.cpp
+    )
+    target_link_libraries(POCKETSTATION_PS2_HOST_ADAPTER PRIVATE PCSX2)
+    target_include_directories(POCKETSTATION_PS2_HOST_ADAPTER PRIVATE
+        ${CMAKE_SOURCE_DIR}
+        ${CMAKE_SOURCE_DIR}/common
+        ${CMAKE_SOURCE_DIR}/pcsx2
+    )
+    set_target_properties(POCKETSTATION_PS2_HOST_ADAPTER PROPERTIES
+        CXX_STANDARD 20
+        CXX_STANDARD_REQUIRED YES
+    )
+endif()
+'''
+if cmake_text.count(adapter_marker) != 1:
+    raise SystemExit("Host adapter CMake patch failed: expected one PCSX2 target declaration")
+if "POCKETSTATION_PS2_HOST_ADAPTER" not in cmake_text:
+    cmake_text = cmake_text.replace(adapter_marker, adapter_marker + "\n" + adapter_cmake, 1)
+    cmake_file.write_text(cmake_text)
+if "add_library(POCKETSTATION_PS2_HOST_ADAPTER STATIC" not in cmake_text:
+    raise SystemExit("Host adapter CMake target was not added")
+if "pocketstation-host/HostRuntime.cpp" not in cmake_text or "HostCpuQueue.cpp" not in cmake_text or "HostSettings.cpp" not in cmake_text:
+    raise SystemExit("Host adapter CMake audit failed: CPU queue/settings sources are missing")
+
+print("POCKETSTATION No-JIT audit passed: EE, IOP, VU0 and VU1 JIT modes are clamped to IV2.")
+print("iOS app target language audit passed: Objective-C and Objective-C++ enabled.")
+PY
+
 # The pinned upstream SwiftUI target declares Swift 6.0. Xcode 16.4 diagnoses
 # Timer closures as Sendable, so UI state mutations must hop explicitly to MainActor.
 # Apply narrow, exact compatibility patches rather than weakening concurrency checking.
@@ -161,46 +201,6 @@ if text.count(old) != 1:
     raise SystemExit("Swift 6 compatibility patch failed: GamepadSettingsView capture block changed")
 gamepad.write_text(text.replace(old, new, 1))
 print("Swift 6 MainActor callback audit passed for the two upstream Timer closures.")
-PY
-
-# Add a separately-built POCKETSTATION VM coordinator archive. It is intentionally
-# not linked into iPSX2.app: this milestone verifies the native adapter against
-# the pinned PCSX2 headers without importing the upstream app lifecycle.
-adapter_marker = "add_subdirectory(pcsx2)"
-adapter_cmake = '''
-# POCKETSTATION-owned VM worker; host callbacks/render/audio are supplied by the
-# eventual POCKETSTATION host and are deliberately not borrowed from ios_main.mm.
-if(NOT TARGET POCKETSTATION_PS2_HOST_ADAPTER)
-    add_library(POCKETSTATION_PS2_HOST_ADAPTER STATIC
-        pocketstation-host/VMCoordinator.cpp
-        pocketstation-host/HostRuntime.cpp
-        HostCpuQueue.cpp
-        HostSettings.cpp
-    )
-    target_link_libraries(POCKETSTATION_PS2_HOST_ADAPTER PRIVATE PCSX2)
-    target_include_directories(POCKETSTATION_PS2_HOST_ADAPTER PRIVATE
-        ${CMAKE_SOURCE_DIR}
-        ${CMAKE_SOURCE_DIR}/common
-        ${CMAKE_SOURCE_DIR}/pcsx2
-    )
-    set_target_properties(POCKETSTATION_PS2_HOST_ADAPTER PROPERTIES
-        CXX_STANDARD 20
-        CXX_STANDARD_REQUIRED YES
-    )
-endif()
-'''
-if cmake_text.count(adapter_marker) != 1:
-    raise SystemExit("Host adapter CMake patch failed: expected one PCSX2 target declaration")
-if "POCKETSTATION_PS2_HOST_ADAPTER" not in cmake_text:
-    cmake_text = cmake_text.replace(adapter_marker, adapter_marker + "\n" + adapter_cmake, 1)
-    cmake_file.write_text(cmake_text)
-if "add_library(POCKETSTATION_PS2_HOST_ADAPTER STATIC" not in cmake_text:
-    raise SystemExit("Host adapter CMake target was not added")
-if "pocketstation-host/HostRuntime.cpp" not in cmake_text or "HostCpuQueue.cpp" not in cmake_text or "HostSettings.cpp" not in cmake_text:
-    raise SystemExit("Host adapter CMake audit failed: CPU queue/settings sources are missing")
-
-print("POCKETSTATION No-JIT audit passed: EE, IOP, VU0 and VU1 JIT modes are clamped to IV2.")
-print("iOS app target language audit passed: Objective-C and Objective-C++ enabled.")
 PY
 
 # This builds the PCSX2 engine library only, not the upstream iPSX2 app.
