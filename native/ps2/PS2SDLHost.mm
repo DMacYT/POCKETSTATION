@@ -103,6 +103,15 @@ extern "C" int ps2_host_initialize_platform(char* error_buffer, size_t error_cap
     return 1;
 }
 
+extern "C" void ps2_host_pump_events(void)
+{
+    // SDL event pumping is kept on the iOS main thread; Swift calls this from
+    // its main-actor VM monitor so GameController state stays current.
+    std::lock_guard<std::mutex> lock(s_platform_mutex);
+    if (s_platform_initialized && [NSThread isMainThread])
+        SDL_PumpEvents();
+}
+
 extern "C" void ps2_host_shutdown_platform(void)
 {
     std::lock_guard<std::mutex> lock(s_platform_mutex);
