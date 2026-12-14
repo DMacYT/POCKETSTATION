@@ -43,6 +43,20 @@ Do not copy upstream `ios_main.mm` into the app. It creates its own UIApplicatio
 
 The settings object intentionally has process lifetime: this pinned PCSX2 revision exposes a one-way `SetBaseSettingsLayer` API and no supported detach operation. Reinitialization with a different data root is rejected rather than leaving PCSX2 with a dangling settings pointer. The helper is compiled into the native adapter archive; it is not yet called from the POCKETSTATION app, because the Swift/Objective-C++ boot bridge and real app-target linkage remain outstanding.
 
+## Host callback bridge (native adapter)
+
+`native/ps2/HostServices.hpp` defines the callback table that the future Objective-C++ bridge will register. `HostCallbacks.cpp` currently routes asynchronous information/error messages, confirmation, reset requests, display resize, game-list refresh, VM shutdown, URL opening and clipboard access through that table.
+
+Safety behavior is intentionally conservative:
+
+- A confirmation without a registered UI handler returns `false`; it never auto-accepts.
+- A reset request without an app handler returns `false`.
+- A VM shutdown without an app handler falls back to a stop request on the CPU thread.
+- Messages fall back to the PCSX2 console; URL/clipboard requests do not pretend to succeed.
+- Progress currently uses PCSX2's null progress callback until a cancellable SwiftUI progress surface is connected.
+
+This closes part of the native Host API surface, but the callback table is not yet registered by POCKETSTATION and the render, SDL, audio and input services are still unimplemented. Do not treat the callbacks as a working app bridge yet.
+
 ## Host API implementation checklist
 
 The pinned `pcsx2/Host.h` declares a larger API than the current minimal adapter. Implement and test each callback according to actual call sites; do not add no-op definitions merely to silence the linker.
