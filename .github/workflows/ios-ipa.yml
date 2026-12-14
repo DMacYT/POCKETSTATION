@@ -17,12 +17,24 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  build-ps2:
+    name: Build verified PS2 runtime artifacts
+    uses: ./.github/workflows/ps2-nojit-core.yml
+
   build:
+    needs: build-ps2
     runs-on: macos-15
     timeout-minutes: 90
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Download verified PS2 ARM64 build
+        uses: actions/download-artifact@v4
+        with:
+          name: pocketstation-ps2-nojit-arm64
+          path: build/ps2-nojit
+      - name: Verify PS2 artifact before building IPA
+        run: python3 scripts/verify-ps2-artifact.py build/ps2-nojit
       - name: Validate PS2 native bridge and bootstrap contracts
         run: python3 scripts/test-ps2-bootstrap-contract.py
       - name: Select Xcode
