@@ -453,8 +453,7 @@ fi
   echo "Runtime proof: NOT PERFORMED; no game boot or FPS claim"
 } > "$ARTIFACT_DIR/PS2-CORE-REPORT.txt"
 
-# Hash every artifact produced so far, excluding the manifest itself.
-find "$ARTIFACT_DIR" -type f ! -name 'SHA256SUMS.txt' -exec shasum -a 256 {} \; > "$ARTIFACT_DIR/SHA256SUMS.txt"
+# SHA-256 manifest is generated after every artifact/report has been staged.
 file "$ARTIFACT_DIR/libPCSX2.a"
 # Build the complete upstream iPSX2 iOS app as a separate reference artifact.
 # This intentionally does NOT embed its app entry point into POCKETSTATION. It validates
@@ -487,7 +486,9 @@ ditto "$UPSTREAM_APP" "$ARTIFACT_DIR/upstream-reference/iPSX2.app"
   echo "Role: reference-only; NOT embedded in POCKETSTATION"
   echo "Contains upstream app entry point and lifecycle; do not merge as a second app."
 } > "$ARTIFACT_DIR/UPSTREAM-APP-REFERENCE-REPORT.txt"
-find "$ARTIFACT_DIR/upstream-reference" -type f -exec shasum -a 256 {} \; >> "$ARTIFACT_DIR/SHA256SUMS.txt"
-shasum -a 256 "$ARTIFACT_DIR/UPSTREAM-APP-REFERENCE-REPORT.txt" >> "$ARTIFACT_DIR/SHA256SUMS.txt"
+# Generate the manifest only after the engine, adapter, reports, manifests and
+# upstream reference bundle are all present. The verifier requires every
+# required top-level artifact to be covered by this final checksum list.
+find "$ARTIFACT_DIR" -type f ! -name 'SHA256SUMS.txt' -exec shasum -a 256 {} \; > "$ARTIFACT_DIR/SHA256SUMS.txt"
 
 echo "PS2 engine and separate upstream iPSX2 reference app built. Neither proves POCKETSTATION runtime integration or game boot."
