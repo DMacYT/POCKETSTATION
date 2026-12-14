@@ -58,6 +58,60 @@ for field in ("report_message", "confirm_message", "request_vm_shutdown", "reque
     if field not in services_hpp:
         raise SystemExit("PS2 Host services table audit failed: missing " + field)
 
+# SDL's iOS event pump is main-thread-only. Keep controller state mutation on
+# PCSX2's VM thread by consuming the already-pumped queue with SDL_PeepEvents.
+sdl_input = root / "src/cpp/pcsx2/Input/SDLInputSource.cpp"
+sdl_text = sdl_input.read_text()
+if "#include <TargetConditionals.h>" not in sdl_text:
+    include_marker = '#include "Host.h"'
+    if sdl_text.count(include_marker) != 1:
+        raise SystemExit("SDL input main-thread patch failed: Host.h include marker not found")
+    sdl_text = sdl_text.replace(include_marker, include_marker +
+        '\n#ifdef __APPLE__\n#include <TargetConditionals.h>\n#endif', 1)
+old_poll = """void SDLInputSource::PollEvents()
+{
+#if defined(iPSX2_MACOS)
+	// [V34] On macOS native, AppKit forbids event pump from non-main threads.
+	// ios_main.mm's main loop already pumps SDL events; VM thread must skip.
+	return;
+#else
+	for (;;)
+	{
+		SDL_Event ev;
+		if (SDL_PollEvent(&ev))
+			ProcessSDLEvent(&ev);
+		else
+			break;
+	}
+#endif
+}"""
+new_poll = """void SDLInputSource::PollEvents()
+{
+#if defined(iPSX2_MACOS)
+	// macOS host pumps events from its main loop.
+	return;
+#elif defined(__APPLE__) && TARGET_OS_IPHONE
+	// POCKETSTATION: SDL_PumpEvents runs on UIKit's main thread. Consume the
+	// queued events here on the VM thread without calling SDL_PollEvent(), which
+	// would implicitly pump UIKit events from this worker thread.
+	SDL_Event ev;
+	while (SDL_PeepEvents(&ev, 1, SDL_GETEVENT, SDL_EVENT_FIRST, SDL_EVENT_LAST) > 0)
+		ProcessSDLEvent(&ev);
+#else
+	for (;;)
+	{
+		SDL_Event ev;
+		if (SDL_PollEvent(&ev))
+			ProcessSDLEvent(&ev);
+		else
+			break;
+	}
+#endif
+}"""
+if sdl_text.count(old_poll) != 1:
+    raise SystemExit("SDL input main-thread patch failed: expected exactly one PollEvents implementation")
+sdl_input.write_text(sdl_text.replace(old_poll, new_poll, 1))
+
 darwin = root / "src/cpp/common/Darwin/DarwinMisc.cpp"
 vm = root / "src/cpp/pcsx2/VMManager.cpp"
 
