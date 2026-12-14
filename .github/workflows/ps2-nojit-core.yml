@@ -16,7 +16,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: pocketstation-ps2-nojit-${{ github.ref }}
+  group: pocketstation-ps2-nojit-${{ github.ref }}-${{ github.sha }}
   cancel-in-progress: false
 
 jobs:
