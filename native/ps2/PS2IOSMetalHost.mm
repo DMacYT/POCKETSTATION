@@ -3,16 +3,16 @@
 // UIWindow, SceneDelegate, or SDL's application lifecycle.
 #import <UIKit/UIKit.h>
 #import <QuartzCore/CAMetalLayer.h>
+#import <Metal/Metal.h>
 
 #include "PS2IOSMetalHost.h"
 #include "common/WindowInfo.h"
+#include "pcsx2/Host.h"
 
 #include <dispatch/dispatch.h>
 #include <mutex>
 #include <optional>
 
-namespace
-{
 @interface PS2MetalRenderView : UIView
 @end
 
@@ -52,6 +52,8 @@ namespace
 }
 @end
 
+namespace
+{
 __strong PS2MetalRenderView* s_render_view = nil;
 std::mutex s_render_view_mutex;
 
