@@ -9,6 +9,7 @@
 #include "pcsx2/Input/InputManager.h"
 #include "pcsx2/CDVD/CDVDdiscReader.h"
 #include "common/FileSystem.h"
+#include "common/Error.h"
 #include "pcsx2/Host/AudioStream.h"
 #include <SDL3/SDL.h>
 #include <memory>
