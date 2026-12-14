@@ -139,13 +139,22 @@ void Host::RequestVMShutdown(bool allow_confirm, bool allow_save_state, bool def
         return;
     }
 
-    // Safe fallback: request a stop on the emulation thread. Never report a
-    // successful save or confirmation when no UI service exists.
-    Host::RunOnCPUThread([] {
-        const VMState state = VMManager::GetState();
-        if (state != VMState::Shutdown && state != VMState::Stopping)
-            VMManager::SetState(VMState::Stopping);
-    });
+    // Without an app lifecycle handler, only enqueue a stop while the VM is
+    // already executing and therefore guaranteed to pump the CPU task queue.
+    // During initialization there may be no safe pump yet, so fail closed.
+    const VMState state = VMManager::GetState();
+    if (state == VMState::Running || state == VMState::Paused || state == VMState::Resetting)
+    {
+        Host::RunOnCPUThread([] {
+            const VMState current = VMManager::GetState();
+            if (current != VMState::Shutdown && current != VMState::Stopping)
+                VMManager::SetState(VMState::Stopping);
+        });
+    }
+    else
+    {
+        Console.Warning("[POCKETSTATION] VM shutdown requested without a registered app lifecycle handler.");
+    }
 }
 
 std::unique_ptr<ProgressCallback> Host::CreateHostProgressCallback()
