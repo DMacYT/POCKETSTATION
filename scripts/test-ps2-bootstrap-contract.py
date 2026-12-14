@@ -98,9 +98,24 @@ assert "return false;" in CALLBACKS, "confirmation/reset callbacks must fail clo
 assert "CreateNullProgressCallback" in CALLBACKS, "progress fallback must be safe"
 assert "confirm_message" in SERVICES and "request_vm_shutdown" in SERVICES
 
+# A stable C ABI exposes the bootstrap and VM lifecycle to the future iOS host.
+BRIDGE_HEADER = (ROOT / "native/ps2/PS2Bridge.h").read_text()
+BRIDGE_SOURCE = (ROOT / "native/ps2/PS2Bridge.cpp").read_text()
+for symbol in (
+    "ps2_host_initialize", "ps2_host_prepare_runtime", "ps2_host_select_bios",
+    "ps2_host_start_game", "ps2_host_request_stop", "ps2_host_join",
+    "ps2_host_state", "ps2_host_set_callbacks", "ps2_host_clear_callbacks",
+):
+    assert symbol in BRIDGE_HEADER and symbol in BRIDGE_SOURCE, f"missing C ABI: {symbol}"
+assert "CreateBootParameters" in BRIDGE_SOURCE
+assert "s_vm.Start" in BRIDGE_SOURCE
+assert "s_vm.RequestStop" in BRIDGE_SOURCE
+assert "s_vm.Join" in BRIDGE_SOURCE
+
 # Bootstrap must be compiled into the adapter archive, not merely copied.
 assert "pocketstation-host/HostBootstrap.cpp" in SCRIPT
 assert "pocketstation-host/HostCallbacks.cpp" in SCRIPT
+assert "pocketstation-host/PS2Bridge.cpp" in SCRIPT
 assert "libPOCKETSTATION_PS2_HOST_ADAPTER.a" in SCRIPT
 assert "3rdparty/simpleini/include" in SCRIPT, "SimpleIni include path missing from adapter target"
 assert "target_compile_options(POCKETSTATION_PS2_HOST_ADAPTER PRIVATE -fexceptions)" in SCRIPT, "adapter exception handling must be enabled"
