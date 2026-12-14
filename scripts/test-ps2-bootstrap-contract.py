@@ -116,6 +116,14 @@ join_body = COORDINATOR[COORDINATOR.index("void VMCoordinator::Join()"):COORDINA
 assert "std::lock_guard<std::mutex> lock(m_lifecycle_mutex);" in join_body
 assert "m_worker.join();" in join_body
 assert "worker = std::move(m_worker);" not in join_body, "Join must not permit Start while previous VM worker is unwinding"
+# No C++ exception may unwind through Swift's imported C ABI.
+assert "GuardedCall" in BRIDGE_SOURCE
+assert "catch (const std::exception& exception)" in BRIDGE_SOURCE
+assert "Unknown exception in PS2 host bridge." in BRIDGE_SOURCE
+for function_name in ("ps2_host_request_stop", "ps2_host_join", "ps2_host_set_callbacks", "ps2_host_clear_callbacks"):
+    function_start = BRIDGE_SOURCE.index("void " + function_name)
+    function_end = BRIDGE_SOURCE.find("\n}", function_start) + 2
+    assert "catch (...)" in BRIDGE_SOURCE[function_start:function_end], f"C ABI exception guard missing: {function_name}"
 assert "s_vm.RequestStop" in BRIDGE_SOURCE
 assert "s_vm.Join" in BRIDGE_SOURCE
 for state in ("Stopped", "Starting", "Running", "Stopping", "Failed"):
