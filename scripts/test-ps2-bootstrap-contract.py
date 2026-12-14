@@ -59,7 +59,13 @@ assert "ResetCPUThreadQueue()" in COORDINATOR
 assert "catch (const std::exception& exception)" in COORDINATOR
 assert "VM cleanup also raised" in COORDINATOR
 
-# Host callbacks must fail closed when no app service is registered.\nfor symbol in ("ReportInfoAsync", "ReportErrorAsync", "ConfirmMessage", "RequestVMShutdown", "RequestResizeHostDisplay", "RefreshGameListAsync", "CancelGameListRefresh", "RequestResetSettings", "OpenURL", "CopyTextToClipboard", "CreateHostProgressCallback"):\n    assert f"Host::{symbol}" in CALLBACKS, f"missing host callback: {symbol}"\nassert "return false;" in CALLBACKS, "confirmation/reset callbacks must fail closed"\nassert "CreateNullProgressCallback" in CALLBACKS, "progress fallback must be safe"\nassert "confirm_message" in SERVICES and "request_vm_shutdown" in SERVICES\n\n# Bootstrap must be compiled into the adapter archive, not merely copied.
+# Host callbacks must fail closed when no app service is registered.
+for symbol in ("ReportInfoAsync", "ReportErrorAsync", "ConfirmMessage", "RequestVMShutdown", "RequestResizeHostDisplay", "RefreshGameListAsync", "CancelGameListRefresh", "RequestResetSettings", "OpenURL", "CopyTextToClipboard", "CreateHostProgressCallback"):
+    assert f"Host::{symbol}" in CALLBACKS, f"missing host callback: {symbol}"
+assert "return false;" in CALLBACKS, "confirmation/reset callbacks must fail closed"
+assert "CreateNullProgressCallback" in CALLBACKS, "progress fallback must be safe"
+assert "confirm_message" in SERVICES and "request_vm_shutdown" in SERVICES
+\n# Bootstrap must be compiled into the adapter archive, not merely copied.
 assert "pocketstation-host/HostBootstrap.cpp" in SCRIPT
 assert "pocketstation-host/HostCallbacks.cpp" in SCRIPT
 assert "libPOCKETSTATION_PS2_HOST_ADAPTER.a" in SCRIPT
