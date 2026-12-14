@@ -250,7 +250,7 @@ if(NOT TARGET POCKETSTATION_PS2_HOST_ADAPTER)
         ${CMAKE_SOURCE_DIR}/3rdparty/fmt/include
         ${CMAKE_SOURCE_DIR}/3rdparty/simpleini/include # INISettingsInterface includes SimpleIni.h directly
     )
-    set_source_files_properties(pocketstation-host/PS2IOSMetalHost.mm PROPERTIES COMPILE_FLAGS "-fobjc-arc")
+    set_source_files_properties(pocketstation-host/PS2IOSMetalHost.mm pocketstation-host/PS2MetalViewBridge.mm PROPERTIES COMPILE_FLAGS "-fobjc-arc")
     set_source_files_properties(pocketstation-host/PS2SDLHost.mm PROPERTIES COMPILE_FLAGS "-fobjc-arc")
     set_target_properties(POCKETSTATION_PS2_HOST_ADAPTER PROPERTIES
         CXX_STANDARD 20
