@@ -355,6 +355,8 @@ for resource in ("GameIndex.yaml", "patches.zip", "game_controller_db.txt", "cov
 for manifest in ("PS2-LINK-DEPENDENCIES.txt", "PS2-LINK-SYSTEM-FLAGS.txt", "PS2-LINK-COMMAND-AUDIT.txt"):
     assert manifest in ARTIFACT_VERIFIER, f"artifact verifier does not require {manifest}"
 assert "PS2-LINK-DEPENDENCIES.txt" in ARTIFACT_VERIFIER
+for symbol in ("ps2_host_pump_events", "ps2_host_touch_button", "ps2_host_touch_axis"):
+    assert f'"{symbol}"' in ARTIFACT_VERIFIER, f"artifact verifier omits public touch/event API: {symbol}"
 assert "actual linker order" in ARTIFACT_VERIFIER
 assert "resources/GameIndex.yaml" in ARTIFACT_VERIFIER
 assert "PS2-LINK-DEPENDENCIES.txt" in LINK_EXTRACTOR and "POCKETSTATION_PS2_LINK_SMOKE" in LINK_EXTRACTOR
