@@ -10,6 +10,7 @@
 
 #include <algorithm>
 #include <cstring>
+#include <iterator>
 #include <mutex>
 #include <string>
 
@@ -195,10 +196,10 @@ extern "C" int ps2_host_touch_axis(int axis, float value)
     if (!s_platform_initialized || !s_touch_joystick || axis < 0 ||
         axis >= static_cast<int>(std::size(kTouchAxes)))
         return 0;
-    const float normalized = std::clamp(value, -1.0f, 1.0f);
     const Sint16 scaled = axis >= 4
-        ? static_cast<Sint16>(SDL_JOYSTICK_AXIS_MIN + (normalized * 0.5f + 0.5f) * 65535.0f)
-        : static_cast<Sint16>(normalized * 32767.0f);
+        ? static_cast<Sint16>(SDL_JOYSTICK_AXIS_MIN +
+            std::clamp(value, 0.0f, 1.0f) * 65535.0f)
+        : static_cast<Sint16>(std::clamp(value, -1.0f, 1.0f) * 32767.0f);
     return SDL_SetJoystickVirtualAxis(s_touch_joystick, kTouchAxes[axis], scaled) ? 1 : 0;
 }
 
