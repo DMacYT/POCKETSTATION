@@ -11,6 +11,7 @@ int main(int argc, char**)
     {
         char error[256] = {};
         (void)ps2_host_initialize_platform(error, sizeof(error));
+        ps2_host_pump_events();
         (void)ps2_host_initialize(nullptr, nullptr, error, sizeof(error));
         (void)ps2_host_prepare_runtime(error, sizeof(error));
         (void)ps2_host_select_bios(nullptr, error, sizeof(error));
