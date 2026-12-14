@@ -95,7 +95,11 @@ new_poll = """void SDLInputSource::PollEvents()
 	// queued events here on the VM thread without calling SDL_PollEvent(), which
 	// would implicitly pump UIKit events from this worker thread.
 	SDL_Event ev;
-	while (SDL_PeepEvents(&ev, 1, SDL_GETEVENT, SDL_EVENT_FIRST, SDL_EVENT_LAST) > 0)
+	while (SDL_PeepEvents(&ev, 1, SDL_GETEVENT,
+		SDL_EVENT_JOYSTICK_AXIS_MOTION, SDL_EVENT_JOYSTICK_UPDATE_COMPLETE) > 0)
+		ProcessSDLEvent(&ev);
+	while (SDL_PeepEvents(&ev, 1, SDL_GETEVENT,
+		SDL_EVENT_GAMEPAD_AXIS_MOTION, SDL_EVENT_GAMEPAD_STEAM_HANDLE_UPDATED) > 0)
 		ProcessSDLEvent(&ev);
 #else
 	for (;;)
