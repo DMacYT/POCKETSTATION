@@ -964,6 +964,21 @@ struct EmulatorLaunchView: View {
                                 ("Проверка Libretro API", coreBinaryAvailable ? coreProbe : "Не выполнена")
                             ])
                             Text(core.note).font(.system(size: 12)).foregroundStyle(.secondary).padding(14).frame(maxWidth: .infinity, alignment: .leading).background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 13))
+                            if game.system == "PlayStation 2" {
+                                VStack(alignment: .leading, spacing: 9) {
+                                    Label("PS2 Metal Host", systemImage: "display")
+                                        .font(.system(size: 13, weight: .bold))
+                                    PS2MetalHostView()
+                                        .frame(height: 190)
+                                        .clipShape(RoundedRectangle(cornerRadius: 12))
+                                        .overlay(RoundedRectangle(cornerRadius: 12).stroke(.white.opacity(0.1), lineWidth: 1))
+                                    Text("Поверхность Metal и SwiftUI-мост подготовлены. Нативное ядро ещё не подключено к IPA, поэтому это окно пока не запускает игру.")
+                                        .font(.system(size: 11))
+                                        .foregroundStyle(.secondary)
+                                }
+                                .padding(13)
+                                .background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 14))
+                            }
                             if game.system == "Xbox (2001)" || game.system == "Xbox" {
                                 VStack(alignment: .leading, spacing: 8) {
                                     Label("Xbox пока не поддерживается без JIT", systemImage: "info.circle").font(.system(size: 13, weight: .bold))
