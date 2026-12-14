@@ -246,13 +246,16 @@ lipo "$LIBRARY" -verify_arch arm64
 # ones the current POCKETSTATION adapter already supplies. This is diagnostic:
 # missing callbacks are expected until the Metal/SDL/input/audio host is complete.
 xcrun nm -u "$LIBRARY" > "$BUILD_DIR/pcsx2-undefined-symbols.txt"
+# PCSX2 itself implements many Host namespace functions in Host.cpp. Include
+# those definitions as well as adapter definitions, otherwise the report would
+# incorrectly label core-internal references as missing frontend callbacks.
+xcrun nm -gU "$LIBRARY" > "$BUILD_DIR/pcsx2-defined-symbols.txt"
 xcrun nm -gU "$HOST_ADAPTER_LIBRARY" > "$BUILD_DIR/host-adapter-defined-symbols.txt"
-python3 - "$BUILD_DIR/pcsx2-undefined-symbols.txt" "$BUILD_DIR/host-adapter-defined-symbols.txt" "$BUILD_DIR/PS2-HOST-SYMBOL-AUDIT.txt" <<'PY'
+python3 - "$BUILD_DIR/pcsx2-undefined-symbols.txt" "$BUILD_DIR/pcsx2-defined-symbols.txt" "$BUILD_DIR/host-adapter-defined-symbols.txt" "$BUILD_DIR/PS2-HOST-SYMBOL-AUDIT.txt" <<'PY'
 from pathlib import Path
-import re
 import sys
 
-undefined_path, defined_path, report_path = map(Path, sys.argv[1:])
+undefined_path, core_defined_path, adapter_defined_path, report_path = map(Path, sys.argv[1:])
 def host_symbols(path):
     found = set()
     for line in path.read_text(errors="replace").splitlines():
@@ -265,23 +268,29 @@ def host_symbols(path):
     return found
 
 undefined = host_symbols(undefined_path)
-defined = host_symbols(defined_path)
-missing = sorted(undefined - defined)
-provided = sorted(undefined & defined)
+core_defined = host_symbols(core_defined_path)
+adapter_defined = host_symbols(adapter_defined_path)
+provided_by_core = undefined & core_defined
+provided_by_adapter = (undefined - core_defined) & adapter_defined
+missing = sorted(undefined - core_defined - adapter_defined)
 lines = [
     "PCSX2 unresolved Host namespace symbol audit",
     f"Referenced Host symbols: {len(undefined)}",
-    f"Provided by POCKETSTATION adapter: {len(provided)}",
-    f"Still missing: {len(missing)}",
+    f"Resolved inside PCSX2 archive: {len(provided_by_core)}",
+    f"Resolved by POCKETSTATION adapter: {len(provided_by_adapter)}",
+    f"Still missing after core + adapter: {len(missing)}",
     "",
-    "PROVIDED:",
-    *provided,
+    "RESOLVED INSIDE PCSX2:",
+    *sorted(provided_by_core),
+    "",
+    "RESOLVED BY POCKETSTATION ADAPTER:",
+    *sorted(provided_by_adapter),
     "",
     "MISSING:",
     *missing,
 ]
 report_path.write_text("\n".join(lines) + "\n")
-print("\n".join(lines[:4]))
+print("\n".join(lines[:5]))
 PY
 
 ARTIFACT_DIR="$PWD/build/ps2-nojit"
