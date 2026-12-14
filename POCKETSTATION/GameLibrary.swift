@@ -145,6 +145,7 @@ final class GameLibrary: ObservableObject {
             do {
                 try FileManager.default.createDirectory(at: destination, withIntermediateDirectories: true)
                 var copiedNames: [String] = []
+                var normalizedNames = Set<String>()
                 for source in filesToImport {
                     let access = source.startAccessingSecurityScopedResource()
                     defer { if access { source.stopAccessingSecurityScopedResource() } }
@@ -153,15 +154,38 @@ final class GameLibrary: ObservableObject {
                         throw NSError(domain: "POCKETSTATION.PS2", code: 1,
                                       userInfo: [NSLocalizedDescriptionKey: "Некорректное имя файла образа PS2."])
                     }
-                    let target = destination.appendingPathComponent(safeName)
-                    if !FileManager.default.fileExists(atPath: target.path) {
-                        try FileManager.default.copyItem(at: source, to: target)
+                    let normalized = safeName.lowercased()
+                    guard normalizedNames.insert(normalized).inserted else {
+                        throw NSError(domain: "POCKETSTATION.PS2", code: 3,
+                                      userInfo: [NSLocalizedDescriptionKey: "В выбранном наборе PS2 есть файлы с одинаковыми именами. Переименуй их перед импортом."])
                     }
+                    let target = destination.appendingPathComponent(safeName)
+                    try FileManager.default.copyItem(at: source, to: target)
                     copiedNames.append(safeName)
                 }
 
-                // Keep CUE/BIN tracks and multi-disc playlists together.
+                // A CUE is only useful when every referenced BIN/data track is
+                // present beside it. Reject incomplete sets instead of indexing
+                // a disc that will fail later during boot.
                 let cueFiles = copiedNames.filter { URL(fileURLWithPath: $0).pathExtension.lowercased() == "cue" }
+                let validCueFiles = cueFiles.filter { name in
+                    let cueURL = destination.appendingPathComponent(name)
+                    guard let cueText = try? String(contentsOf: cueURL, encoding: .utf8) else { return false }
+                    let referenced = cueText.components(separatedBy: .newlines).compactMap { line -> String? in
+                        let trimmed = line.trimmingCharacters(in: .whitespacesAndNewlines)
+                        guard trimmed.uppercased().hasPrefix("FILE ") else { return nil }
+                        let remainder = String(trimmed.dropFirst(5)).trimmingCharacters(in: .whitespaces)
+                        if remainder.hasPrefix("\""), let closing = remainder.dropFirst().firstIndex(of: "\"") {
+                            return String(remainder[remainder.index(after: remainder.startIndex)..<closing])
+                        }
+                        return remainder.split(whereSeparator: { $0.isWhitespace }).first.map(String.init)
+                    }
+                    return !referenced.isEmpty && referenced.allSatisfy {
+                        copiedNames.contains(where: { $0.caseInsensitiveCompare(URL(fileURLWithPath: $0).lastPathComponent) == .orderedSame })
+                    } && referenced.allSatisfy { reference in
+                        copiedNames.contains(where: { $0.caseInsensitiveCompare(URL(fileURLWithPath: reference).lastPathComponent) == .orderedSame })
+                    }
+                }
                 let standaloneImages = copiedNames.filter {
                     ["iso", "chd"].contains(URL(fileURLWithPath: $0).pathExtension.lowercased())
                 }
@@ -177,14 +201,16 @@ final class GameLibrary: ObservableObject {
                         referenced.append(localName)
                         return localName
                     }
-                    guard !referenced.isEmpty, referenced.allSatisfy({ copiedNames.contains($0) }) else { return false }
+                    guard !referenced.isEmpty, referenced.allSatisfy({ reference in
+                        copiedNames.contains(where: { $0.caseInsensitiveCompare(reference) == .orderedSame })
+                    }) else { return false }
                     do {
                         try normalizedLines.joined(separator: "\n").write(to: playlistURL, atomically: true, encoding: .utf8)
                         return true
                     } catch { return false }
                 }
 
-                let entries = !validPlaylists.isEmpty ? validPlaylists : (cueFiles.isEmpty ? standaloneImages : cueFiles)
+                let entries = !validPlaylists.isEmpty ? validPlaylists : (validCueFiles.isEmpty ? standaloneImages : validCueFiles)
                 guard !entries.isEmpty else {
                     throw NSError(domain: "POCKETSTATION.PS2", code: 2,
                                   userInfo: [NSLocalizedDescriptionKey: "Не найден образ PS2 в формате ISO, CHD или CUE/BIN."])
