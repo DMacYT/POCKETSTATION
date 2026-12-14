@@ -139,6 +139,73 @@ final class GameLibrary: ObservableObject {
             return
         }
         let filesToImport = regularFiles
+        if system == "PlayStation 2" {
+            let batchFolder = UUID().uuidString
+            let destination = folder.appendingPathComponent(batchFolder, isDirectory: true)
+            do {
+                try FileManager.default.createDirectory(at: destination, withIntermediateDirectories: true)
+                var copiedNames: [String] = []
+                for source in filesToImport {
+                    let access = source.startAccessingSecurityScopedResource()
+                    defer { if access { source.stopAccessingSecurityScopedResource() } }
+                    let safeName = source.lastPathComponent
+                    guard !safeName.isEmpty, safeName == URL(fileURLWithPath: safeName).lastPathComponent else {
+                        throw NSError(domain: "POCKETSTATION.PS2", code: 1,
+                                      userInfo: [NSLocalizedDescriptionKey: "Некорректное имя файла образа PS2."])
+                    }
+                    let target = destination.appendingPathComponent(safeName)
+                    if !FileManager.default.fileExists(atPath: target.path) {
+                        try FileManager.default.copyItem(at: source, to: target)
+                    }
+                    copiedNames.append(safeName)
+                }
+
+                // Keep CUE/BIN tracks and multi-disc playlists together.
+                let cueFiles = copiedNames.filter { URL(fileURLWithPath: $0).pathExtension.lowercased() == "cue" }
+                let standaloneImages = copiedNames.filter {
+                    ["iso", "chd"].contains(URL(fileURLWithPath: $0).pathExtension.lowercased())
+                }
+                let playlists = copiedNames.filter { URL(fileURLWithPath: $0).pathExtension.lowercased() == "m3u" }
+                let validPlaylists = playlists.filter { name in
+                    let playlistURL = destination.appendingPathComponent(name)
+                    guard let sourceText = try? String(contentsOf: playlistURL, encoding: .utf8) else { return false }
+                    var referenced: [String] = []
+                    let normalizedLines = sourceText.components(separatedBy: .newlines).map { line -> String in
+                        let trimmed = line.trimmingCharacters(in: .whitespacesAndNewlines)
+                        guard !trimmed.isEmpty, !trimmed.hasPrefix("#") else { return line }
+                        let localName = URL(fileURLWithPath: trimmed).lastPathComponent
+                        referenced.append(localName)
+                        return localName
+                    }
+                    guard !referenced.isEmpty, referenced.allSatisfy({ copiedNames.contains($0) }) else { return false }
+                    do {
+                        try normalizedLines.joined(separator: "\n").write(to: playlistURL, atomically: true, encoding: .utf8)
+                        return true
+                    } catch { return false }
+                }
+
+                let entries = !validPlaylists.isEmpty ? validPlaylists : (cueFiles.isEmpty ? standaloneImages : cueFiles)
+                guard !entries.isEmpty else {
+                    throw NSError(domain: "POCKETSTATION.PS2", code: 2,
+                                  userInfo: [NSLocalizedDescriptionKey: "Не найден образ PS2 в формате ISO, CHD или CUE/BIN."])
+                }
+                let imported = entries.map { name in
+                    PocketGame(title: URL(fileURLWithPath: name).deletingPathExtension().lastPathComponent,
+                               system: system, filename: name, storedFilename: batchFolder + "/" + name)
+                }
+                games.insert(contentsOf: imported.reversed(), at: 0)
+                let added = games.count - initialCount
+                importFeedback = added > 0
+                    ? "Добавлено игр PlayStation 2: \(added). Образы и связанные дорожки сохранены вместе."
+                    : "Не удалось импортировать выбранные образы PS2."
+            } catch {
+                try? FileManager.default.removeItem(at: destination)
+                print("PS2 import error: \(error)")
+                importFeedback = "Ошибка импорта PlayStation 2: \(error.localizedDescription)"
+            }
+            return
+        }
+
         if system == "PlayStation" {
             let batchFolder = UUID().uuidString
             let destination = folder.appendingPathComponent(batchFolder, isDirectory: true)
