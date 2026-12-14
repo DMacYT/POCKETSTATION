@@ -65,7 +65,8 @@ for symbol in ("ReportInfoAsync", "ReportErrorAsync", "ConfirmMessage", "Request
 assert "return false;" in CALLBACKS, "confirmation/reset callbacks must fail closed"
 assert "CreateNullProgressCallback" in CALLBACKS, "progress fallback must be safe"
 assert "confirm_message" in SERVICES and "request_vm_shutdown" in SERVICES
-\n# Bootstrap must be compiled into the adapter archive, not merely copied.
+
+# Bootstrap must be compiled into the adapter archive, not merely copied.
 assert "pocketstation-host/HostBootstrap.cpp" in SCRIPT
 assert "pocketstation-host/HostCallbacks.cpp" in SCRIPT
 assert "libPOCKETSTATION_PS2_HOST_ADAPTER.a" in SCRIPT
