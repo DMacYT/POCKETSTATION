@@ -39,8 +39,15 @@ jobs:
           xcodebuild -version
           brew install cmake ninja
 
+      - name: Validate PS2 build scripts and integration contracts
+        run: |
+          bash -n scripts/build-ps2-nojit-ios.sh
+          python3 scripts/test-ps2-bootstrap-contract.py
+
       - name: Build upstream iPSX2 PCSX2 core for iOS arm64
         run: bash scripts/build-ps2-nojit-ios.sh
+      - name: Verify packaged PS2 arm64 artifacts
+        run: python3 scripts/verify-ps2-artifact.py build/ps2-nojit
 
       - name: Upload PS2 core build artifact
         uses: actions/upload-artifact@v4
