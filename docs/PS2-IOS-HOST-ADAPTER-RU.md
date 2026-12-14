@@ -11,7 +11,9 @@ Pinned revision: `f6354b417efc7e48f6e51586d48e3c61749b5e7d`
 - VMCoordinator создаёт отдельный CPU worker; VMManager initialize/execute/shutdown остаются на нём.
 - Host callbacks имеют безопасные fallback, чтобы C++ исключения и app callback не пересекали границу Swift.
 - SwiftUI-owned UIView с CAMetalLayer регистрируется через Objective-C++ bridge; PCSX2 GS host получает её через Host::AcquireRenderWindow.
-- AVAudioSession + SDL3 audio/gamepad subsystem инициализируются без SDL video window и без второй UIApplication/SceneDelegate.
+- AVAudioSession + SDL3 audio/gamepad/joystick subsystem инициализируются без SDL video window и без второй UIApplication/SceneDelegate.
+- Создаётся SDL virtual gamepad «POCKETSTATION Virtual DualShock 2»; SwiftUI touch overlay передаёт крестовину, Cross/Circle/Square/Triangle, L1/R1/L2/R2, Start/Select, оба стика и оси в SDL virtual joystick API.
+- SDL events прокачиваются с iOS main thread; physical GameController discovery/mapping всё ещё требует проверки на устройстве.
 - Экран PS2 теперь вызывает последовательность: platform init → host bootstrap → PrepareRuntime → SelectBIOSFile → StartGame. BIOS берётся только из локальной папки пользователя, ISO/CHD — из библиотеки.
 - В интерфейсе добавлены запуск, fast-boot toggle, отображение состояния VM и остановка с join/освобождением SDL/audio host.
 - BIOS и игровые образы не включаются в репозиторий или IPA.
@@ -22,8 +24,8 @@ Pinned revision: `f6354b417efc7e48f6e51586d48e3c61749b5e7d`
 - успешная сборка всех upstream PCSX2 static libraries и финальная линковка в IPA;
 - реальное создание GSDeviceMTL и вывод кадров на зарегистрированную CAMetalLayer;
 - корректное открытие и непрерывный PCM output через SDL3 SPU2 backend;
-- реальное получение SDL3/GameController событий и отображение кнопок на DualShock 2;
-- touch overlay с кнопками, стиками и аналоговыми триггерами;
+- реальное распознавание виртуального SDL gamepad входным backend PCSX2;
+- подключение физических GameController устройств и корректное отображение их кнопок;
 - запуск нескольких игр, корректное завершение VM, сон/возобновление приложения и поведение при audio interruption.
 
 ## Важные ограничения host
@@ -37,7 +39,7 @@ Metal view должна оставаться смонтированной всё
 1. Получить успешный PS2 build/link-smoke и IPA CI.
 2. Исправить любые реальные ошибки Xcode/CMake по CI логам.
 3. Подтвердить boot на физическом iPhone с собственными BIOS и ISO/CHD.
-4. Подключить touch input к DualShock 2 pad API и проверить физические GameController устройства.
+4. Проверить, что PCSX2 распознаёт SDL virtual DualShock 2; проверить физические GameController устройства.
 5. Проверить SDL3 audio output, interruptions/background и корректное освобождение ресурсов.
 6. Добавить отдельный полноэкранный игровой экран, ориентацию и управление графическими профилями.
 
