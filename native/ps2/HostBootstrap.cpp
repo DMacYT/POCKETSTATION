@@ -139,7 +139,6 @@ bool InitializeHostBootstrap(const std::string& data_root,
     // are preserved, except the four CPU execution modes which are always clamped.
     if (!settings_interface->Load())
     {
-        EmuFolders::SetDefaults(*settings_interface);
         VMManager::SetDefaultSettings(*settings_interface, true, true, true, true, true);
     }
 
