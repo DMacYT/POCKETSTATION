@@ -21,6 +21,10 @@ bool PrepareRuntime(std::string* error = nullptr);
 // Validates and selects a BIOS file from the app-owned BIOS folder.
 bool SelectBIOSFile(const std::string& filename, std::string* error = nullptr);
 
-// Builds validated boot parameters for a user-selected disc image.\nbool CreateBootParameters(const std::string& iso_path, bool fast_boot,\n                          VMBootParameters* output, std::string* error = nullptr);\n\n// Returns the canonical writable PS2 data root after successful initialization.
+// Builds validated boot parameters for a user-selected disc image.
+bool CreateBootParameters(const std::string& iso_path, bool fast_boot,
+                          VMBootParameters* output, std::string* error = nullptr);
+
+// Returns the canonical writable PS2 data root after successful initialization.
 std::string GetHostDataRoot();
 } // namespace PocketStation::PS2
