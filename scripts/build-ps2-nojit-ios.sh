@@ -46,6 +46,18 @@ for symbol in ("InitializeHostBootstrap", "PrepareRuntime", "SelectBIOSFile", "C
     if symbol not in bootstrap_cpp or symbol not in bootstrap_hpp:
         raise SystemExit("PS2 bootstrap API audit failed: missing " + symbol)
 
+callbacks_cpp = (adapter_source / "HostCallbacks.cpp").read_text()
+services_hpp = (adapter_source / "HostServices.hpp").read_text()
+for symbol in ("ReportInfoAsync", "ReportErrorAsync", "ConfirmMessage", "RequestVMShutdown",
+               "RequestResizeHostDisplay", "RefreshGameListAsync", "CancelGameListRefresh",
+               "RequestResetSettings", "OpenURL", "CopyTextToClipboard", "CreateHostProgressCallback"):
+    if "Host::" + symbol not in callbacks_cpp:
+        raise SystemExit("PS2 Host callback audit failed: missing " + symbol)
+for field in ("report_message", "confirm_message", "request_vm_shutdown", "request_resize",
+              "refresh_game_list", "cancel_game_list_refresh", "open_url", "copy_text_to_clipboard"):
+    if field not in services_hpp:
+        raise SystemExit("PS2 Host services table audit failed: missing " + field)
+
 darwin = root / "src/cpp/common/Darwin/DarwinMisc.cpp"
 vm = root / "src/cpp/pcsx2/VMManager.cpp"
 
