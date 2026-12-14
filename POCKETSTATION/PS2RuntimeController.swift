@@ -175,6 +175,7 @@ final class PS2RuntimeController: ObservableObject {
             }
 
             let finalState = ps2_host_state()
+            ps2_host_join()
             await MainActor.run {
                 ps2_host_shutdown_platform()
                 self?.isRunning = false
