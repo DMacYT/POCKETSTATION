@@ -280,8 +280,8 @@ lines = [
     "MISSING:",
     *missing,
 ]
-report_path.write_text("\\n".join(lines) + "\\n")
-print("\\n".join(lines[:4]))
+report_path.write_text("\n".join(lines) + "\n")
+print("\n".join(lines[:4]))
 PY
 
 ARTIFACT_DIR="$PWD/build/ps2-nojit"
