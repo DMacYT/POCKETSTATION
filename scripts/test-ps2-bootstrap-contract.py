@@ -340,6 +340,8 @@ assert "actual linker order" in ARTIFACT_VERIFIER
 assert "resources/GameIndex.yaml" in ARTIFACT_VERIFIER
 assert "PS2-LINK-DEPENDENCIES.txt" in LINK_EXTRACTOR and "POCKETSTATION_PS2_LINK_SMOKE" in LINK_EXTRACTOR
 assert "libPCSX2.a" in LINK_EXTRACTOR and "libPOCKETSTATION_PS2_HOST_ADAPTER.a" in LINK_EXTRACTOR
+assert "read_link_filelist" in LINK_EXTRACTOR and '-filelist' in LINK_EXTRACTOR
+assert '-force_load' in XCCONFIG_GENERATOR, "generated app link settings must preserve force-load semantics"
 assert "PS2-LINK-DEPENDENCIES.txt" in XCCONFIG_GENERATOR
 assert "OTHER_LDFLAGS = $(inherited)" in XCCONFIG_GENERATOR
 assert "configFiles:" in PROJECT_SPEC and "POCKETSTATION/PS2Runtime.xcconfig" in PROJECT_SPEC
