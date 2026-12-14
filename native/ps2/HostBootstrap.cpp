@@ -95,7 +95,7 @@ bool InitializeHostBootstrap(const std::string& data_root,
     const fs::path user_resources = data / "resources";
 
     const std::array<const char*, 17> writable_directories = {
-        "bios", "iso", "logs", "memcards", "savestates", "snaps",
+        "BIOS", "iso", "logs", "memcards", "savestates", "snaps",
         "cheats", "patches", "cache", "covers", "gamesettings",
         "textures", "inputprofiles", "videos", "inis", "resources",
         "debuggerlayouts"
@@ -111,7 +111,7 @@ bool InitializeHostBootstrap(const std::string& data_root,
     EmuFolders::AppRoot = data.string();
     EmuFolders::DataRoot = data.string();
     EmuFolders::Settings = settings.string();
-    EmuFolders::Bios = (data / "bios").string();
+    EmuFolders::Bios = (data / "BIOS").string();
     EmuFolders::Snapshots = (data / "snaps").string();
     EmuFolders::Savestates = (data / "savestates").string();
     EmuFolders::MemoryCards = (data / "memcards").string();
