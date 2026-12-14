@@ -180,9 +180,7 @@ final class GameLibrary: ObservableObject {
                         }
                         return remainder.split(whereSeparator: { $0.isWhitespace }).first.map(String.init)
                     }
-                    return !referenced.isEmpty && referenced.allSatisfy {
-                        copiedNames.contains(where: { $0.caseInsensitiveCompare(URL(fileURLWithPath: $0).lastPathComponent) == .orderedSame })
-                    } && referenced.allSatisfy { reference in
+                    return !referenced.isEmpty && referenced.allSatisfy { reference in
                         copiedNames.contains(where: { $0.caseInsensitiveCompare(URL(fileURLWithPath: reference).lastPathComponent) == .orderedSame })
                     }
                 }
