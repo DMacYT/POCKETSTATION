@@ -59,9 +59,10 @@ Pinned revision: `f6354b417efc7e48f6e51586d48e3c61749b5e7d`
 - `HostRuntime.cpp` прокачивает очередь CPU-thread задач.
 - `HostCallbacks.cpp` реализует callback symbols, но пока использует безопасные fallback, если app services не зарегистрированы.
 - CMake target `POCKETSTATION_PS2_HOST_ADAPTER` экспортирует `PCSX2`, `SDL3::SDL3`, SDL3 headers и Apple frameworks UIKit, Metal, MetalKit, QuartzCore, CoreGraphics, AudioToolbox, AVFoundation и GameController.
-- `PS2IOSMetalHost.mm` теперь реализует собственный `CAMetalLayer` UIView factory, C ABI для передачи/освобождения SwiftUI view и PCSX2 GS host callbacks (`AcquireRenderWindow`, `BeginPresentFrame`, `ReleaseRenderWindow`, fullscreen/capture hooks). UIKit geometry читается на main queue; второй UIApplication/SceneDelegate lifecycle не добавляется. Исходник включён в ObjC++ adapter target, но сборка ещё должна подтвердить его компиляцию.
+- `PS2IOSMetalHost.mm` реализует PCSX2 GS host callbacks (`AcquireRenderWindow`, `BeginPresentFrame`, `ReleaseRenderWindow`, fullscreen/capture hooks) и получает зарегистрированную SwiftUI view через C ABI. UIKit geometry читается на main queue; второй UIApplication/SceneDelegate lifecycle не добавляется.
+- В app target добавлены `PS2MetalViewBridge.mm`, `PS2MetalHostView.swift` и bridging header. Экран сведений PS2 показывает живую `CAMetalLayer`-поверхность, но пока без игры: это проверка app-side view bridge, не доказательство вывода GS кадров.
 - Проверено, что pinned PCSX2 включает `Host/SDLAudioStream.cpp` в сборку. iOS bootstrap принудительно выбирает `AudioBackend::SDL`, чтобы desktop INI не переключил звук на Oboe/Cubeb. SDL audio output ещё нужно проверить на устройстве.
-- `project.yml` пока не подключает SwiftUI view/bridge к этим C ABI функциям; `native/ps2` и PS2 native archives не линкуются в POCKETSTATION app target.
+- `project.yml` включает Swift/Objective-C bridging header, но `native/ps2` и PS2 native archives всё ещё не линкуются в POCKETSTATION app target. C ABI для view уже реализован в app target; native GS callbacks пока находятся только в отдельном adapter archive.
 - Статус PS2 остаётся `notIntegrated`. Наличие C ABI и compile-only archive не подтверждает запуск игры.
 
 ## Следующий технический этап
