@@ -8,6 +8,8 @@ HEADER = (ROOT / "native/ps2/HostBootstrap.hpp").read_text()
 SOURCE = (ROOT / "native/ps2/HostBootstrap.cpp").read_text()
 COORDINATOR = (ROOT / "native/ps2/VMCoordinator.cpp").read_text()
 SCRIPT = (ROOT / "scripts/build-ps2-nojit-ios.sh").read_text()
+CALLBACKS = (ROOT / "native/ps2/HostCallbacks.cpp").read_text()
+SERVICES = (ROOT / "native/ps2/HostServices.hpp").read_text()
 
 required_api = (
     "InitializeHostBootstrap",
@@ -55,8 +57,9 @@ assert "ResetCPUThreadQueue()" in COORDINATOR
 assert "catch (const std::exception& exception)" in COORDINATOR
 assert "VM cleanup also raised" in COORDINATOR
 
-# Bootstrap must be compiled into the adapter archive, not merely copied.
+# Host callbacks must fail closed when no app service is registered.\nfor symbol in ("ReportInfoAsync", "ReportErrorAsync", "ConfirmMessage", "RequestVMShutdown", "RequestResizeHostDisplay", "RefreshGameListAsync", "CancelGameListRefresh", "RequestResetSettings", "OpenURL", "CopyTextToClipboard", "CreateHostProgressCallback"):\n    assert f"Host::{symbol}" in CALLBACKS, f"missing host callback: {symbol}"\nassert "return false;" in CALLBACKS, "confirmation/reset callbacks must fail closed"\nassert "CreateNullProgressCallback" in CALLBACKS, "progress fallback must be safe"\nassert "confirm_message" in SERVICES and "request_vm_shutdown" in SERVICES\n\n# Bootstrap must be compiled into the adapter archive, not merely copied.
 assert "pocketstation-host/HostBootstrap.cpp" in SCRIPT
+assert "pocketstation-host/HostCallbacks.cpp" in SCRIPT
 assert "libPOCKETSTATION_PS2_HOST_ADAPTER.a" in SCRIPT
 assert "3rdparty/simpleini/include" in SCRIPT, "SimpleIni include path missing from adapter target"
 
