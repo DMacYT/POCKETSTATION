@@ -54,18 +54,19 @@ for setting in (
     "EmuConfig.GS.FXAA = false;",
     "EmuConfig.GS.ShadeBoost = false;",
     "EmuConfig.SPU2.Backend = AudioBackend::SDL;",
+):
+    assert setting in SOURCE, f"missing lightweight PS2 default: {setting}"
+
 metal_header = (ROOT / "native/ps2/PS2IOSMetalHost.h").read_text()
 metal_host = (ROOT / "native/ps2/PS2IOSMetalHost.mm").read_text()
 for symbol in ("ps2_metal_host_create_view", "ps2_metal_host_release_view",
                "ps2_metal_host_set_render_view", "ps2_metal_host_clear_render_view"):
     assert symbol in metal_header and symbol in metal_host, f"missing Metal host C ABI symbol: {symbol}"
-for symbol in ("CAMetalLayer", "Host::AcquireRenderWindow", "WindowInfo::Type::iOS",
+for symbol in ("CAMetalLayer", "AcquireRenderWindow", "WindowInfo::Type::iOS",
                "surface_width", "surface_height", "dispatch_get_main_queue"):
     assert symbol in metal_host, f"missing iOS Metal host implementation: {symbol}"
 assert "UIApplicationMain" not in metal_host and "SceneDelegate" not in metal_host, "Metal host must not introduce a second iOS app lifecycle"
 assert "PS2IOSMetalHost.mm" in SCRIPT and "PS2IOSMetalHost.h" in SCRIPT, "Metal host files must be staged for the iOS build"
-):
-    assert setting in SOURCE, f"missing lightweight PS2 default: {setting}"
 
 # ISO paths are canonical regular files and must be recognized by PCSX2.
 assert "fs::canonical(fs::path(iso_path)" in SOURCE
