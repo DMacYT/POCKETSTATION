@@ -137,11 +137,12 @@ final class PS2RuntimeController: ObservableObject {
             }
 
             while !Task.isCancelled {
+                await MainActor.run { ps2_host_pump_events() }
                 let state = ps2_host_state()
                 if state == PS2_HOST_STOPPED || state == PS2_HOST_FAILED {
                     break
                 }
-                try? await Task.sleep(for: .milliseconds(400))
+                try? await Task.sleep(for: .milliseconds(16))
             }
 
             await MainActor.run {
@@ -160,8 +161,8 @@ final class PS2RuntimeController: ObservableObject {
         let task = Task.detached(priority: .userInitiated) {
             ps2_host_request_stop()
             ps2_host_join()
-            ps2_host_shutdown_platform()
             await MainActor.run {
+                ps2_host_shutdown_platform()
                 self.isRunning = false
                 self.isStarting = false
                 self.operationTask = nil
