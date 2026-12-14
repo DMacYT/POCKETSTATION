@@ -141,6 +141,10 @@ assert "pocketstation-host/PS2Bridge.cpp" in SCRIPT
 assert "libPOCKETSTATION_PS2_HOST_ADAPTER.a" in SCRIPT
 assert "3rdparty/simpleini/include" in SCRIPT, "SimpleIni include path missing from adapter target"
 assert "target_compile_options(POCKETSTATION_PS2_HOST_ADAPTER PRIVATE -fexceptions)" in SCRIPT, "adapter exception handling must be enabled"
+assert "PUBLIC PCSX2 SDL3::SDL3" in SCRIPT, "PS2 host adapter must expose the pinned SDL3 target"
+for framework in ("UIKit", "Metal", "MetalKit", "QuartzCore", "CoreGraphics", "AudioToolbox", "AVFoundation", "GameController"):
+    assert f'"-framework {framework}"' in SCRIPT, f"missing iOS host framework: {framework}"
+assert "${CMAKE_SOURCE_DIR}/3rdparty/SDL3/include" in SCRIPT, "SDL3 include directory missing from adapter target"
 
 # Keep the iOS host boundary explicit: no second UIApplication entry point,
 # and no claim that the current compile-only archive is linked into the app.
