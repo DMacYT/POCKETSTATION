@@ -2,6 +2,7 @@
 #include "HostBootstrap.hpp"
 
 #include "common/Error.h"
+#include "pcsx2/CDVD/CDVDcommon.h"
 #include "pcsx2/Config.h"
 #include "pcsx2/Host.h"
 #include "pcsx2/INISettingsInterface.h"
@@ -23,6 +24,7 @@ namespace fs = std::filesystem;
 std::mutex s_bootstrap_mutex;
 std::unique_ptr<INISettingsInterface> s_settings;
 std::string s_data_root;
+bool s_runtime_prepared = false;
 
 bool Fail(std::string* error, const std::string& message)
 {
@@ -164,6 +166,26 @@ bool InitializeHostBootstrap(const std::string& data_root,
     return true;
 }
 
+bool PrepareRuntime(std::string* error)
+{
+    std::lock_guard<std::mutex> guard(s_bootstrap_mutex);
+    if (!s_settings)
+        return Fail(error, "PS2 host bootstrap must complete before runtime preparation.");
+
+    if (!s_runtime_prepared)
+    {
+        // The app must have initialized SDL and attached its Metal surface before
+        // applying settings, because GS/audio settings may request host resources.
+        VMManager::Internal::LoadStartupSettings();
+        VMManager::ApplySettings();
+        s_runtime_prepared = true;
+    }
+
+    if (error)
+        error->clear();
+    return true;
+}
+
 bool SelectBIOSFile(const std::string& filename, std::string* error)
 {
     std::lock_guard<std::mutex> guard(s_bootstrap_mutex);
@@ -204,6 +226,46 @@ bool SelectBIOSFile(const std::string& filename, std::string* error)
     EmuConfig.BaseFilenames.Bios = filename;
     Host::SetBaseStringSettingValue("Filenames", "BIOS", filename.c_str());
     Host::CommitBaseSettingChanges();
+
+    if (error)
+        error->clear();
+    return true;
+}
+
+bool CreateBootParameters(const std::string& iso_path, bool fast_boot,
+                          VMBootParameters* output, std::string* error)
+{
+    if (!output)
+        return Fail(error, "A PS2 boot-parameter output pointer is required.");
+
+    std::lock_guard<std::mutex> guard(s_bootstrap_mutex);
+    if (!s_settings || !s_runtime_prepared)
+        return Fail(error, "Prepare the PS2 host runtime before creating boot parameters.");
+
+    if (EmuConfig.BaseFilenames.Bios.empty())
+        return Fail(error, "No PS2 BIOS has been selected.");
+
+    const fs::path bios_path = fs::path(EmuFolders::Bios) / EmuConfig.BaseFilenames.Bios;
+    std::error_code ec;
+    if (!fs::is_regular_file(bios_path, ec) || ec)
+        return Fail(error, "The selected PS2 BIOS is missing from the app BIOS folder.");
+
+    if (iso_path.empty())
+        return Fail(error, "Select a PS2 disc image first.");
+
+    const fs::path disc_path = fs::canonical(fs::path(iso_path), ec);
+    if (ec || !fs::is_regular_file(disc_path, ec) || ec)
+        return Fail(error, "The selected PS2 disc image does not exist or cannot be opened.");
+
+    const std::string canonical_disc = disc_path.string();
+    if (!VMManager::IsDiscFileName(canonical_disc))
+        return Fail(error, "The selected file is not a supported PCSX2 disc image.");
+
+    VMBootParameters parameters;
+    parameters.filename = canonical_disc;
+    parameters.source_type = CDVD_SourceType::Iso;
+    parameters.fast_boot = fast_boot;
+    *output = std::move(parameters);
 
     if (error)
         error->clear();
