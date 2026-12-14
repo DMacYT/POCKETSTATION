@@ -162,7 +162,7 @@ if(NOT TARGET POCKETSTATION_PS2_HOST_ADAPTER)
         "-framework CoreGraphics"
         "-framework AudioToolbox"
         "-framework AVFoundation"
-        "-framework GameController
+        "-framework GameController"
     )
     # The upstream PCSX2 targets disable C++ exceptions globally. The POCKETSTATION
     # worker uses guarded lifecycle cleanup, so explicitly re-enable exceptions
