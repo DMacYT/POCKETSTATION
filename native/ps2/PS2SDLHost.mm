@@ -155,8 +155,8 @@ extern "C" int ps2_host_initialize_platform(char* error_buffer, size_t error_cap
     __block bool initialized = false;
     __block std::string sdl_error;
     void (^initialize_sdl)(void) = ^{
-        // SDL's iOS joystick/GameController backends must be initialized on main.
-        SDL_SetMainReady();
+        // SDL3 initializes its platform entrypoint internally; initialize its
+        // iOS joystick/GameController backends on the main thread.
         if (!SDL_Init(SDL_INIT_AUDIO | SDL_INIT_GAMEPAD | SDL_INIT_JOYSTICK)) {
             sdl_error = std::string("SDL3 audio/gamepad initialization failed: ") + SDL_GetError();
             return;
