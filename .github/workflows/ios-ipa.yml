@@ -150,6 +150,57 @@ jobs:
             -derivedDataPath build/DerivedData \
             CODE_SIGNING_ALLOWED=NO \
             build
+      - name: Verify native PS2 linkage and bundled runtime resources
+        run: |
+          APP="build/DerivedData/Build/Products/Release-iphoneos/POCKETSTATION.app"
+          test -s "$APP/POCKETSTATION"
+          for RESOURCE in GameIndex.yaml patches.zip game_controller_db.txt cover-placeholder.png; do
+            test -s "$APP/PS2/$RESOURCE" || { echo "Missing bundled PS2 resource: $RESOURCE"; exit 1; }
+          done
+          xcrun nm -gU "$APP/POCKETSTATION" > build/POCKETSTATION-EXPORTED-SYMBOLS.txt
+          grep -Eq '[[:space:]]_ps2_host_initialize          APP="build/DerivedData/Build/Products/Release-iphoneos/POCKETSTATION.app"
+          mkdir -p "$APP/Frameworks"
+          for CORE in mgba_libretro_ios fceumm_libretro_ios snes9x_libretro_ios genesis_plus_gx_libretro_ios pcsx_rearmed_libretro_ios melondsds_libretro_ios ppsspp_libretro_ios stella2014_libretro_ios handy_libretro_ios; do
+            # XcodeGen may preserve the Cores resource directory in the app bundle.
+            # Find each core regardless of whether it was copied to the bundle root or Cores/.
+            CORE_SOURCE="$(find "$APP" -path "$APP/Frameworks" -prune -o -type f -name "$CORE.dylib" -print -quit)"
+            if [ -z "$CORE_SOURCE" ]; then
+              echo "Core resource missing from app bundle: $CORE.dylib"
+              find "$APP" -maxdepth 4 -type f -print
+              exit 1
+            fi
+            mv "$CORE_SOURCE" "$APP/Frameworks/$CORE.dylib"
+            lipo "$APP/Frameworks/$CORE.dylib" -verify_arch arm64
+            codesign --force --sign - "$APP/Frameworks/$CORE.dylib"
+            codesign --verify --strict "$APP/Frameworks/$CORE.dylib"
+            file "$APP/Frameworks/$CORE.dylib"
+          done
+          find "$APP/Cores" -type d -empty -delete 2>/dev/null || true
+      - name: Package unsigned IPA
+        run: |
+          mkdir -p build/Payload
+          cp -R build/DerivedData/Build/Products/Release-iphoneos/POCKETSTATION.app build/Payload/
+          cd build
+          /usr/bin/zip -qry POCKETSTATION-v1.4.0-unsigned.ipa Payload
+          /usr/bin/unzip -t POCKETSTATION-v1.4.0-unsigned.ipa
+          test -d Payload/POCKETSTATION.app
+          test -f Payload/POCKETSTATION.app/Info.plist
+          for CORE in mgba_libretro_ios fceumm_libretro_ios snes9x_libretro_ios genesis_plus_gx_libretro_ios pcsx_rearmed_libretro_ios melondsds_libretro_ios ppsspp_libretro_ios stella2014_libretro_ios handy_libretro_ios; do
+            test -s "Payload/POCKETSTATION.app/Frameworks/$CORE.dylib"
+          done
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' Payload/POCKETSTATION.app/Info.plist
+          shasum -a 256 POCKETSTATION-v1.4.0-unsigned.ipa > POCKETSTATION-v1.4.0-unsigned.ipa.sha256
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: POCKETSTATION-v1.4.0-unsigned-ipa
+          path: |
+            build/POCKETSTATION-v1.4.0-unsigned.ipa
+            build/POCKETSTATION-v1.4.0-unsigned.ipa.sha256
+          if-no-files-found: error
+          retention-days: 90
+ build/POCKETSTATION-EXPORTED-SYMBOLS.txt
+          echo "PS2 native C ABI is linked into the POCKETSTATION executable."
       - name: Place and verify embedded mGBA framework binary
         run: |
           APP="build/DerivedData/Build/Products/Release-iphoneos/POCKETSTATION.app"
