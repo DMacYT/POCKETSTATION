@@ -59,6 +59,7 @@ for setting in (
 
 metal_header = (ROOT / "native/ps2/PS2IOSMetalHost.h").read_text()
 metal_host = (ROOT / "native/ps2/PS2IOSMetalHost.mm").read_text()
+assert "PS2_METAL_NULLABLE" in metal_header, "Metal C ABI pointers must carry Swift nullability annotations"
 app_metal_bridge = (ROOT / "POCKETSTATION/PS2MetalViewBridge.mm").read_text()
 swift_metal_view = (ROOT / "POCKETSTATION/PS2MetalHostView.swift").read_text()
 for symbol in ("ps2_metal_host_create_view", "ps2_metal_host_release_view",
