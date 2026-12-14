@@ -33,6 +33,7 @@ targets:
       - path: POCKETSTATION/Cores
         buildPhase: resources
       - path: POCKETSTATION/Resources/PS2
+        type: folder
         buildPhase: resources
     dependencies:
       - package: ZIPFoundation
