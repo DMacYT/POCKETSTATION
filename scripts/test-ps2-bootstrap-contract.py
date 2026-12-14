@@ -298,6 +298,8 @@ launch_gate = APP_VIEW[launch_gate_start:launch_gate_end]
 assert "PlayStation 2" not in launch_gate, "PS2 must not appear as a runnable Libretro core"
 assert "PS2RuntimePanel(gameURL: fileURL)" in APP_VIEW
 assert "PS2GameScreen" in SWIFT_PS2_CONTROLLER and ".fullScreenCover(isPresented: $showingGameScreen)" in SWIFT_PS2_CONTROLLER
+assert ".interactiveDismissDisabled(controller.isStarting || controller.isRunning)" in SWIFT_PS2_CONTROLLER
+assert "shouldDismissAfterStop" in SWIFT_PS2_CONTROLLER
 assert "controller.stopGame()" in SWIFT_PS2_CONTROLLER and "cancelRequested" in SWIFT_PS2_CONTROLLER
 assert "PS2MetalHostView()" in SWIFT_PS2_CONTROLLER
 assert "ps2_host_initialize(" in SWIFT_PS2_CONTROLLER, "Swift app must make a real call into the native PS2 C ABI"
