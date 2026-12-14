@@ -41,6 +41,13 @@ while index < len(tokens):
         system_flags.extend((token, tokens[index + 1]))
         index += 2
         continue
+    if token.startswith("-Wl,-force_load,"):
+        archive_token = token.split(",", 2)[2]
+        path = Path(archive_token).resolve()
+        if path.is_file() and path.is_relative_to(build_dir):
+            archives.append((path.name, "-force_load"))
+        index += 1
+        continue
     if token in ("-force_load",):
         if index + 1 >= len(tokens):
             raise SystemExit("Incomplete -force_load linker option")
