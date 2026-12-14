@@ -88,6 +88,13 @@ assert "PS2IOSMetalHost.mm" in SCRIPT and "PS2IOSMetalHost.h" in SCRIPT, "native
 c_header_smoke = (ROOT / "native/ps2/PS2BridgeCHeaderSmoke.c").read_text()
 assert '#include "PS2IOSMetalHost.h"' in c_header_smoke, "Metal C ABI must be included in the C header smoke test"
 assert "ps2_metal_host_create_view" in c_header_smoke and "ps2_metal_host_set_render_view" in c_header_smoke
+for symbol in (
+    "ps2_host_initialize", "ps2_host_prepare_runtime", "ps2_host_select_bios",
+    "ps2_host_start_game", "ps2_host_request_stop", "ps2_host_join",
+    "ps2_host_state", "ps2_host_set_callbacks", "ps2_host_clear_callbacks",
+    "ps2_metal_host_release_view", "ps2_metal_host_get_render_view",
+):
+    assert symbol in c_header_smoke, f"C compilation smoke test does not reference {symbol}"
 
 # ISO paths are canonical regular files and must be recognized by PCSX2.
 assert "fs::canonical(fs::path(iso_path)" in SOURCE
@@ -172,6 +179,11 @@ assert "pocketstation-host/HostBootstrap.cpp" in SCRIPT
 assert "pocketstation-host/HostCallbacks.cpp" in SCRIPT
 assert "pocketstation-host/PS2Bridge.cpp" in SCRIPT
 assert "libPOCKETSTATION_PS2_HOST_ADAPTER.a" in SCRIPT
+assert 'mkdir -p "$ARTIFACT_DIR/include"' in SCRIPT
+assert 'include/PS2Bridge.h' in SCRIPT and 'include/PS2IOSMetalHost.h' in SCRIPT
+assert 'PS2-ADAPTER-EXPORTED-SYMBOLS.txt' in SCRIPT
+assert 'PS2-PUBLIC-ABI-SYMBOLS.txt' in SCRIPT
+assert 'required_bridge_symbols=(' in SCRIPT, "native build must verify every exported PS2 C ABI entry point"
 assert "3rdparty/simpleini/include" in SCRIPT, "SimpleIni include path missing from adapter target"
 assert "target_compile_options(POCKETSTATION_PS2_HOST_ADAPTER PRIVATE -fexceptions)" in SCRIPT, "adapter exception handling must be enabled"
 assert "PUBLIC PCSX2 SDL3::SDL3" in SCRIPT, "PS2 host adapter must expose the pinned SDL3 target"
