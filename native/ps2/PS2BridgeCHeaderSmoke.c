@@ -10,6 +10,8 @@ int ps2_bridge_c_header_smoke(void)
 
     int (*initialize_platform)(char*, size_t) = ps2_host_initialize_platform;
     void (*pump_events)(void) = ps2_host_pump_events;
+    int (*touch_button)(int, bool) = ps2_host_touch_button;
+    int (*touch_axis)(int, float) = ps2_host_touch_axis;
     void (*shutdown_platform)(void) = ps2_host_shutdown_platform;
     int (*initialize)(const char*, const char*, char*, size_t) = ps2_host_initialize;
     int (*prepare_runtime)(char*, size_t) = ps2_host_prepare_runtime;
@@ -29,6 +31,8 @@ int ps2_bridge_c_header_smoke(void)
 
     (void)initialize_platform;
     (void)pump_events;
+    (void)touch_button;
+    (void)touch_axis;
     (void)shutdown_platform;
     (void)callbacks;
     (void)initialize;
