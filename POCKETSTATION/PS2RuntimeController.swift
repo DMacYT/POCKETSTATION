@@ -365,8 +365,10 @@ private struct PS2TouchControllerView: View {
 
             HStack(spacing: 8) {
                 PS2TouchStick(title: "L-STICK", xAxis: 0, yAxis: 1, isEnabled: isEnabled)
+                PS2TouchButton(label: "L3", button: 8, isEnabled: isEnabled, compact: true)
                 PS2TouchButton(label: "SELECT", button: 4, isEnabled: isEnabled, compact: true)
                 PS2TouchButton(label: "START", button: 5, isEnabled: isEnabled, compact: true)
+                PS2TouchButton(label: "R3", button: 9, isEnabled: isEnabled, compact: true)
                 PS2TouchStick(title: "R-STICK", xAxis: 2, yAxis: 3, isEnabled: isEnabled)
             }
         }
