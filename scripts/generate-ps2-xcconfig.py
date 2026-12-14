@@ -19,6 +19,7 @@ for line in dependencies.read_text().splitlines():
     if not line.strip():
         continue
     name, *rest = line.split("\t", 1)
+    mode = rest[0] if rest else ""
     if name in seen:
         continue
     seen.add(name)
@@ -30,7 +31,7 @@ for line in dependencies.read_text().splitlines():
         relative = f"$(SRCROOT)/build/ps2-nojit/lib/{name}"
     if not candidate.is_file() or candidate.stat().st_size == 0:
         raise SystemExit(f"PS2 linker dependency is missing: {candidate}")
-    entries.append((name, relative))
+    entries.append((name, relative, mode))
 
 required = {"libPCSX2.a", "libPOCKETSTATION_PS2_HOST_ADAPTER.a"}
 if not required.issubset(seen):
@@ -39,7 +40,12 @@ if not required.issubset(seen):
 flags = [line.strip() for line in flags_file.read_text().splitlines() if line.strip()]
 # CMake's smoke executable has its own source/object and output path; only
 # dependency and system-link flags are retained for the POCKETSTATION app.
-link_tokens = [f'"{path}"' for _, path in entries]
+link_tokens = []
+for _, path, mode in entries:
+    if mode == "-force_load":
+        link_tokens.extend(("-force_load", f'"{path}"'))
+    else:
+        link_tokens.append(f'"{path}"')
 link_tokens.extend(flags)
 output.parent.mkdir(parents=True, exist_ok=True)
 output.write_text(
@@ -47,4 +53,5 @@ output.write_text(
     "OTHER_LDFLAGS = $(inherited) " + " ".join(link_tokens) + "\n"
     "LIBRARY_SEARCH_PATHS = $(inherited) $(TOOLCHAIN_DIR)/usr/lib/swift/$(PLATFORM_NAME) /usr/lib/swift\n"
 )
-print(f"Generated {output}: {len(entries)} ordered PS2 archives and {len(flags)} system linker flags.")
+force_loaded = sum(1 for _, _, mode in entries if mode == "-force_load")
+print(f"Generated {output}: {len(entries)} ordered PS2 archives ({force_loaded} force-loaded) and {len(flags)} system linker flags.")
