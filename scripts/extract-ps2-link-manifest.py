@@ -15,6 +15,25 @@ output_dir.mkdir(parents=True, exist_ok=True)
 def resolve_link_path(value):
     candidate = Path(value)
     return (candidate if candidate.is_absolute() else build_dir / candidate).resolve()
+
+def append_archive(value, mode=""):
+    path = resolve_link_path(value)
+    if path.suffix == ".a" and path.is_file() and path.is_relative_to(build_dir):
+        archives.append((path.name, mode))
+
+
+def read_link_filelist(value):
+    path = resolve_link_path(value)
+    if not path.is_file():
+        raise SystemExit("Xcode linker file list is missing: " + str(path))
+    for entry in path.read_text(errors="replace").splitlines():
+        try:
+            values = shlex.split(entry)
+        except ValueError:
+            continue
+        for item in values:
+            if item.endswith(".a"):
+                append_archive(item)
 lines = log_path.read_text(errors="replace").splitlines()
 candidates = []
 for line in lines:
@@ -45,11 +64,19 @@ while index < len(tokens):
         system_flags.extend((token, tokens[index + 1]))
         index += 2
         continue
+    if token == "-filelist":
+        if index + 1 >= len(tokens):
+            raise SystemExit("Incomplete -filelist linker option")
+        read_link_filelist(tokens[index + 1])
+        index += 2
+        continue
+    if token == "-Xlinker" and index + 3 < len(tokens) and tokens[index + 1] == "-filelist":
+        filelist_path = tokens[index + 3] if tokens[index + 2] == "-Xlinker" else tokens[index + 2]
+        read_link_filelist(filelist_path)
+        index += 4 if tokens[index + 2] == "-Xlinker" else 3
+        continue
     if token.startswith("-Wl,-force_load,"):
-        archive_token = token.split(",", 2)[2]
-        path = resolve_link_path(archive_token)
-        if path.is_file() and path.is_relative_to(build_dir):
-            archives.append((path.name, "-force_load"))
+        append_archive(token.split(",", 2)[2], "-force_load")
         index += 1
         continue
     if token in ("-force_load",):
@@ -64,15 +91,15 @@ while index < len(tokens):
         index += 2
         continue
     if token.endswith(".a"):
-        path = resolve_link_path(token)
-        if path.is_file() and path.is_relative_to(build_dir):
-            archives.append((path.name, ""))
+        append_archive(token)
         index += 1
         continue
     # Keep linker semantics that can affect static archive extraction or
     # system-library resolution, but never leak CMake's temporary build paths.
-    if (token.startswith("-l") or token.startswith("-Wl,") or
-            token in ("-ObjC", "-all_load", "-dead_strip", "-no_dead_strip_inits_and_terms")):
+    if (token.startswith("-l") or
+            token in ("-ObjC", "-all_load", "-dead_strip", "-no_dead_strip_inits_and_terms",
+                      "-Wl,-ObjC", "-Wl,-all_load", "-Wl,-dead_strip",
+                      "-Wl,-no_dead_strip_inits_and_terms")):
         system_flags.append(token)
     index += 1
 
