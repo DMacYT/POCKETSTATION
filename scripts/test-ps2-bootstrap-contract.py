@@ -25,6 +25,8 @@ for name in required_api:
 assert '"BIOS"' in SOURCE and '(data / "BIOS")' in SOURCE
 assert 'filename.find(\'\\\\\')' in SOURCE, "BIOS path traversal guard missing"
 assert "fs::canonical(bios_path" in SOURCE, "BIOS symlink escape check missing"
+assert "fs::canonical(bios_path, ec)" in SOURCE, "boot-time BIOS canonicalization missing"
+assert "resolved_bios.parent_path() != bios_root" in SOURCE, "boot-time BIOS containment check missing"
 assert "size < 512 * 1024 || size > 16 * 1024 * 1024" in SOURCE
 
 # Every execution engine is clamped in persisted settings, and the build source
@@ -50,6 +52,8 @@ assert "VMManager::Initialize" in COORDINATOR
 assert "VMManager::Execute()" in COORDINATOR
 assert "VMManager::Shutdown(false)" in COORDINATOR
 assert "ResetCPUThreadQueue()" in COORDINATOR
+assert "catch (const std::exception& exception)" in COORDINATOR
+assert "VM cleanup also raised" in COORDINATOR
 
 # Bootstrap must be compiled into the adapter archive, not merely copied.
 assert "pocketstation-host/HostBootstrap.cpp" in SCRIPT
