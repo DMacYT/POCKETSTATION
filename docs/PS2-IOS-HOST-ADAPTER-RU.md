@@ -62,9 +62,9 @@ Pinned revision: `f6354b417efc7e48f6e51586d48e3c61749b5e7d`
 - PS2IOSMetalHost.mm реализует PCSX2 GS host callbacks и получает зарегистрированную SwiftUI view через C ABI. UIKit geometry читается на main queue; второй UIApplication/SceneDelegate lifecycle не добавляется.
 - В app target есть PS2MetalViewBridge.mm, PS2MetalHostView.swift и bridging header. Экран PS2 использует собственную CAMetalLayer surface.
 - IPA workflow теперь скачивает проверенный PS2 artifact, копирует upstream PCSX2 runtime resources в папку PS2, извлекает реальный порядок статических архивов из verbose iOS link command и генерирует PS2Runtime.xcconfig для Release target.
-- PS2RuntimeController.swift делает первый настоящий Swift → C ABI вызов ps2_host_initialize, чтобы проверить sandbox и resources через встроенный native bridge.
+- PS2RuntimeController.swift сначала вызывает ps2_host_initialize_platform (AVAudioSession + SDL3 audio/gamepad без SDL video/window), затем ps2_host_initialize для проверки sandbox и resources через встроенный native bridge.
 - После сборки IPA workflow должен проверить наличие _ps2_host_initialize в executable и обязательных ресурсов в POCKETSTATION.app/PS2. До успешного CI это остаётся настроенной проверкой, а не подтверждённым результатом.
-- ps2_host_prepare_runtime и ps2_host_start_game намеренно ещё не вызываются: SDL lifecycle, iOS audio output и input host не готовы. Пустая Metal surface не является доказательством вывода GS кадров или запуска игры.
+- ps2_host_prepare_runtime и ps2_host_start_game намеренно ещё не вызываются: SDL event/input mapping, PCSX2 VM lifecycle и проверка реального audio output ещё не готовы. Инициализация AVAudioSession/SDL3 не доказывает, что PCM звук уже воспроизводится. Пустая Metal surface не является доказательством вывода GS кадров или запуска игры.
 
 ## Следующий технический этап
 
