@@ -54,14 +54,14 @@ void VMCoordinator::RequestStop()
 
 void VMCoordinator::Join()
 {
-    std::thread worker;
-    {
-        std::lock_guard<std::mutex> lock(m_lifecycle_mutex);
-        if (!m_worker.joinable() || m_worker.get_id() == std::this_thread::get_id())
-            return;
-        worker = std::move(m_worker);
-    }
-    worker.join();
+    // Keep the lifecycle lock until the worker has fully exited. Moving the
+    // thread out and unlocking before join allowed Start() to launch a second
+    // VM while the previous worker was still unwinding VMManager::Shutdown().
+    // WorkerMain never takes this mutex, so joining while holding it is safe.
+    std::lock_guard<std::mutex> lock(m_lifecycle_mutex);
+    if (!m_worker.joinable() || m_worker.get_id() == std::this_thread::get_id())
+        return;
+    m_worker.join();
 }
 
 void VMCoordinator::WorkerMain(VMBootParameters boot_parameters)
