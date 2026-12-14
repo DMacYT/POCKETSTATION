@@ -968,11 +968,7 @@ struct EmulatorLaunchView: View {
                                 VStack(alignment: .leading, spacing: 9) {
                                     Label("PS2 Metal Host", systemImage: "display")
                                         .font(.system(size: 13, weight: .bold))
-                                    PS2MetalHostView()
-                                        .frame(height: 190)
-                                        .clipShape(RoundedRectangle(cornerRadius: 12))
-                                        .overlay(RoundedRectangle(cornerRadius: 12).stroke(.white.opacity(0.1), lineWidth: 1))
-                                    PS2NativeBootstrapStatusView()
+                                    PS2RuntimePanel(gameURL: fileURL)
                                 }
                                 .padding(13)
                                 .background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 14))
@@ -997,7 +993,7 @@ struct EmulatorLaunchView: View {
                                  : game.system == "PlayStation Vita"
                                    ? "Подготовлен каталог и импорт форматов VPK/PKG/ZIP. Vita3K пока не встроен: основной Dynarmic backend требует JIT, а альтернативный ARM interpreter ещё неполный. Исследуется отдельный No-JIT CPU backend; запуск игр пока недоступен."
                                    : game.system == "PlayStation 2"
-                                     ? "Подготовлен импорт образов ISO/CHD и комплектов CUE/BIN или M3U. Отдельно собирается iPSX2/PCSX2 с принудительным IV2 Interpreter для EE, IOP, VU0 и VU1; JIT отключён на уровне выбора CPU-режимов. Ядро ещё не встроено и игры не запускаются. Следующие этапы — получить arm64-библиотеки, адаптировать host bridge, Metal, аудио, управление и BIOS. Скорость interpreter пока не подтверждена."
+                                     ? "В приложение подключён нативный arm64 PCSX2 host bridge: подготовка песочницы, выбор собственного BIOS, запуск ISO/CHD и управление жизненным циклом VM. Для первого запуска нужна проверенная сборка IPA и BIOS пользователя. Видеовывод использует SwiftUI CAMetalLayer; SDL3 поднимает аудио и gamepad subsystem. Совместимость, звук, ввод и скорость нужно подтвердить на реальном iPhone."
                                      : (game.system == "Xbox (2001)" || game.system == "Xbox")
                                    ? "Xbox добавлен в библиотеку, но xemu пока не встроен. Для iPhone есть отдельный экспериментальный проект DukeX; интеграция его ядра требует отдельной сборки и адаптации."
                                    : "Файл уже хранится в библиотеке. Для реального запуска нужно собрать и встроить ядро этой платформы, а затем подключить его к frontend. Этот экран пока не запускает эмуляцию.")
