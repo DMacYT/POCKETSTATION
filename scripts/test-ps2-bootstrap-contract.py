@@ -199,11 +199,14 @@ for detail in (
     "STATIC-LIBRARIES.txt",
     "lipo",
     "hashlib.sha256",
+    "libPOCKETSTATION_PS2_HOST_ADAPTER.a",
+    "Required PS2 artifact is absent from SHA256SUMS.txt",
 ):
     assert detail in ARTIFACT_VERIFIER, f"artifact verifier missing check: {detail}"
 assert "bash -n scripts/build-ps2-nojit-ios.sh" in PS2_WORKFLOW
 assert "python3 scripts/test-ps2-bootstrap-contract.py" in PS2_WORKFLOW
 assert "python3 scripts/verify-ps2-artifact.py build/ps2-nojit" in PS2_WORKFLOW
+assert "find \"$ARTIFACT_DIR\" -type f ! -name 'SHA256SUMS.txt'" in SCRIPT
 assert "path: build/ps2-nojit/**" in PS2_WORKFLOW, "PS2 workflow must upload the complete engine/adapter package"
 assert "name: pocketstation-ps2-nojit-arm64" in PS2_WORKFLOW
 
