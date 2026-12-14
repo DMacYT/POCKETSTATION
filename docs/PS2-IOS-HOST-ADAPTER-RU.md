@@ -12,7 +12,7 @@ Pinned revision: `f6354b417efc7e48f6e51586d48e3c61749b5e7d`
 - Host callbacks имеют безопасные fallback, чтобы C++ исключения и app callback не пересекали границу Swift.
 - SwiftUI-owned UIView с CAMetalLayer регистрируется через Objective-C++ bridge; PCSX2 GS host получает её через Host::AcquireRenderWindow.
 - AVAudioSession + SDL3 audio/gamepad/joystick subsystem инициализируются без SDL video window и без второй UIApplication/SceneDelegate.
-- Создаётся SDL virtual gamepad «POCKETSTATION Virtual DualShock 2»; SwiftUI touch overlay передаёт крестовину, Cross/Circle/Square/Triangle, L1/R1/L2/R2, Start/Select, оба стика и оси в SDL virtual joystick API.
+- Создаётся SDL virtual gamepad «POCKETSTATION Virtual DualShock 2»; SwiftUI touch overlay передаёт крестовину, Cross/Circle/Square/Triangle, L1/R1/L2/R2, Start/Select, оба стика, L3/R3 и оси в SDL virtual joystick API.
 - SDL events прокачиваются с iOS main thread; physical GameController discovery/mapping всё ещё требует проверки на устройстве.
 - Экран PS2 теперь вызывает последовательность: platform init → host bootstrap → PrepareRuntime → SelectBIOSFile → StartGame. BIOS берётся только из локальной папки пользователя, ISO/CHD — из библиотеки.
 - В интерфейсе добавлены отдельный полноэкранный игровой экран, запуск, fast-boot toggle, отображение состояния VM и остановка с join/освобождением SDL/audio host. Выход во время загрузки отменяет boot, после старта корректно останавливает VM.
