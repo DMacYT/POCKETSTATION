@@ -296,15 +296,19 @@ launch_gate_start = APP_VIEW.index('if ["PlayStation", "PSP",')
 launch_gate_end = APP_VIEW.index("Button { showingGameSettings = true }", launch_gate_start)
 launch_gate = APP_VIEW[launch_gate_start:launch_gate_end]
 assert "PlayStation 2" not in launch_gate, "PS2 must not appear as a runnable Libretro core"
-assert "PS2MetalHostView()" in APP_VIEW
-assert "PS2NativeBootstrapStatusView()" in APP_VIEW
+assert "PS2RuntimePanel(gameURL: fileURL)" in APP_VIEW
+assert "PS2MetalHostView()" in SWIFT_PS2_CONTROLLER
 assert "ps2_host_initialize(" in SWIFT_PS2_CONTROLLER, "Swift app must make a real call into the native PS2 C ABI"
 assert "ps2_host_initialize_platform(" in SWIFT_PS2_CONTROLLER, "Swift app must initialize SDL3/AVAudioSession before PCSX2"
-assert "PS2RuntimeController" in SWIFT_PS2_CONTROLLER
-assert "PS2" in SWIFT_PS2_CONTROLLER and "resourceURL" in SWIFT_PS2_CONTROLLER
-assert "ps2_host_start_game(" not in SWIFT_PS2_CONTROLLER, "game launch must remain gated until SDL/audio host exists"
-assert "ps2_host_prepare_runtime(" not in SWIFT_PS2_CONTROLLER, "runtime preparation must remain gated until SDL/audio host exists"
-assert "SDL" in SWIFT_PS2_CONTROLLER and "аудиохост" in SWIFT_PS2_CONTROLLER, "UI must explain why game boot remains disabled"
+assert "ps2_host_prepare_runtime(" in SWIFT_PS2_CONTROLLER, "Swift app must prepare the native PCSX2 runtime"
+assert "ps2_host_select_bios(" in SWIFT_PS2_CONTROLLER, "Swift app must select the imported user BIOS"
+assert "ps2_host_start_game(" in SWIFT_PS2_CONTROLLER, "Swift app must call the native VM game boot API"
+assert "ps2_host_request_stop()" in SWIFT_PS2_CONTROLLER and "ps2_host_join()" in SWIFT_PS2_CONTROLLER
+assert "ps2_host_shutdown_platform()" in SWIFT_PS2_CONTROLLER
+assert "startGame(at: gameURL" in SWIFT_PS2_CONTROLLER
+assert "BIOS" in SWIFT_PS2_CONTROLLER and "resourceURL" in SWIFT_PS2_CONTROLLER
+assert "SDL_INIT_AUDIO | SDL_INIT_GAMEPAD" in PS2_PLATFORM_SOURCE
+assert "AVAudioSessionCategoryPlayback" in PS2_PLATFORM_SOURCE
 assert "SDL_INIT_AUDIO | SDL_INIT_GAMEPAD" in PS2_PLATFORM_SOURCE
 assert "AVAudioSessionCategoryPlayback" in PS2_PLATFORM_SOURCE
 assert "SDL_INIT_VIDEO" not in PS2_PLATFORM_SOURCE and "SDL_CreateWindow" not in PS2_PLATFORM_SOURCE
