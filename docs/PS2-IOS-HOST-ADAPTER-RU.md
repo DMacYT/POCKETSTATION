@@ -58,7 +58,8 @@ Pinned revision: `f6354b417efc7e48f6e51586d48e3c61749b5e7d`
 - `VMCoordinator` владеет CPU worker и держит VMManager calls на этом потоке.
 - `HostRuntime.cpp` прокачивает очередь CPU-thread задач.
 - `HostCallbacks.cpp` реализует callback symbols, но пока использует безопасные fallback, если app services не зарегистрированы.
-- CMake target `POCKETSTATION_PS2_HOST_ADAPTER` пока линкуется только с `PCSX2`; SDL/Metal и UIKit frameworks в нём ещё не подключены.
+- CMake target `POCKETSTATION_PS2_HOST_ADAPTER` теперь экспортирует `PCSX2`, `SDL3::SDL3`, SDL3 headers и Apple frameworks UIKit, Metal, MetalKit, QuartzCore, CoreGraphics, AudioToolbox, AVFoundation и GameController. Это подготовка native adapter target; ObjC++ host view ещё не реализован.
+- Проверено, что pinned PCSX2 включает `Host/SDLAudioStream.cpp` в сборку. iOS bootstrap принудительно выбирает `AudioBackend::SDL`, чтобы desktop INI не переключил звук на Oboe/Cubeb. SDL audio output ещё нужно проверить на устройстве.
 - `project.yml` не включает `native/ps2` в POCKETSTATION app target. PS2 native archives не линкуются в IPA.
 - Статус PS2 остаётся `notIntegrated`. Наличие C ABI и compile-only archive не подтверждает запуск игры.
 
