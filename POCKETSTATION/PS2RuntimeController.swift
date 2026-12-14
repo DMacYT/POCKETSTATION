@@ -10,7 +10,7 @@ final class PS2RuntimeController: ObservableObject {
     @Published private(set) var isStarting = false
     @Published private(set) var isRunning = false
 
-    private var didInitialize = false
+    private var cancelRequested = false
     private var operationTask: Task<Void, Never>?
 
     private var dataRoot: URL {
@@ -46,6 +46,7 @@ final class PS2RuntimeController: ObservableObject {
             return
         }
 
+        cancelRequested = false
         isStarting = true
         status = "Запуск SDL3, подготовка PCSX2 и проверка BIOS…"
         let dataPath = dataRoot.path
@@ -63,6 +64,23 @@ final class PS2RuntimeController: ObservableObject {
                     return String(cString: base)
                 }
             }
+            func wasCancelled() async -> Bool {
+                await MainActor.run { self?.cancelRequested ?? false }
+            }
+            func finishCancelled(startedVM: Bool) async {
+                if startedVM {
+                    ps2_host_request_stop()
+                    ps2_host_join()
+                }
+                await MainActor.run {
+                    ps2_host_shutdown_platform()
+                    self?.cancelRequested = false
+                    self?.isStarting = false
+                    self?.isRunning = false
+                    self?.operationTask = nil
+                    self?.status = "Запуск PS2 отменён, ресурсы освобождены."
+                }
+            }
 
             if ps2_host_initialize_platform(errorBuffer.withUnsafeMutableBufferPointer { $0.baseAddress }, errorBuffer.count) == 0 {
                 let message = errorText()
@@ -73,6 +91,8 @@ final class PS2RuntimeController: ObservableObject {
                 }
                 return
             }
+
+            if await wasCancelled() { await finishCancelled(startedVM: false); return }
 
             let initialized = dataPath.withCString { data in
                 resourcePath.withCString { resources in
@@ -90,6 +110,8 @@ final class PS2RuntimeController: ObservableObject {
                 return
             }
 
+            if await wasCancelled() { await finishCancelled(startedVM: false); return }
+
             let prepared = ps2_host_prepare_runtime(errorBuffer.withUnsafeMutableBufferPointer { $0.baseAddress }, errorBuffer.count)
             guard prepared != 0 else {
                 let message = errorText()
@@ -101,6 +123,8 @@ final class PS2RuntimeController: ObservableObject {
                 }
                 return
             }
+
+            if await wasCancelled() { await finishCancelled(startedVM: false); return }
 
             let selectedBIOS = biosName.withCString { name in
                 ps2_host_select_bios(name, errorBuffer.withUnsafeMutableBufferPointer { $0.baseAddress }, errorBuffer.count)
@@ -116,6 +140,8 @@ final class PS2RuntimeController: ObservableObject {
                 return
             }
 
+            if await wasCancelled() { await finishCancelled(startedVM: false); return }
+
             let started = discPath.withCString { path in
                 ps2_host_start_game(path, fastBoot, errorBuffer.withUnsafeMutableBufferPointer { $0.baseAddress }, errorBuffer.count)
             }
@@ -129,6 +155,8 @@ final class PS2RuntimeController: ObservableObject {
                 }
                 return
             }
+
+            if await wasCancelled() { await finishCancelled(startedVM: true); return }
 
             await MainActor.run {
                 self?.isStarting = false
@@ -157,8 +185,12 @@ final class PS2RuntimeController: ObservableObject {
 
     func stopGame() {
         guard isStarting || isRunning else { return }
+        if isStarting && !isRunning {
+            cancelRequested = true
+            status = "Отмена запуска PS2…"
+            return
+        }
         status = "Остановка PS2 и освобождение ресурсов…"
-        isStarting = false
         let task = Task.detached(priority: .userInitiated) {
             ps2_host_request_stop()
             ps2_host_join()
@@ -209,7 +241,6 @@ struct PS2RuntimePanel: View {
                         .padding(13)
                         .background(Color.red.opacity(0.16), in: RoundedRectangle(cornerRadius: 12))
                 }
-                .disabled(controller.isStarting && !controller.isRunning)
             } else {
                 Button {
                     controller.startGame(at: gameURL, fastBoot: fastBoot)
@@ -225,7 +256,7 @@ struct PS2RuntimePanel: View {
             }
         }
         .onDisappear {
-            if controller.isRunning {
+            if controller.isStarting || controller.isRunning {
                 controller.stopGame()
             }
         }
