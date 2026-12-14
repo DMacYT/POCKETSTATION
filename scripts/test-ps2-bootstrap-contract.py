@@ -52,6 +52,8 @@ assert "CDVD_SourceType::Iso" in SOURCE
 assert "CPUThreadInitialize()" in COORDINATOR
 assert "VMManager::Initialize" in COORDINATOR
 assert "VMManager::Execute()" in COORDINATOR
+assert "Host::PumpMessagesOnCPUThread()" in COORDINATOR
+assert "VMManager::IdlePollUpdate()" in COORDINATOR
 assert "VMManager::Shutdown(false)" in COORDINATOR
 assert "ResetCPUThreadQueue()" in COORDINATOR
 assert "catch (const std::exception& exception)" in COORDINATOR
