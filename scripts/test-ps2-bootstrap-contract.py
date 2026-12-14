@@ -76,6 +76,15 @@ for symbol in ("AcquireRenderWindow", "BeginPresentFrame", "ReleaseRenderWindow"
     assert symbol in metal_host, f"missing PCSX2 GS host callback: {symbol}"
 assert "ps2_metal_host_create_view" in swift_metal_view and "ps2_metal_host_set_render_view" in swift_metal_view
 assert "POCKETSTATION-Bridging-Header.h" in (ROOT / "project.yml").read_text()
+# SwiftUI must consume the retained UIView exactly once and clear the native registration on teardown.
+assert "takeRetainedValue()" in swift_metal_view
+assert "Unmanaged.passUnretained(view).toOpaque()" in swift_metal_view
+assert "static func dismantleUIView" in swift_metal_view
+assert "ps2_metal_host_clear_render_view()" in swift_metal_view
+assert "if (![NSThread isMainThread])" in app_metal_bridge
+assert "dispatch_sync(dispatch_get_main_queue(), register_view)" in app_metal_bridge
+assert "dispatch_sync(dispatch_get_main_queue(), ^{" in app_metal_bridge
+assert "metal_layer.drawableSize" in app_metal_bridge
 BRIDGING_HEADER = (ROOT / "POCKETSTATION/POCKETSTATION-Bridging-Header.h").read_text()
 assert '#include "../native/ps2/PS2IOSMetalHost.h"' in BRIDGING_HEADER
 assert '#include "../native/ps2/PS2Bridge.h"' in BRIDGING_HEADER, "Swift target must import the PS2 runtime C ABI"
