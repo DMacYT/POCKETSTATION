@@ -107,6 +107,7 @@ assert content_view.count('Label("PS2 Metal Host", systemImage: "display")') == 
 assert "PS2RuntimePanel(gameURL: fileURL)" in content_view, "PS2 details must mount the native runtime panel"
 assert "PS2IOSMetalHost.mm" in SCRIPT and "PS2IOSMetalHost.h" in SCRIPT, "native Metal host files must be staged for the iOS build"
 assert "PS2MetalViewBridge.mm" in SCRIPT, "UIKit Metal view factory must be compiled into the PS2 host adapter"
+assert "HostIOSCompatibility.cpp" in SCRIPT, "iOS PCSX2 host callbacks and ISO-only optical-drive boundary must be compiled"
 assert "framework CoreText" in SCRIPT, "CoreText framework must be linked for HarfBuzz CoreText symbols"
 c_header_smoke = (ROOT / "native/ps2/PS2BridgeCHeaderSmoke.c").read_text()
 assert '#include "PS2IOSMetalHost.h"' in c_header_smoke, "Metal C ABI must be included in the C header smoke test"
