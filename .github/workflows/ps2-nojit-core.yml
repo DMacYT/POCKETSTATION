@@ -9,6 +9,10 @@ on:
       - "scripts/test-ps2-bootstrap-contract.py"
       - "POCKETSTATION/ContentView.swift"
       - "POCKETSTATION/GameLibrary.swift"
+      - "POCKETSTATION/PS2MetalHostView.swift"
+      - "POCKETSTATION/PS2MetalViewBridge.mm"
+      - "POCKETSTATION/POCKETSTATION-Bridging-Header.h"
+      - "project.yml"
       - "native/ps2/**"
   workflow_dispatch:
 
