@@ -35,6 +35,13 @@ jobs:
           path: build/ps2-nojit
       - name: Verify PS2 artifact before building IPA
         run: python3 scripts/verify-ps2-artifact.py build/ps2-nojit
+      - name: Prepare native PS2 libraries and runtime resources for Xcode
+        run: |
+          mkdir -p POCKETSTATION/Resources/PS2
+          ditto build/ps2-nojit/resources POCKETSTATION/Resources/PS2
+          python3 scripts/generate-ps2-xcconfig.py build/ps2-nojit POCKETSTATION/PS2Runtime.xcconfig
+          test -s POCKETSTATION/PS2Runtime.xcconfig
+          test -s POCKETSTATION/Resources/PS2/GameIndex.yaml
       - name: Validate PS2 native bridge and bootstrap contracts
         run: python3 scripts/test-ps2-bootstrap-contract.py
       - name: Select Xcode
