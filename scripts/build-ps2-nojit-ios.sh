@@ -34,10 +34,10 @@ root = Path(sys.argv[1])
 repo_root = Path.cwd()
 adapter_source = repo_root / "native/ps2"
 adapter_target = root / "src/cpp/pocketstation-host"
-if not all((adapter_source / name).is_file() for name in ("VMCoordinator.cpp", "VMCoordinator.hpp", "HostRuntime.cpp", "HostBootstrap.cpp", "HostBootstrap.hpp", "HostCallbacks.cpp", "HostServices.hpp", "PS2Bridge.cpp", "PS2Bridge.h", "PS2BridgeCHeaderSmoke.c", "PS2IOSMetalHost.mm", "PS2IOSMetalHost.h")):
+if not all((adapter_source / name).is_file() for name in ("VMCoordinator.cpp", "VMCoordinator.hpp", "HostRuntime.cpp", "HostBootstrap.cpp", "HostBootstrap.hpp", "HostCallbacks.cpp", "HostServices.hpp", "PS2Bridge.cpp", "PS2Bridge.h", "PS2BridgeCHeaderSmoke.c", "PS2IOSMetalHost.mm", "PS2IOSMetalHost.h", "PS2LinkSmoke.cpp")):
     raise SystemExit("POCKETSTATION PS2 host adapter sources are missing")
 adapter_target.mkdir(parents=True, exist_ok=True)
-for name in ("VMCoordinator.cpp", "VMCoordinator.hpp", "HostRuntime.cpp", "HostBootstrap.cpp", "HostBootstrap.hpp", "HostCallbacks.cpp", "HostServices.hpp", "PS2Bridge.cpp", "PS2Bridge.h", "PS2BridgeCHeaderSmoke.c", "PS2IOSMetalHost.mm", "PS2IOSMetalHost.h"):
+for name in ("VMCoordinator.cpp", "VMCoordinator.hpp", "HostRuntime.cpp", "HostBootstrap.cpp", "HostBootstrap.hpp", "HostCallbacks.cpp", "HostServices.hpp", "PS2Bridge.cpp", "PS2Bridge.h", "PS2BridgeCHeaderSmoke.c", "PS2IOSMetalHost.mm", "PS2IOSMetalHost.h", "PS2LinkSmoke.cpp"):
     (adapter_target / name).write_bytes((adapter_source / name).read_bytes())
 
 bootstrap_cpp = (adapter_source / "HostBootstrap.cpp").read_text()
@@ -185,6 +185,19 @@ if(NOT TARGET POCKETSTATION_PS2_HOST_ADAPTER)
         OBJCXX_STANDARD_REQUIRED YES
     )
 endif()
+
+# A final-link smoke executable forces the linker to pull every public bridge
+# entry point and the Metal view factory. This catches unresolved host symbols
+# that a successful static-archive build cannot detect. It is never packaged.
+if(NOT TARGET POCKETSTATION_PS2_LINK_SMOKE)
+    add_executable(POCKETSTATION_PS2_LINK_SMOKE pocketstation-host/PS2LinkSmoke.cpp)
+    target_link_libraries(POCKETSTATION_PS2_LINK_SMOKE PRIVATE POCKETSTATION_PS2_HOST_ADAPTER)
+    target_include_directories(POCKETSTATION_PS2_LINK_SMOKE PRIVATE pocketstation-host)
+    set_target_properties(POCKETSTATION_PS2_LINK_SMOKE PROPERTIES
+        CXX_STANDARD 20
+        CXX_STANDARD_REQUIRED YES
+    )
+endif()
 '''
 if cmake_text.count(adapter_marker) != 1:
     raise SystemExit("Host adapter CMake patch failed: expected one PCSX2 target declaration")
@@ -279,6 +292,18 @@ cmake --build "$BUILD_DIR" --target PCSX2 --config Release --parallel 3
 # Compile the POCKETSTATION-owned VM worker against the exact pinned PCSX2 headers.
 # This is a native compile milestone, not proof that the app host callbacks are linked.
 cmake --build "$BUILD_DIR" --target POCKETSTATION_PS2_HOST_ADAPTER --config Release --parallel 3
+
+# Unlike archive compilation, this resolves the full transitive PCSX2/SDL3
+# dependency graph and the adapter host symbols in one iOS arm64 link.
+cmake --build "$BUILD_DIR" --target POCKETSTATION_PS2_LINK_SMOKE --config Release --parallel 3
+LINK_SMOKE_BINARY="$(find "$BUILD_DIR" -type f -name 'POCKETSTATION_PS2_LINK_SMOKE' -print -quit)"
+if [[ -z "$LINK_SMOKE_BINARY" || ! -s "$LINK_SMOKE_BINARY" ]]; then
+  echo "PS2 final-link smoke executable was not produced."
+  find "$BUILD_DIR" -maxdepth 7 -type f -name '*LINK_SMOKE*' -print
+  exit 1
+fi
+lipo "$LINK_SMOKE_BINARY" -verify_arch arm64
+
 HOST_ADAPTER_LIBRARY="$(find "$BUILD_DIR" -type f -name 'libPOCKETSTATION_PS2_HOST_ADAPTER.a' -print -quit)"
 if [[ -z "$HOST_ADAPTER_LIBRARY" || ! -s "$HOST_ADAPTER_LIBRARY" ]]; then
   echo "POCKETSTATION PS2 VM coordinator archive was not produced."
@@ -352,6 +377,13 @@ mkdir -p "$ARTIFACT_DIR/lib"
 cp "$BUILD_DIR/PS2-HOST-SYMBOL-AUDIT.txt" "$ARTIFACT_DIR/PS2-HOST-SYMBOL-AUDIT.txt"
 cp "$LIBRARY" "$ARTIFACT_DIR/libPCSX2.a"
 cp "$HOST_ADAPTER_LIBRARY" "$ARTIFACT_DIR/libPOCKETSTATION_PS2_HOST_ADAPTER.a"
+{
+  echo "Final-link smoke: SUCCESS"
+  echo "Target: POCKETSTATION_PS2_LINK_SMOKE"
+  echo "Architecture: arm64"
+  echo "Linked: POCKETSTATION_PS2_HOST_ADAPTER + PCSX2 + transitive SDL3/static dependencies"
+  echo "Role: link-only probe; executable is NOT shipped or launched"
+} > "$ARTIFACT_DIR/PS2-LINK-SMOKE-REPORT.txt"
 
 # Ship the public C headers beside the archives so the app target can consume
 # the exact ABI that was compiled and audited in this build.
