@@ -20,8 +20,9 @@ permissions:
   contents: read
 
 concurrency:
-  group: pocketstation-ps2-nojit-${{ github.ref }}-${{ github.sha }}
-  cancel-in-progress: false
+  # Keep only the newest PS2 interpreter build for this branch.
+  group: pocketstation-ps2-nojit-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build-ps2-interpreter:
