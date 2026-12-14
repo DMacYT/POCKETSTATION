@@ -429,11 +429,11 @@ printf '%s\n' "${required_bridge_symbols[@]}" > "$ARTIFACT_DIR/PS2-PUBLIC-ABI-SY
   echo "POCKETSTATION VM coordinator: COMPILED against pinned PCSX2 headers"
   echo "Archive: libPOCKETSTATION_PS2_HOST_ADAPTER.a"
   echo "Integration: consumed by IPA workflow through exact ordered static-link manifest and generated Xcode xcconfig"
-  echo "Included host support: CPU-thread pump/queue, sandbox and BIOS/ISO bootstrap, no-JIT settings, app callback bridge"
+  echo "Included host support: CPU-thread pump/queue, sandbox and BIOS/ISO bootstrap, no-JIT settings, app callback bridge, SDL3 audio/gamepad and AVAudioSession initialization"
   echo "Included Metal host: POCKETSTATION-owned CAMetalLayer UIView factory, UIKit-safe render-window acquisition and GS lifecycle callbacks"
   echo "Included app bridge: SwiftUI UIViewRepresentable + UIKit CAMetalLayer view factory in the POCKETSTATION app target"
   echo "Swift app bridge: calls ps2_host_initialize and validates app sandbox/resources; game boot remains gated"
-  echo "Missing runtime work: SDL lifecycle, iOS audio output, touch/gamepad input and on-device rendering/game validation"
+  echo "Missing runtime work: SDL event/input mapping, PCSX2 VM prepare/start lifecycle, verified audio playback, touch/gamepad input and on-device rendering/game validation"
 } > "$ARTIFACT_DIR/POCKETSTATION-HOST-ADAPTER-REPORT.txt"
 
 # Collect static dependencies emitted by the PCSX2 target's build graph.
