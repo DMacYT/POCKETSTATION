@@ -187,6 +187,10 @@ Upstream PCSX2 CMake содержит предупреждение, что Apple
 
 В upstream iOS реализация ряда функций — пустые заглушки (например, часть achievements, clipboard, fullscreen controls, progress callback). Это объясняет, почему нельзя механически копировать их как готовую реализацию: для POCKETSTATION надо решить, какие callbacks реально вызываются выбранным PCSX2 build path, какие можно безопасно отключить, а какие являются обязательными для VM/render/audio.
 
+### Исправление build-script heredoc
+
+Первый запуск после добавления Swift 6 patches завершился до CMake configure: новый shell heredoc случайно оказался вложен внутрь Python heredoc и интерпретировался Python как код (`NameError: python3`). Блок перенесён за закрывающий маркер исходного Python heredoc отдельным shell шагом. Это ошибка сборочного скрипта, не ошибка PCSX2/host C++ кода. Исправление находится в commit `a3cee384`; следующий PS2 CI run должен подтвердить shell и Python этапы заново.
+
 ### Первый реальный Host support слой
 
 В ветке добавлен `native/ps2/HostRuntime.cpp`: он определяет `Host::PumpMessagesOnCPUThread()`, который PCSX2 вызывает из `VMManager::Execute()` через input polling. Функция передаёт управление в upstream shared `iPSX2::DrainCPUThreadTasks()`.
