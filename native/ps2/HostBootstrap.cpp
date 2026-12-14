@@ -25,6 +25,7 @@ std::mutex s_bootstrap_mutex;
 std::unique_ptr<INISettingsInterface> s_settings;
 std::string s_data_root;
 bool s_runtime_prepared = false;
+bool s_runtime_preparing = false;
 
 bool Fail(std::string* error, const std::string& message)
 {
@@ -168,16 +169,30 @@ bool InitializeHostBootstrap(const std::string& data_root,
 
 bool PrepareRuntime(std::string* error)
 {
-    std::lock_guard<std::mutex> guard(s_bootstrap_mutex);
-    if (!s_settings)
-        return Fail(error, "PS2 host bootstrap must complete before runtime preparation.");
-
-    if (!s_runtime_prepared)
     {
-        // The app must have initialized SDL and attached its Metal surface before
-        // applying settings, because GS/audio settings may request host resources.
-        VMManager::Internal::LoadStartupSettings();
-        VMManager::ApplySettings();
+        std::lock_guard<std::mutex> guard(s_bootstrap_mutex);
+        if (!s_settings)
+            return Fail(error, "PS2 host bootstrap must complete before runtime preparation.");
+        if (s_runtime_prepared)
+        {
+            if (error)
+                error->clear();
+            return true;
+        }
+        if (s_runtime_preparing)
+            return Fail(error, "PS2 runtime preparation is already in progress.");
+        s_runtime_preparing = true;
+    }
+
+    // Do not hold the bootstrap mutex across PCSX2 calls: applying settings can
+    // invoke host callbacks which may query POCKETSTATION's path/lifecycle state.
+    // The app must have initialized SDL and attached its Metal surface first.
+    VMManager::Internal::LoadStartupSettings();
+    VMManager::ApplySettings();
+
+    {
+        std::lock_guard<std::mutex> guard(s_bootstrap_mutex);
+        s_runtime_preparing = false;
         s_runtime_prepared = true;
     }
 
