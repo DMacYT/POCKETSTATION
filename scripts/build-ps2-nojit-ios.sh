@@ -295,7 +295,10 @@ cmake --build "$BUILD_DIR" --target POCKETSTATION_PS2_HOST_ADAPTER --config Rele
 
 # Unlike archive compilation, this resolves the full transitive PCSX2/SDL3
 # dependency graph and the adapter host symbols in one iOS arm64 link.
-cmake --build "$BUILD_DIR" --target POCKETSTATION_PS2_LINK_SMOKE --config Release --parallel 3
+ARTIFACT_DIR="$PWD/build/ps2-nojit"
+LINK_SMOKE_LOG="$BUILD_DIR/PS2-LINK-SMOKE-BUILD.log"
+cmake --build "$BUILD_DIR" --target POCKETSTATION_PS2_LINK_SMOKE --config Release --verbose --parallel 3 2>&1 | tee "$LINK_SMOKE_LOG"
+python3 scripts/extract-ps2-link-manifest.py "$LINK_SMOKE_LOG" "$BUILD_DIR" "$BUILD_DIR"
 LINK_SMOKE_BINARY="$(find "$BUILD_DIR" -type f -name 'POCKETSTATION_PS2_LINK_SMOKE' -print -quit)"
 if [[ -z "$LINK_SMOKE_BINARY" || ! -s "$LINK_SMOKE_BINARY" ]]; then
   echo "PS2 final-link smoke executable was not produced."
@@ -374,6 +377,10 @@ PY
 
 ARTIFACT_DIR="$PWD/build/ps2-nojit"
 mkdir -p "$ARTIFACT_DIR/lib"
+for manifest in PS2-LINK-DEPENDENCIES.txt PS2-LINK-SYSTEM-FLAGS.txt PS2-LINK-COMMAND-AUDIT.txt; do
+  test -s "$BUILD_DIR/$manifest"
+  cp "$BUILD_DIR/$manifest" "$ARTIFACT_DIR/$manifest"
+done
 cp "$BUILD_DIR/PS2-HOST-SYMBOL-AUDIT.txt" "$ARTIFACT_DIR/PS2-HOST-SYMBOL-AUDIT.txt"
 cp "$LIBRARY" "$ARTIFACT_DIR/libPCSX2.a"
 cp "$HOST_ADAPTER_LIBRARY" "$ARTIFACT_DIR/libPOCKETSTATION_PS2_HOST_ADAPTER.a"
@@ -509,6 +516,24 @@ fi
 lipo "$UPSTREAM_APP/$APP_EXECUTABLE" -verify_arch arm64
 mkdir -p "$ARTIFACT_DIR/upstream-reference"
 ditto "$UPSTREAM_APP" "$ARTIFACT_DIR/upstream-reference/iPSX2.app"
+UPSTREAM_RESOURCES="$(find "$UPSTREAM_APP" -maxdepth 3 -type d -name Resources -print -quit)"
+if [[ -z "$UPSTREAM_RESOURCES" || ! -d "$UPSTREAM_RESOURCES" ]]; then
+  echo "Upstream iPSX2 app bundle has no Resources directory."
+  find "$UPSTREAM_APP" -maxdepth 3 -type f -print | head -100
+  exit 1
+fi
+mkdir -p "$ARTIFACT_DIR/resources"
+ditto "$UPSTREAM_RESOURCES" "$ARTIFACT_DIR/resources"
+for resource in GameIndex.yaml game_controller_db.txt cover-placeholder.png; do
+  if [[ ! -s "$ARTIFACT_DIR/resources/$resource" ]]; then
+    echo "Required PCSX2 runtime resource is missing: $resource"
+    exit 1
+  fi
+done
+if [[ ! -s "$ARTIFACT_DIR/resources/patches.zip" ]]; then
+  echo "Required PCSX2 patches.zip resource is missing."
+  exit 1
+fi
 
 {
   echo "Upstream iOS app target: BUILD SUCCEEDED"
@@ -516,6 +541,7 @@ ditto "$UPSTREAM_APP" "$ARTIFACT_DIR/upstream-reference/iPSX2.app"
   echo "Executable: $APP_EXECUTABLE"
   echo "Architecture: arm64"
   echo "Role: reference-only; NOT embedded in POCKETSTATION"
+  echo "Runtime resources: copied to resources/ for POCKETSTATION app target"
   echo "Contains upstream app entry point and lifecycle; do not merge as a second app."
 } > "$ARTIFACT_DIR/UPSTREAM-APP-REFERENCE-REPORT.txt"
 # Generate the manifest only after the engine, adapter, reports, manifests and
