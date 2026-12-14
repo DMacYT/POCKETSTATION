@@ -35,7 +35,7 @@ void CopyError(const std::string& message, char* destination, size_t capacity)
 bool RequireString(const char* value, const char* label, std::string* output,
                    char* error_buffer, size_t error_capacity)
 {
-    if (!value || value[0] == '\\0')
+    if (!value || value[0] == '\0')
     {
         CopyError(std::string(label) + " is required.", error_buffer, error_capacity);
         return false;
