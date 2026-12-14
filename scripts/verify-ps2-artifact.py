@@ -18,6 +18,7 @@ required = [
     root / "SHA256SUMS.txt",
     root / "PS2-CORE-REPORT.txt",
     root / "POCKETSTATION-HOST-ADAPTER-REPORT.txt",
+    root / "PS2-LINK-SMOKE-REPORT.txt",
 ]
 missing = [str(path.relative_to(root)) for path in required if not path.is_file() or path.stat().st_size == 0]
 if missing:
@@ -72,5 +73,9 @@ for line in (root / "SHA256SUMS.txt").read_text().splitlines():
 for path in required:
     if path.resolve() not in checksummed:
         raise SystemExit(f"Required PS2 artifact is absent from SHA256SUMS.txt: {path.name}")
+
+link_report = (root / "PS2-LINK-SMOKE-REPORT.txt").read_text()
+if "Final-link smoke: SUCCESS" not in link_report or "Architecture: arm64" not in link_report:
+    raise SystemExit("PS2 final-link smoke report is missing or incomplete")
 
 print(f"PS2 artifact verification: PASS ({len(libraries)} static libraries, {len(expected)} C ABI exports, {len(checksummed)} checksums)")
