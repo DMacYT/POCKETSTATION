@@ -102,7 +102,7 @@ project_settings = (ROOT / "project.yml").read_text()
 assert project_settings.count("SWIFT_OBJC_BRIDGING_HEADER:") == 1, "Swift bridging header must be declared exactly once"
 content_view = (ROOT / "POCKETSTATION/ContentView.swift").read_text()
 assert content_view.count('Label("PS2 Metal Host", systemImage: "display")') == 1, "PS2 Metal preview panel must appear exactly once"
-assert "PS2MetalHostView()" in content_view, "PS2 details must mount the Metal host view"
+assert "PS2RuntimePanel(gameURL: fileURL)" in content_view, "PS2 details must mount the native runtime panel"
 assert "PS2IOSMetalHost.mm" in SCRIPT and "PS2IOSMetalHost.h" in SCRIPT, "native Metal host files must be staged for the iOS build"
 c_header_smoke = (ROOT / "native/ps2/PS2BridgeCHeaderSmoke.c").read_text()
 assert '#include "PS2IOSMetalHost.h"' in c_header_smoke, "Metal C ABI must be included in the C header smoke test"
