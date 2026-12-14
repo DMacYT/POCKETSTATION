@@ -213,6 +213,17 @@ bool PrepareRuntime(std::string* error)
         return Fail(error, folder_error);
     }
 
+    // POCKETSTATION first-boot profile: prioritize booting and stable frame delivery
+    // over image quality. Keep native PS2 output at 1x and avoid optional GPU work.
+    // These are runtime defaults only; a future in-app profile can override them.
+    EmuConfig.GS.UpscaleMultiplier = 1.0f;
+    EmuConfig.GS.MaxAnisotropy = 0;
+    EmuConfig.GS.TexturePreloading = TexturePreloadingLevel::Off;
+    EmuConfig.GS.HWMipmap = false;
+    EmuConfig.GS.FXAA = false;
+    EmuConfig.GS.ShadeBoost = false;
+    EmuConfig.GS.VsyncEnable = true;
+
     VMManager::ApplySettings();
 
     {
