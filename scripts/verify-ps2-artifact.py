@@ -52,6 +52,9 @@ for name in libraries:
         raise SystemExit(f"Static dependency is missing from package: {name}")
     subprocess.run(["lipo", str(candidate), "-verify_arch", "arm64"], check=True)
 
+subprocess.run(["lipo", str(root / "libPOCKETSTATION_PS2_HOST_ADAPTER.a"), "-verify_arch", "arm64"], check=True)
+
+checksummed = set()
 for line in (root / "SHA256SUMS.txt").read_text().splitlines():
     if not line.strip():
         continue
@@ -60,10 +63,14 @@ for line in (root / "SHA256SUMS.txt").read_text().splitlines():
     if not target.is_absolute():
         target = Path.cwd() / target
     if not target.is_file():
-        # Build script writes paths relative to repository root.
         target = root / target.name
     actual = hashlib.sha256(target.read_bytes()).hexdigest()
     if actual != digest:
         raise SystemExit(f"SHA-256 mismatch: {target}")
+    checksummed.add(target.resolve())
 
-print(f"PS2 artifact verification: PASS ({len(libraries)} static libraries, {len(expected)} C ABI exports)")
+for path in required:
+    if path.resolve() not in checksummed:
+        raise SystemExit(f"Required PS2 artifact is absent from SHA256SUMS.txt: {path.name}")
+
+print(f"PS2 artifact verification: PASS ({len(libraries)} static libraries, {len(expected)} C ABI exports, {len(checksummed)} checksums)")
