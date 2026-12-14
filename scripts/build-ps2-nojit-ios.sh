@@ -453,12 +453,8 @@ fi
   echo "Runtime proof: NOT PERFORMED; no game boot or FPS claim"
 } > "$ARTIFACT_DIR/PS2-CORE-REPORT.txt"
 
-{
-  shasum -a 256 "$ARTIFACT_DIR/libPCSX2.a"
-  find "$ARTIFACT_DIR/lib" -type f -name '*.a' -exec shasum -a 256 {} \;
-  find "$ARTIFACT_DIR/include" -type f -name '*.h' -exec shasum -a 256 {} \;
-  shasum -a 256 "$ARTIFACT_DIR/libPOCKETSTATION_PS2_HOST_ADAPTER.a" "$ARTIFACT_DIR/PS2-ADAPTER-EXPORTED-SYMBOLS.txt" "$ARTIFACT_DIR/PS2-PUBLIC-ABI-SYMBOLS.txt"
-} > "$ARTIFACT_DIR/SHA256SUMS.txt"
+# Hash every artifact produced so far, excluding the manifest itself.
+find "$ARTIFACT_DIR" -type f ! -name 'SHA256SUMS.txt' -exec shasum -a 256 {} \\; > "$ARTIFACT_DIR/SHA256SUMS.txt"
 file "$ARTIFACT_DIR/libPCSX2.a"
 # Build the complete upstream iPSX2 iOS app as a separate reference artifact.
 # This intentionally does NOT embed its app entry point into POCKETSTATION. It validates
