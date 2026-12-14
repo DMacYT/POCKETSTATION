@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Stable C ABI for the future Swift / Objective-C++ POCKETSTATION frontend.
+// Stable C ABI for the Swift / Objective-C++ POCKETSTATION frontend.
 #pragma once
 
 #include <stddef.h>
