@@ -150,6 +150,15 @@ for symbol in ("ReportInfoAsync", "ReportErrorAsync", "ConfirmMessage", "Request
     assert f"Host::{symbol}" in CALLBACKS, f"missing host callback: {symbol}"
 assert "return false;" in CALLBACKS, "confirmation/reset callbacks must fail closed"
 assert "CreateNullProgressCallback" in CALLBACKS, "progress fallback must be safe"
+# Host callbacks are copied under the mutex, then invoked after unlocking.
+for function_name in ("ReportInfoAsync", "ReportErrorAsync", "ConfirmMessage", "OpenURL",
+                      "CopyTextToClipboard", "RequestResetSettings", "RequestResizeHostDisplay",
+                      "RefreshGameListAsync", "CancelGameListRefresh", "RequestVMShutdown"):
+    start = CALLBACKS.index("Host::" + function_name)
+    next_function = CALLBACKS.find("\\n}", start) + 2
+    body = CALLBACKS[start:next_function]
+    assert "CopyHostServices()" in body, f"{function_name} must snapshot callbacks under lock"
+    assert "s_host_services_mutex" not in body, f"{function_name} must not invoke app code while holding the callback mutex"
 assert "confirm_message" in SERVICES and "request_vm_shutdown" in SERVICES
 
 # A stable C ABI exposes the bootstrap and VM lifecycle to the future iOS host.
