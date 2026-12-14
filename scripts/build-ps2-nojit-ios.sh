@@ -124,6 +124,7 @@ if(NOT TARGET POCKETSTATION_PS2_HOST_ADAPTER)
     add_library(POCKETSTATION_PS2_HOST_ADAPTER STATIC
         pocketstation-host/VMCoordinator.cpp
         pocketstation-host/HostRuntime.cpp
+        pocketstation-host/HostBootstrap.cpp
         HostCpuQueue.cpp
         HostSettings.cpp
     )
