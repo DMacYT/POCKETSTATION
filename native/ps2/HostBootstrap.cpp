@@ -224,6 +224,8 @@ bool PrepareRuntime(std::string* error)
         EmuConfig.GS.FXAA = false;
         EmuConfig.GS.ShadeBoost = false;
         EmuConfig.GS.VsyncEnable = true;
+        // The iOS build uses PCSX2's SDL3 audio backend; do not inherit a desktop Oboe/Cubeb choice.
+        EmuConfig.SPU2.Backend = AudioBackend::SDL;
 
         VMManager::ApplySettings();
 
