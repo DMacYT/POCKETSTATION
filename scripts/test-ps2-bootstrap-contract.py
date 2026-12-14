@@ -305,7 +305,9 @@ assert "SDL" in SWIFT_PS2_CONTROLLER and "аудиохост" in SWIFT_PS2_CONTR
 
 # The IPA workflow must consume the exact verified artifact produced by the reusable PS2 build.
 assert "workflow_call:" in PS2_WORKFLOW, "PS2 workflow must be callable from the IPA workflow"
-assert "uses: ./.github/workflows/ps2-nojit-core.yml" in IPA_WORKFLOW
+assert "name: Build verified PS2 runtime artifacts" in IPA_WORKFLOW
+assert "runs-on: macos-15" in IPA_WORKFLOW and "bash scripts/build-ps2-nojit-ios.sh" in IPA_WORKFLOW
+assert "python3 -m py_compile scripts/extract-ps2-link-manifest.py" in IPA_WORKFLOW
 assert "needs: build-ps2" in IPA_WORKFLOW, "IPA build must wait for the PS2 artifact job"
 assert "name: pocketstation-ps2-nojit-arm64" in PS2_WORKFLOW
 assert "name: pocketstation-ps2-nojit-arm64" in IPA_WORKFLOW
