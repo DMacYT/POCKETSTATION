@@ -109,6 +109,14 @@ for symbol in (
 assert "fs::canonical(fs::path(iso_path)" in SOURCE
 assert "VMManager::IsDiscFileName(canonical_disc)" in SOURCE
 assert "CDVD_SourceType::Iso" in SOURCE
+boot_parameters = SOURCE[SOURCE.index("bool CreateBootParameters"):SOURCE.index("std::string GetHostDataRoot")]
+for required in ("if (!output)", "if (!s_settings || !s_runtime_prepared)",
+                 "if (EmuConfig.BaseFilenames.Bios.empty())",
+                 "fs::canonical(fs::path(iso_path)", "fs::is_regular_file(disc_path, ec)",
+                 "VMManager::IsDiscFileName(canonical_disc)", "parameters.fast_boot = fast_boot"):
+    assert required in boot_parameters, f"boot parameter validation missing: {required}"
+assert boot_parameters.index("fs::canonical(fs::path(iso_path)") < boot_parameters.index("VMManager::IsDiscFileName(canonical_disc)")
+assert boot_parameters.index("VMManager::IsDiscFileName(canonical_disc)") < boot_parameters.index("*output = std::move(parameters)")
 
 # PS2 import must preserve related CUE/BIN tracks and multi-disc playlists.
 GAME_LIBRARY = (ROOT / "POCKETSTATION/GameLibrary.swift").read_text()
