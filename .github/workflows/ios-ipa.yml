@@ -14,7 +14,8 @@ permissions:
 concurrency:
   # One iOS build per branch: newer commits supersede stale queued builds.
   group: pocketstation-ios-ipa-${{ github.ref }}
-  cancel-in-progress: true
+  # Never kill a native PCSX2 build mid-compile; queue the next commit instead.
+  cancel-in-progress: false
 
 jobs:
   build-ps2:
