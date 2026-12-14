@@ -27,6 +27,7 @@ std::unique_ptr<INISettingsInterface> s_settings;
 std::string s_data_root;
 bool s_runtime_prepared = false;
 bool s_runtime_preparing = false;
+std::string s_resources_root;
 
 bool Fail(std::string* error, const std::string& message)
 {
@@ -73,71 +74,12 @@ bool ResolveDirectory(const std::string& input, bool create,
     *output = canonical;
     return true;
 }
-} // namespace
 
-namespace PocketStation::PS2
-{
-bool InitializeHostBootstrap(const std::string& data_root,
-                             const std::string& bundled_resources,
+bool ApplyEmuFolderOverrides(const fs::path& data, const fs::path& resources,
                              std::string* error)
 {
-    std::lock_guard<std::mutex> guard(s_bootstrap_mutex);
-
-    fs::path data;
-    fs::path resources;
-    if (!ResolveDirectory(data_root, true, &data, error) ||
-        !ResolveDirectory(bundled_resources, false, &resources, error))
+    if (!ApplyEmuFolderOverrides(data, resources, error))
         return false;
-
-    // Host::Internal::SetBaseSettingsLayer() is a one-time installation in this
-    // PCSX2 revision. Never replace or destroy the object while Host retains it.
-    if (s_settings)
-    {
-        if (s_data_root != data.string())
-            return Fail(error, "PS2 host is already initialized with a different data root.");
-        return true;
-    }
-
-    const fs::path settings = data / "inis";
-    const fs::path user_resources = data / "resources";
-
-    const std::array<const char*, 17> writable_directories = {
-        "BIOS", "iso", "logs", "memcards", "savestates", "snaps",
-        "cheats", "patches", "cache", "covers", "gamesettings",
-        "textures", "inputprofiles", "videos", "inis", "resources",
-        "debuggerlayouts"
-    };
-    for (const char* name : writable_directories)
-    {
-        if (!MakeDirectory(data / name, error))
-            return false;
-    }
-    if (!MakeDirectory(data / "debuggersettings", error))
-        return false;
-
-    EmuFolders::AppRoot = data.string();
-    EmuFolders::DataRoot = data.string();
-    EmuFolders::Settings = settings.string();
-    EmuFolders::Bios = (data / "BIOS").string();
-    EmuFolders::Snapshots = (data / "snaps").string();
-    EmuFolders::Savestates = (data / "savestates").string();
-    EmuFolders::MemoryCards = (data / "memcards").string();
-    EmuFolders::Logs = (data / "logs").string();
-    EmuFolders::Cheats = (data / "cheats").string();
-    EmuFolders::Patches = (data / "patches").string();
-    EmuFolders::Resources = resources.string();
-    EmuFolders::UserResources = user_resources.string();
-    EmuFolders::Cache = (data / "cache").string();
-    EmuFolders::Covers = (data / "covers").string();
-    EmuFolders::GameSettings = (data / "gamesettings").string();
-    EmuFolders::Textures = (data / "textures").string();
-    EmuFolders::InputProfiles = (data / "inputprofiles").string();
-    EmuFolders::Videos = (data / "videos").string();
-    EmuFolders::DebuggerLayouts = (data / "debuggerlayouts").string();
-    EmuFolders::DebuggerSettings = (data / "debuggersettings").string();
-
-    if (!EmuFolders::EnsureFoldersExist())
-        return Fail(error, "PCSX2 could not create or validate its required data folders.");
 
     auto settings_interface = std::make_unique<INISettingsInterface>(
         (settings / "PCSX2.ini").string());
@@ -160,6 +102,7 @@ bool InitializeHostBootstrap(const std::string& data_root,
         return Fail(error, "Cannot save initial PS2 settings: " + save_error.GetDescription());
 
     s_data_root = data.string();
+    s_resources_root = resources.string();
     s_settings = std::move(settings_interface);
     Host::Internal::SetBaseSettingsLayer(s_settings.get());
 
@@ -189,6 +132,18 @@ bool PrepareRuntime(std::string* error)
     // invoke host callbacks which may query POCKETSTATION's path/lifecycle state.
     // The app must have initialized SDL and attached its Metal surface first.
     VMManager::Internal::LoadStartupSettings();
+
+    // LoadStartupSettings reads folder overrides from PCSX2.ini. Re-apply the
+    // app sandbox mapping afterwards so legacy desktop paths can never redirect
+    // BIOS, saves, memory cards or caches outside Application Support.
+    std::string folder_error;
+    if (!ApplyEmuFolderOverrides(fs::path(s_data_root), fs::path(s_resources_root), &folder_error))
+    {
+        std::lock_guard<std::mutex> guard(s_bootstrap_mutex);
+        s_runtime_preparing = false;
+        return Fail(error, folder_error);
+    }
+
     VMManager::ApplySettings();
 
     {
