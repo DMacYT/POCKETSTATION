@@ -115,6 +115,8 @@ new_poll = """void SDLInputSource::PollEvents()
 if sdl_text.count(old_poll) != 1:
     raise SystemExit("SDL input main-thread patch failed: expected exactly one PollEvents implementation")
 sdl_input.write_text(sdl_text.replace(old_poll, new_poll, 1))
+if "TARGET_OS_IPHONE" not in sdl_text or "SDL_PeepEvents" not in sdl_text:
+    raise SystemExit("SDL input main-thread patch audit failed")
 
 darwin = root / "src/cpp/common/Darwin/DarwinMisc.cpp"
 vm = root / "src/cpp/pcsx2/VMManager.cpp"
