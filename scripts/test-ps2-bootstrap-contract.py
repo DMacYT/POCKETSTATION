@@ -43,6 +43,17 @@ prepare = SOURCE[SOURCE.index("bool PrepareRuntime"):SOURCE.index("bool SelectBI
 assert prepare.index("LoadStartupSettings") < prepare.index("ApplyEmuFolderOverrides")
 assert prepare.index("ApplyEmuFolderOverrides") < prepare.index("VMManager::ApplySettings")
 
+# The first-run PS2 profile prioritizes compatibility/performance at native resolution.
+for setting in (
+    "EmuConfig.GS.UpscaleMultiplier = 1.0f;",
+    "EmuConfig.GS.MaxAnisotropy = 0;",
+    "EmuConfig.GS.TexturePreloading = TexturePreloadingLevel::Off;",
+    "EmuConfig.GS.HWMipmap = false;",
+    "EmuConfig.GS.FXAA = false;",
+    "EmuConfig.GS.ShadeBoost = false;",
+):
+    assert setting in SOURCE, f"missing lightweight PS2 default: {setting}"
+
 # ISO paths are canonical regular files and must be recognized by PCSX2.
 assert "fs::canonical(fs::path(iso_path)" in SOURCE
 assert "VMManager::IsDiscFileName(canonical_disc)" in SOURCE
