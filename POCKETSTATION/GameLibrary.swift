@@ -459,7 +459,7 @@ final class GameLibrary: ObservableObject {
 
         let rawTitle = game.title.trimmingCharacters(in: .whitespacesAndNewlines)
         let cleanTitle = rawTitle.replacingOccurrences(
-            of: #"^\\d{3,6}\\s*[-_.]\\s*"#,
+            of: #"^\d{3,6}\s*[-_.]\s*"#,
             with: "",
             options: .regularExpression
         )
@@ -471,24 +471,24 @@ final class GameLibrary: ObservableObject {
             .replacingOccurrences(of: "<", with: "_")
             .replacingOccurrences(of: ">", with: "_")
             .replacingOccurrences(of: "?", with: "_")
-            .replacingOccurrences(of: #"\\s+"#, with: " ", options: .regularExpression)
+            .replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)
 
         var candidates = [normalized]
         let withoutRegion = normalized.replacingOccurrences(
-            of: #"\\s*\\([^)]*(?:USA|US|Europe|Japan|World)[^)]*\\)\\s*$"#,
+            of: #"\s*\([^)]*(?:USA|US|Europe|Japan|World)[^)]*\)\s*$"#,
             with: "",
             options: [.regularExpression, .caseInsensitive]
         ).trimmingCharacters(in: .whitespaces)
         if withoutRegion != normalized { candidates.append(withoutRegion) }
         for region in ["USA", "Europe", "Japan", "World"] {
-            candidates.append("\\(withoutRegion) (\\(region))")
+            candidates.append("\(withoutRegion) (\(region))")
         }
         var seen = Set<String>()
         candidates = candidates.filter { !$0.isEmpty && seen.insert($0).inserted }
 
         for candidate in candidates {
             guard let encoded = candidate.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed),
-                  let url = URL(string: "https://raw.githubusercontent.com/libretro-thumbnails/libretro-thumbnails/master/\\(repository)/Named_Boxarts/\\(encoded).png") else { continue }
+                  let url = URL(string: "https://raw.githubusercontent.com/libretro-thumbnails/libretro-thumbnails/master/\(repository)/Named_Boxarts/\(encoded).png") else { continue }
             do {
                 let (data, response) = try await URLSession.shared.data(from: url)
                 guard let http = response as? HTTPURLResponse,
