@@ -9,7 +9,7 @@ This document records the host responsibilities that must be implemented by POCK
 POCKETSTATION remains the application owner:
 - SwiftUI owns navigation, game library, settings, BIOS/ISO import, lifecycle and user-facing errors.
 - A single Objective-C++/C++ bridge owns the SDL window and Metal surface attached to the POCKETSTATION render view.
-- `VMCoordinator` owns the VM worker thread and all VMManager lifecycle calls.
+- `VMCoordinator` owns the VM worker thread and all VMManager lifecycle calls. Its paused loop explicitly pumps the Host CPU queue and `VMManager::IdlePollUpdate()` so queued UI work and controller polling do not starve while the game is paused.
 - The upstream PCSX2 core owns emulation, GS rendering and device emulation.
 - The adapter owns PCSX2 Host callbacks and translates them into POCKETSTATION services.
 
