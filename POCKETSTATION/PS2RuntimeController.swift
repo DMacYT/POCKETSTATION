@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// First real Swift-to-PCSX2 call. This initializes the app-owned filesystem
-// sandbox only; SDL/audio/render startup and game boot remain intentionally gated.
+// First real Swift-to-PCSX2 calls: AVAudioSession + SDL3 audio/gamepad, then
+// the app-owned PCSX2 filesystem bootstrap. VM/game boot remains intentionally gated.
 import Foundation
 import SwiftUI
 
