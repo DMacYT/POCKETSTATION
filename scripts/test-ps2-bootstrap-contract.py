@@ -109,6 +109,8 @@ for symbol in (
     assert symbol in BRIDGE_HEADER and symbol in BRIDGE_SOURCE, f"missing C ABI: {symbol}"
 assert "CreateBootParameters" in BRIDGE_SOURCE
 assert "s_vm.Start" in BRIDGE_SOURCE
+assert "previous_state == PocketStation::PS2::RuntimeState::Stopped" in BRIDGE_SOURCE
+assert "s_vm.Join();" in BRIDGE_SOURCE
 assert "s_vm.RequestStop" in BRIDGE_SOURCE
 assert "s_vm.Join" in BRIDGE_SOURCE
 
