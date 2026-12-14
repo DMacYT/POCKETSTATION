@@ -358,7 +358,8 @@ cp "$HOST_ADAPTER_LIBRARY" "$ARTIFACT_DIR/libPOCKETSTATION_PS2_HOST_ADAPTER.a"
   echo "Integration: NOT linked into POCKETSTATION IPA"
   echo "Included host support: CPU-thread pump/queue, sandbox and BIOS/ISO bootstrap, no-JIT settings, app callback bridge"
   echo "Included Metal host: POCKETSTATION-owned CAMetalLayer UIView factory, UIKit-safe render-window acquisition and GS lifecycle callbacks"
-  echo "Missing runtime work: SwiftUI view registration, SDL/gamepad lifecycle, app-target linkage and on-device rendering/audio validation"
+  echo "Included app bridge: SwiftUI UIViewRepresentable + UIKit CAMetalLayer view factory in the POCKETSTATION app target"
+  echo "Missing runtime work: native archive linkage, PS2 runtime controller, SDL/gamepad lifecycle and on-device rendering/audio validation"
 } > "$ARTIFACT_DIR/POCKETSTATION-HOST-ADAPTER-REPORT.txt"
 
 # Collect static dependencies emitted by the PCSX2 target's build graph.
