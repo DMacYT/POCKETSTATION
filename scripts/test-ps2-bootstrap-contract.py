@@ -42,6 +42,8 @@ assert 'v == "jit"' in SCRIPT and "return ENG_IV2" in SCRIPT
 prepare = SOURCE[SOURCE.index("bool PrepareRuntime"):SOURCE.index("bool SelectBIOSFile")]
 assert prepare.index("LoadStartupSettings") < prepare.index("ApplyEmuFolderOverrides")
 assert prepare.index("ApplyEmuFolderOverrides") < prepare.index("VMManager::ApplySettings")
+assert "catch (const std::exception& exception)" in prepare
+assert prepare.count("s_runtime_preparing = false;") >= 3, "runtime preparation must clear its in-progress flag on every failure path"
 
 # The first-run PS2 profile prioritizes compatibility/performance at native resolution.
 for setting in (
