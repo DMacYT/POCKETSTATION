@@ -157,24 +157,32 @@ struct ContentView: View {
         VStack(alignment: .leading, spacing: 15) {
             HStack {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("ТВОЯ КОЛЛЕКЦИЯ").font(.system(size: 10, weight: .bold)).tracking(2).foregroundStyle(.secondary)
+                    Text("ТВОЯ КОЛЛЕКЦИЯ").font(.system(size: 9, weight: .bold)).tracking(1.4).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.7)
                     Text(language == "English" ? "\(library.games.count) games" : "\(library.games.count) игр").font(.system(size: 24, weight: .bold))
                 }
                 Spacer()
                 Menu { ForEach(library.systems, id: \.self) { s in Button(s) { filter = s } } } label: {
-                    Label(filter == "Все системы" ? "Платформы" : filter, systemImage: "chevron.down").font(.system(size: 11, weight: .semibold)).padding(11).background(.white.opacity(0.07), in: Capsule())
+                    HStack(spacing: 4) {
+                        Image(systemName: "chevron.down")
+                        Text(filter == "Все системы" ? "Платформы" : filter)
+                            .lineLimit(1).minimumScaleFactor(0.72)
+                    }
+                    .font(.system(size: 10, weight: .semibold))
+                    .padding(.horizontal, 9).frame(height: 36)
+                    .background(.white.opacity(0.07), in: Capsule())
+                    .frame(maxWidth: 104)
                 }
                 Button { favoritesOnly.toggle() } label: {
                     Image(systemName: favoritesOnly ? "star.fill" : "star").foregroundStyle(favoritesOnly ? .yellow : .secondary)
-                        .frame(width: 38, height: 38).background(.white.opacity(0.07), in: Circle())
+                        .frame(width: 34, height: 34).background(.white.opacity(0.07), in: Circle())
                 }
                 Button { if let randomGame = visible.randomElement() { selected = randomGame } } label: {
                     Image(systemName: "shuffle").foregroundColor(visible.isEmpty ? Color.secondary : Color.white.opacity(0.8))
-                        .frame(width: 38, height: 38).background(.white.opacity(0.07), in: Circle())
+                        .frame(width: 34, height: 34).background(.white.opacity(0.07), in: Circle())
                 }.disabled(visible.isEmpty).accessibilityLabel("Случайная игра")
                 Button { gridLayout.toggle() } label: {
                     Image(systemName: gridLayout ? "list.bullet" : "square.grid.2x2").foregroundStyle(.white.opacity(0.8))
-                        .frame(width: 38, height: 38).background(.white.opacity(0.07), in: Circle())
+                        .frame(width: 34, height: 34).background(.white.opacity(0.07), in: Circle())
                 }
             }.padding(.horizontal, 22)
             HStack { Image(systemName: "magnifyingglass").foregroundStyle(.secondary); TextField("Найти игру...", text: $search).textInputAutocapitalization(.never) }
