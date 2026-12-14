@@ -352,6 +352,34 @@ mkdir -p "$ARTIFACT_DIR/lib"
 cp "$BUILD_DIR/PS2-HOST-SYMBOL-AUDIT.txt" "$ARTIFACT_DIR/PS2-HOST-SYMBOL-AUDIT.txt"
 cp "$LIBRARY" "$ARTIFACT_DIR/libPCSX2.a"
 cp "$HOST_ADAPTER_LIBRARY" "$ARTIFACT_DIR/libPOCKETSTATION_PS2_HOST_ADAPTER.a"
+
+# Ship the public C headers beside the archives so the app target can consume
+# the exact ABI that was compiled and audited in this build.
+mkdir -p "$ARTIFACT_DIR/include"
+cp "$PWD/native/ps2/PS2Bridge.h" "$ARTIFACT_DIR/include/PS2Bridge.h"
+cp "$PWD/native/ps2/PS2IOSMetalHost.h" "$ARTIFACT_DIR/include/PS2IOSMetalHost.h"
+
+# A successful static-library build is not enough: verify that every public
+# lifecycle entry point is actually exported from the adapter archive.
+xcrun nm -gU "$ARTIFACT_DIR/libPOCKETSTATION_PS2_HOST_ADAPTER.a" > "$ARTIFACT_DIR/PS2-ADAPTER-EXPORTED-SYMBOLS.txt"
+required_bridge_symbols=(
+  ps2_host_initialize
+  ps2_host_prepare_runtime
+  ps2_host_select_bios
+  ps2_host_start_game
+  ps2_host_request_stop
+  ps2_host_join
+  ps2_host_state
+  ps2_host_set_callbacks
+  ps2_host_clear_callbacks
+)
+for symbol in "${required_bridge_symbols[@]}"; do
+  if ! grep -Eq "[[:space:]]_?${symbol}$" "$ARTIFACT_DIR/PS2-ADAPTER-EXPORTED-SYMBOLS.txt"; then
+    echo "PS2 adapter is missing exported C ABI symbol: $symbol"
+    exit 1
+  fi
+done
+printf '%s\\n' "${required_bridge_symbols[@]}" > "$ARTIFACT_DIR/PS2-PUBLIC-ABI-SYMBOLS.txt"
 {
   echo "POCKETSTATION VM coordinator: COMPILED against pinned PCSX2 headers"
   echo "Archive: libPOCKETSTATION_PS2_HOST_ADAPTER.a"
