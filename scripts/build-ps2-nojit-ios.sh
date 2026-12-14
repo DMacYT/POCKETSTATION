@@ -454,7 +454,7 @@ fi
 } > "$ARTIFACT_DIR/PS2-CORE-REPORT.txt"
 
 # Hash every artifact produced so far, excluding the manifest itself.
-find "$ARTIFACT_DIR" -type f ! -name 'SHA256SUMS.txt' -exec shasum -a 256 {} \\; > "$ARTIFACT_DIR/SHA256SUMS.txt"
+find "$ARTIFACT_DIR" -type f ! -name 'SHA256SUMS.txt' -exec shasum -a 256 {} \; > "$ARTIFACT_DIR/SHA256SUMS.txt"
 file "$ARTIFACT_DIR/libPCSX2.a"
 # Build the complete upstream iPSX2 iOS app as a separate reference artifact.
 # This intentionally does NOT embed its app entry point into POCKETSTATION. It validates
