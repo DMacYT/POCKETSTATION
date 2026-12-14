@@ -1,0 +1,169 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "HostBootstrap.hpp"
+
+#include "pcsx2/Config.h"
+#include "pcsx2/Host.h"
+#include "pcsx2/INISettingsInterface.h"
+#include "pcsx2/VMManager.h"
+
+#include <array>
+#include <filesystem>
+#include <memory>
+#include <mutex>
+#include <system_error>
+
+namespace
+{
+namespace fs = std::filesystem;
+
+std::mutex s_bootstrap_mutex;
+std::unique_ptr<INISettingsInterface> s_settings;
+std::string s_data_root;
+
+bool Fail(std::string* error, const std::string& message)
+{
+    if (error)
+        *error = message;
+    return false;
+}
+
+bool MakeDirectory(const fs::path& path, std::string* error)
+{
+    std::error_code ec;
+    fs::create_directories(path, ec);
+    if (ec)
+        return Fail(error, "Cannot create PS2 directory '" + path.string() + "': " + ec.message());
+
+    if (!fs::is_directory(path, ec) || ec)
+        return Fail(error, "PS2 path is not a directory: " + path.string());
+
+    return true;
+}
+
+bool ResolveDirectory(const std::string& input, bool create,
+                      fs::path* output, std::string* error)
+{
+    if (input.empty())
+        return Fail(error, "A required PS2 directory path is empty.");
+
+    std::error_code ec;
+    fs::path path = fs::absolute(fs::path(input), ec);
+    if (ec)
+        return Fail(error, "Cannot resolve PS2 path '" + input + "': " + ec.message());
+
+    path = path.lexically_normal();
+    if (create && !MakeDirectory(path, error))
+        return false;
+
+    const fs::path canonical = fs::canonical(path, ec);
+    if (ec)
+        return Fail(error, "Cannot canonicalize PS2 path '" + path.string() + "': " + ec.message());
+
+    if (!fs::is_directory(canonical, ec) || ec)
+        return Fail(error, "PS2 resource path is not a directory: " + canonical.string());
+
+    *output = canonical;
+    return true;
+}
+} // namespace
+
+namespace PocketStation::PS2
+{
+bool InitializeHostBootstrap(const std::string& data_root,
+                             const std::string& bundled_resources,
+                             std::string* error)
+{
+    std::lock_guard<std::mutex> guard(s_bootstrap_mutex);
+
+    fs::path data;
+    fs::path resources;
+    if (!ResolveDirectory(data_root, true, &data, error) ||
+        !ResolveDirectory(bundled_resources, false, &resources, error))
+        return false;
+
+    // Host::Internal::SetBaseSettingsLayer() is a one-time installation in this
+    // PCSX2 revision. Never replace or destroy the object while Host retains it.
+    if (s_settings)
+    {
+        if (s_data_root != data.string())
+            return Fail(error, "PS2 host is already initialized with a different data root.");
+        return true;
+    }
+
+    const fs::path settings = data / "inis";
+    const fs::path user_resources = data / "resources";
+
+    const std::array<const char*, 17> writable_directories = {
+        "bios", "iso", "logs", "memcards", "savestates", "snaps",
+        "cheats", "patches", "cache", "covers", "gamesettings",
+        "textures", "inputprofiles", "videos", "inis", "resources",
+        "debuggerlayouts"
+    };
+    for (const char* name : writable_directories)
+    {
+        if (!MakeDirectory(data / name, error))
+            return false;
+    }
+    if (!MakeDirectory(data / "debuggersettings", error))
+        return false;
+
+    EmuFolders::AppRoot = data.string();
+    EmuFolders::DataRoot = data.string();
+    EmuFolders::Settings = settings.string();
+    EmuFolders::Bios = (data / "bios").string();
+    EmuFolders::Snapshots = (data / "snaps").string();
+    EmuFolders::Savestates = (data / "savestates").string();
+    EmuFolders::MemoryCards = (data / "memcards").string();
+    EmuFolders::Logs = (data / "logs").string();
+    EmuFolders::Cheats = (data / "cheats").string();
+    EmuFolders::Patches = (data / "patches").string();
+    EmuFolders::Resources = resources.string();
+    EmuFolders::UserResources = user_resources.string();
+    EmuFolders::Cache = (data / "cache").string();
+    EmuFolders::Covers = (data / "covers").string();
+    EmuFolders::GameSettings = (data / "gamesettings").string();
+    EmuFolders::Textures = (data / "textures").string();
+    EmuFolders::InputProfiles = (data / "inputprofiles").string();
+    EmuFolders::Videos = (data / "videos").string();
+    EmuFolders::DebuggerLayouts = (data / "debuggerlayouts").string();
+    EmuFolders::DebuggerSettings = (data / "debuggersettings").string();
+
+    if (!EmuFolders::EnsureFoldersExist())
+        return Fail(error, "PCSX2 could not create or validate its required data folders.");
+
+    auto settings_interface = std::make_unique<INISettingsInterface>(
+        (settings / "PCSX2.ini").string());
+
+    // A missing or unreadable INI starts from upstream defaults. Existing settings
+    // are preserved, except the four CPU execution modes which are always clamped.
+    if (!settings_interface->Load())
+    {
+        EmuFolders::SetDefaults(*settings_interface);
+        VMManager::SetDefaultSettings(*settings_interface, true, true, true, true, true);
+    }
+
+    settings_interface->SetStringValue("EmuCore/CPU", "EEMode", "iv2");
+    settings_interface->SetStringValue("EmuCore/CPU", "IOPMode", "iv2");
+    settings_interface->SetStringValue("EmuCore/CPU", "VU0Mode", "iv2");
+    settings_interface->SetStringValue("EmuCore/CPU", "VU1Mode", "iv2");
+    settings_interface->SetBoolValue("EmuCore/CPU", "UseArm64Dynarec", false);
+
+    Error save_error;
+    if (!settings_interface->Save(&save_error))
+        return Fail(error, "Cannot save initial PS2 settings: " + save_error.GetDescription());
+
+    s_data_root = data.string();
+    s_settings = std::move(settings_interface);
+    Host::Internal::SetBaseSettingsLayer(s_settings.get());
+
+    if (error)
+        error->clear();
+    return true;
+}
+
+std::string GetHostDataRoot()
+{
+    std::lock_guard<std::mutex> guard(s_bootstrap_mutex);
+    return s_data_root;
+}
+} // namespace PocketStation::PS2
