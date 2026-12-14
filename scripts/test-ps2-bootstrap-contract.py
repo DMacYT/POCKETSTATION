@@ -291,9 +291,9 @@ for detail in ("CAMetalLayer", "UIApplicationMain", "AVAudioSession",
 assert not any("ios_main.mm" in line.split("//", 1)[0] for line in SCRIPT.splitlines() if not line.lstrip().startswith("#")), "upstream app entrypoint must not enter the POCKETSTATION adapter"
 
 # Keep the PS2 import path aligned with the native BIOS sandbox and avoid exposing a fake launch action.
-assert 'appendingPathComponent("PS2", isDirectory: true)' in BIOS_SETTINGS_VIEW
-assert 'appendingPathComponent("BIOS", isDirectory: true)' in BIOS_SETTINGS_VIEW
-assert "importPS2BIOS(from: url)" in BIOS_SETTINGS_VIEW
+assert 'appendingPathComponent("PS2", isDirectory: true)' in APP_VIEW
+assert 'appendingPathComponent("BIOS", isDirectory: true)' in APP_VIEW
+assert "importPS2BIOS(from: url)" in APP_VIEW
 launch_gate_start = APP_VIEW.index('if ["PlayStation", "PSP",')
 launch_gate_end = APP_VIEW.index("Button { showingGameSettings = true }", launch_gate_start)
 launch_gate = APP_VIEW[launch_gate_start:launch_gate_end]
