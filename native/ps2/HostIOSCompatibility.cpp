@@ -8,6 +8,15 @@
 #include "pcsx2/VMManager.h"
 #include "pcsx2/Input/InputManager.h"
 #include "pcsx2/CDVD/CDVDdiscReader.h"
+#include "common/FileSystem.h"
+#include "pcsx2/Host/AudioStream.h"
+#include "pcsx2/DEV9/pcap_io.h"
+#include "pcsx2/Input/InputManager.h"
+#include <SDL3/SDL.h>
+#include <memory>
+#include <optional>
+#include <vector>
+
 
 #include <algorithm>
 #include <cstring>
