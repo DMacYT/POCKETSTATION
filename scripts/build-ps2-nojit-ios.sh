@@ -8,6 +8,8 @@ IPSX2_REVISION="f6354b417efc7e48f6e51586d48e3c61749b5e7d"
 SOURCE_DIR="$PWD/build/ipsx2-nojit-source"
 BUILD_DIR="$PWD/build/ps2-nojit-xcode"
 
+python3 scripts/test-ps2-bootstrap-contract.py
+
 rm -rf "$SOURCE_DIR" "$BUILD_DIR"
 mkdir -p build
 git init "$SOURCE_DIR"
