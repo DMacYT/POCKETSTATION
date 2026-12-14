@@ -192,6 +192,18 @@ for framework in ("UIKit", "Metal", "MetalKit", "QuartzCore", "CoreGraphics", "A
 assert "${CMAKE_SOURCE_DIR}/3rdparty/SDL3/include" in SCRIPT, "SDL3 include directory missing from adapter target"
 
 PS2_WORKFLOW = (ROOT / ".github/workflows/ps2-nojit-core.yml").read_text()
+ARTIFACT_VERIFIER = (ROOT / "scripts/verify-ps2-artifact.py").read_text()
+for detail in (
+    "PS2-ADAPTER-EXPORTED-SYMBOLS.txt",
+    "PS2-PUBLIC-ABI-SYMBOLS.txt",
+    "STATIC-LIBRARIES.txt",
+    "lipo",
+    "hashlib.sha256",
+):
+    assert detail in ARTIFACT_VERIFIER, f"artifact verifier missing check: {detail}"
+assert "bash -n scripts/build-ps2-nojit-ios.sh" in PS2_WORKFLOW
+assert "python3 scripts/test-ps2-bootstrap-contract.py" in PS2_WORKFLOW
+assert "python3 scripts/verify-ps2-artifact.py build/ps2-nojit" in PS2_WORKFLOW
 assert "path: build/ps2-nojit/**" in PS2_WORKFLOW, "PS2 workflow must upload the complete engine/adapter package"
 assert "name: pocketstation-ps2-nojit-arm64" in PS2_WORKFLOW
 
