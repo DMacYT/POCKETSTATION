@@ -163,6 +163,7 @@ final class PS2RuntimeController: ObservableObject {
                 self?.isRunning = true
                 self?.status = "PCSX2 запущен. Ожидание состояния виртуальной машины…"
             }
+            if await wasCancelled() { await finishCancelled(startedVM: true); return }
 
             while !Task.isCancelled {
                 await MainActor.run { ps2_host_pump_events() }
