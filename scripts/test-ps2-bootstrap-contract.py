@@ -58,6 +58,7 @@ assert "VM cleanup also raised" in COORDINATOR
 # Bootstrap must be compiled into the adapter archive, not merely copied.
 assert "pocketstation-host/HostBootstrap.cpp" in SCRIPT
 assert "libPOCKETSTATION_PS2_HOST_ADAPTER.a" in SCRIPT
+assert "3rdparty/simpleini/include" in SCRIPT, "SimpleIni include path missing from adapter target"
 
 print("PS2 bootstrap contract: PASS")
 print(f"Validated {len(required_api)} public APIs, BIOS/ISO guards, no-JIT policy, sandbox restore and VM lifecycle.")
