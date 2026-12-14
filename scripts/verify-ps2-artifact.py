@@ -68,7 +68,7 @@ link_dependencies = []
 for line in (root / "PS2-LINK-DEPENDENCIES.txt").read_text().splitlines():
     if not line.strip():
         continue
-    name = line.split("\\t", 1)[0]
+    name = line.split("\t", 1)[0]
     link_dependencies.append(name)
 if len(link_dependencies) != len(set(link_dependencies)):
     raise SystemExit("PS2 link-order manifest contains duplicate archives")
