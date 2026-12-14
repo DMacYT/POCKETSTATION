@@ -191,6 +191,10 @@ for framework in ("UIKit", "Metal", "MetalKit", "QuartzCore", "CoreGraphics", "A
     assert f'"-framework {framework}"' in SCRIPT, f"missing iOS host framework: {framework}"
 assert "${CMAKE_SOURCE_DIR}/3rdparty/SDL3/include" in SCRIPT, "SDL3 include directory missing from adapter target"
 
+PS2_WORKFLOW = (ROOT / ".github/workflows/ps2-nojit-core.yml").read_text()
+assert "path: build/ps2-nojit/**" in PS2_WORKFLOW, "PS2 workflow must upload the complete engine/adapter package"
+assert "name: pocketstation-ps2-nojit-arm64" in PS2_WORKFLOW
+
 # Keep the iOS host boundary explicit: no second UIApplication entry point,
 # and no claim that the current compile-only archive is linked into the app.
 HOST_DOC = (ROOT / "docs/PS2-IOS-HOST-ADAPTER-RU.md").read_text()
