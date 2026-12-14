@@ -221,6 +221,8 @@ assert "add_executable(POCKETSTATION_PS2_LINK_SMOKE pocketstation-host/PS2LinkSm
 assert "target_link_libraries(POCKETSTATION_PS2_LINK_SMOKE PRIVATE POCKETSTATION_PS2_HOST_ADAPTER)" in SCRIPT
 assert 'cmake --build "$BUILD_DIR" --target POCKETSTATION_PS2_LINK_SMOKE' in SCRIPT
 assert "PS2-LINK-SMOKE-REPORT.txt" in SCRIPT
+assert 'lipo "$LINK_SMOKE_BINARY" -verify_arch arm64' in SCRIPT
+assert 'cp "$LINK_SMOKE_BINARY"' not in SCRIPT, "link-only smoke executable must never be shipped in the app artifact"
 LINK_SMOKE = (ROOT / "native/ps2/PS2LinkSmoke.cpp").read_text()
 for symbol in ("ps2_host_initialize", "ps2_host_prepare_runtime", "ps2_host_select_bios",
                "ps2_host_start_game", "ps2_host_request_stop", "ps2_host_join",
