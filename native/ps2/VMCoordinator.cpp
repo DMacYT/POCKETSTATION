@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "VMCoordinator.hpp"
+#include "HostCpuQueue.h"
 
 #include <chrono>
 #include <utility>
@@ -64,6 +65,7 @@ void VMCoordinator::WorkerMain(VMBootParameters boot_parameters)
 
     if (m_stop_requested.load(std::memory_order_acquire))
     {
+        iPSX2::ResetCPUThreadQueue();
         VMManager::Internal::CPUThreadShutdown();
         m_state.store(RuntimeState::Stopped, std::memory_order_release);
         return;
@@ -94,8 +96,13 @@ void VMCoordinator::WorkerMain(VMBootParameters boot_parameters)
         VMManager::Shutdown(false);
     }
 
+    // Discard queued work before the CPU thread disappears. This also wakes
+    // any blocking RunOnCPUThread callers waiting for work that cannot run now.
     if (cpu_thread_initialized)
+    {
+        iPSX2::ResetCPUThreadQueue();
         VMManager::Internal::CPUThreadShutdown();
+    }
 
     const RuntimeState final_state =
         (vm_initialized || m_stop_requested.load(std::memory_order_acquire))
