@@ -44,3 +44,18 @@ Metal view должна оставаться смонтированной всё
 6. Добавить отдельный полноэкранный игровой экран, ориентацию и управление графическими профилями.
 
 До выполнения пунктов 1–5 POCKETSTATION не должна показывать PS2 как проверенно совместимую платформу.
+
+## Фактические точки входа C ABI
+
+Swift-контроллер использует следующие экспортируемые функции нативного host:
+
+- `ps2_host_initialize_platform` — настройка AVAudioSession и SDL3 platform services.
+- `ps2_host_initialize` — создание host bootstrap и sandbox roots.
+- `ps2_host_prepare_runtime` — загрузка настроек и подготовка PCSX2.
+- `ps2_host_select_bios` — выбор BIOS из пользовательской папки.
+- `ps2_host_start_game` — запуск ISO/CHD через VMCoordinator.
+- `ps2_host_request_stop` и `ps2_host_join` — остановка VM и ожидание завершения worker.
+- `ps2_host_pump_events`, `ps2_host_touch_button` и `ps2_host_touch_axis` — доставка событий SDL3 и сенсорного ввода.
+- `ps2_host_shutdown_platform` — освобождение SDL/audio platform services после завершения VM.
+
+Эти имена описывают реализованные точки входа, а не подтверждённую работоспособность игр на устройстве.
