@@ -37,7 +37,8 @@ for line in (root / "PS2-ADAPTER-EXPORTED-SYMBOLS.txt").read_text(errors="replac
     if fields:
         symbols.add(fields[-1].lstrip("_"))
 expected = {
-    "ps2_host_initialize_platform", "ps2_host_shutdown_platform",
+    "ps2_host_initialize_platform", "ps2_host_pump_events",
+    "ps2_host_touch_button", "ps2_host_touch_axis", "ps2_host_shutdown_platform",
     "ps2_host_initialize", "ps2_host_prepare_runtime", "ps2_host_select_bios",
     "ps2_host_start_game", "ps2_host_request_stop", "ps2_host_join",
     "ps2_host_state", "ps2_host_set_callbacks", "ps2_host_clear_callbacks",
