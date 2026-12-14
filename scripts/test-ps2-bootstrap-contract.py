@@ -289,7 +289,8 @@ assert "name: pocketstation-ps2-nojit-arm64" in IPA_WORKFLOW
 assert "actions/download-artifact@v4" in IPA_WORKFLOW
 assert "python3 scripts/verify-ps2-artifact.py build/ps2-nojit" in IPA_WORKFLOW
 assert "build/ps2-nojit" in IPA_WORKFLOW, "PS2 artifacts must be downloaded into a stable build path"
-assert '.github/workflows/ios-ipa.yml' in PS2_WORKFLOW, "PS2 build workflow must rerun when IPA handoff changes"
+assert "workflow_dispatch:" in PS2_WORKFLOW, "PS2 workflow must remain manually runnable"
+assert "github.workflow" in PS2_WORKFLOW, "manual and reusable PS2 build concurrency groups must remain isolated"
 
 print("PS2 bootstrap contract: PASS")
 print(f"Validated {len(required_api)} public APIs, BIOS/ISO guards, no-JIT policy, sandbox restore and VM lifecycle.")
