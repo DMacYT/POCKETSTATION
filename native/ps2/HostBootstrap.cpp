@@ -172,7 +172,7 @@ bool SelectBIOSFile(const std::string& filename, std::string* error)
 
     const fs::path name(filename);
     if (filename.empty() || name.has_parent_path() || name.filename().string() != filename ||
-        filename.find('\\\\') != std::string::npos || filename == "." || filename == "..")
+        filename.find('\\') != std::string::npos || filename == "." || filename == "..")
         return Fail(error, "Select a BIOS by filename only; directory paths are not accepted.");
 
     std::string extension = name.extension().string();
