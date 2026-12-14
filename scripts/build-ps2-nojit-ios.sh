@@ -222,10 +222,12 @@ if(NOT TARGET POCKETSTATION_PS2_HOST_ADAPTER)
         pocketstation-host/PS2MetalViewBridge.mm
         pocketstation-host/PS2SDLHost.mm
         pocketstation-host/HostIOSCompatibility.cpp
-        DEV9/pcap_io.cpp
         HostCpuQueue.cpp
         HostSettings.cpp
     )
+    # PCSX2 already compiles DEV9/pcap_io.cpp into its PCSX2 target; do not
+    # compile it a second time in the host adapter. The adapter references the
+    # implementation through the linked PCSX2 target.
     # Export the exact upstream SDL3 and Apple rendering dependencies through
     # the adapter's link interface. The eventual app target must link these too.
     target_link_libraries(POCKETSTATION_PS2_HOST_ADAPTER
@@ -288,7 +290,7 @@ if "pocketstation-host/HostRuntime.cpp" not in cmake_text or "pocketstation-host
     raise SystemExit("Host adapter CMake audit failed: CPU queue/settings sources are missing")
 if "pocketstation-host/PS2IOSMetalHost.mm" not in cmake_text or "pocketstation-host/PS2MetalViewBridge.mm" not in cmake_text or "OBJCXX_STANDARD 20" not in cmake_text:
     raise SystemExit("Host adapter CMake audit failed: Objective-C++ Metal host source is missing")
-if "pocketstation-host/PS2SDLHost.mm" not in cmake_text or "pocketstation-host/PS2MetalViewBridge.mm" not in cmake_text or "pocketstation-host/HostIOSCompatibility.cpp" not in cmake_text or "DEV9/pcap_io.cpp" not in cmake_text:
+if "pocketstation-host/PS2SDLHost.mm" not in cmake_text or "pocketstation-host/PS2MetalViewBridge.mm" not in cmake_text or "pocketstation-host/HostIOSCompatibility.cpp" not in cmake_text:
     raise SystemExit("Host adapter CMake audit failed: SDL3 audio/gamepad host source is missing")
 if "SDL3::SDL3" not in cmake_text or "framework Metal" not in cmake_text or "framework AVFoundation" not in cmake_text or "framework CoreText" not in cmake_text:
     raise SystemExit("Host adapter CMake audit failed: SDL3/Metal/audio dependencies are missing")
