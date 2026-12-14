@@ -38,6 +38,8 @@ Do not copy upstream `ios_main.mm` into the app. It creates its own UIApplicatio
 - Loads or seeds `PCSX2.ini`, then forcibly writes `EEMode/IOPMode/VU0Mode/VU1Mode=iv2` and disables the Arm64 dynarec preference.
 - Installs the settings interface as the PCSX2 base layer only after its directories and INI are ready.
 - Validates BIOS selection by basename, extension, size, readability and canonical parent path (rejecting path traversal/symlink escapes), then persists the selected filename into PCSX2 settings.
+- Exposes a one-time `PrepareRuntime()` step for `LoadStartupSettings()` and `ApplySettings()` after the app has attached its SDL/Metal surface; it deliberately does not hold the bootstrap mutex while PCSX2 calls host callbacks.
+- Builds `VMBootParameters` only after a BIOS is selected and the runtime is prepared, requiring a canonical existing file accepted by `VMManager::IsDiscFileName()`.
 
 The settings object intentionally has process lifetime: this pinned PCSX2 revision exposes a one-way `SetBaseSettingsLayer` API and no supported detach operation. Reinitialization with a different data root is rejected rather than leaving PCSX2 with a dangling settings pointer. The helper is compiled into the native adapter archive; it is not yet called from the POCKETSTATION app, because the Swift/Objective-C++ boot bridge and real app-target linkage remain outstanding.
 
