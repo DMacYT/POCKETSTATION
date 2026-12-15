@@ -358,7 +358,9 @@ assert "github.workflow" in PS2_WORKFLOW, "manual and reusable PS2 build concurr
 assert '--verbose --parallel 3' in SCRIPT and 'PS2-LINK-SMOKE-BUILD.log' in SCRIPT
 assert 'extract-ps2-link-manifest.py' in SCRIPT
 assert 'PS2-LINK-DEPENDENCIES.txt' in SCRIPT and 'PS2-LINK-SYSTEM-FLAGS.txt' in SCRIPT
-assert 'UPSTREAM_RESOURCES=' in SCRIPT and 'ditto "$UPSTREAM_RESOURCES" "$ARTIFACT_DIR/resources"' in SCRIPT
+assert 'UPSTREAM_RESOURCES=' in SCRIPT and 'RESOURCE_ROOT="$UPSTREAM_APP"' in SCRIPT
+assert 'cp "$RESOURCE_ROOT/$resource" "$ARTIFACT_DIR/resources/$resource"' in SCRIPT
+assert 'ditto "$RESOURCE_ROOT/$directory" "$ARTIFACT_DIR/resources/$directory"' in SCRIPT
 for resource in ("GameIndex.yaml", "patches.zip", "game_controller_db.txt", "cover-placeholder.png"):
     assert resource in SCRIPT, f"upstream runtime resource is not required: {resource}"
 for manifest in ("PS2-LINK-DEPENDENCIES.txt", "PS2-LINK-SYSTEM-FLAGS.txt", "PS2-LINK-COMMAND-AUDIT.txt"):
