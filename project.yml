@@ -8,6 +8,10 @@ settings:
     SWIFT_VERSION: "5.0"
     SWIFT_OBJC_BRIDGING_HEADER: POCKETSTATION/POCKETSTATION-Bridging-Header.h
     HEADER_SEARCH_PATHS: "$(inherited) $(SRCROOT)/build/ipsx2-nojit-source/src/cpp $(SRCROOT)/build/ipsx2-nojit-source/src/cpp/common $(SRCROOT)/build/ipsx2-nojit-source/src/cpp/pcsx2 $(SRCROOT)/build/ipsx2-nojit-source/src/cpp/3rdparty/SDL3/include $(SRCROOT)/build/ipsx2-nojit-source/src/cpp/3rdparty/fmt/include $(SRCROOT)/build/ipsx2-nojit-source/src/cpp/3rdparty/simpleini/include"
+    CLANG_CXX_LANGUAGE_STANDARD: "c++20"
+    CLANG_CXX_LIBRARY: "libc++"
+    GCC_ENABLE_CPP_EXCEPTIONS: YES
+    OTHER_CPLUSPLUSFLAGS: "$(inherited) -D_M_ARM64=1"
     CLANG_ENABLE_OBJC_ARC: YES
     PRODUCT_BUNDLE_IDENTIFIER: com.dmac.pocketstation
     MARKETING_VERSION: "1.4.0"
