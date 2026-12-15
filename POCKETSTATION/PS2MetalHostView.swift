@@ -10,12 +10,12 @@ struct PS2MetalHostView: UIViewRepresentable {
         }
 
         let view = Unmanaged<UIView>.fromOpaque(rawView).takeRetainedValue()
-        let registered = ps2_metal_host_set_render_view(
+        view.backgroundColor = .clear
+        view.isOpaque = false
+        view.layer.backgroundColor = UIColor.clear.cgColor
+        _ = ps2_metal_host_set_render_view(
             Unmanaged.passUnretained(view).toOpaque()
         )
-        if registered == 0 {
-            view.backgroundColor = .black
-        }
         return view
     }
 
