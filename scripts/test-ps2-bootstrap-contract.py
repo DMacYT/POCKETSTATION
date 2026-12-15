@@ -228,12 +228,13 @@ for state in ("Stopped", "Starting", "Running", "Stopping", "Failed"):
 assert "PS2BridgeCHeaderSmoke.c" in SCRIPT
 assert "pocketstation-host/PS2BridgeCHeaderSmoke.c" in SCRIPT
 
-# Bootstrap must be compiled into the adapter archive, not merely copied.
+# Bootstrap must be compiled into the host adapter archive; the Swift-facing
+# bridge is compiled once into each final-link target to avoid duplicate symbols.
 assert "pocketstation-host/HostBootstrap.cpp" in SCRIPT
 assert "pocketstation-host/HostCallbacks.cpp" in SCRIPT
 assert "pocketstation-host/PS2Bridge.cpp" in SCRIPT
 assert "pocketstation-host/PS2LinkSmoke.cpp" in SCRIPT
-assert "add_executable(POCKETSTATION_PS2_LINK_SMOKE pocketstation-host/PS2LinkSmoke.cpp)" in SCRIPT
+assert "add_executable(POCKETSTATION_PS2_LINK_SMOKE pocketstation-host/PS2LinkSmoke.cpp pocketstation-host/PS2Bridge.cpp)" in SCRIPT
 assert "target_link_libraries(POCKETSTATION_PS2_LINK_SMOKE PRIVATE POCKETSTATION_PS2_HOST_ADAPTER)" in SCRIPT
 assert 'cmake --build "$BUILD_DIR" --target POCKETSTATION_PS2_LINK_SMOKE' in SCRIPT
 assert "PS2-LINK-SMOKE-REPORT.txt" in SCRIPT
