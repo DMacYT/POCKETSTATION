@@ -59,6 +59,15 @@ jobs:
         with:
           name: pocketstation-ps2-nojit-arm64
           path: build/ps2-nojit
+      - name: Restore pinned PCSX2 headers for the iOS bridge compile
+        run: |
+          mkdir -p build/ipsx2-nojit-source
+          git init build/ipsx2-nojit-source
+          git -C build/ipsx2-nojit-source remote add origin https://github.com/otti83/iPSX2.git
+          git -C build/ipsx2-nojit-source fetch --depth 1 origin f6354b417efc7e48f6e51586d48e3c61749b5e7d
+          git -C build/ipsx2-nojit-source checkout --detach FETCH_HEAD
+          test -s build/ipsx2-nojit-source/src/cpp/pcsx2/VMManager.h
+          echo "Restored pinned PCSX2 headers for compiling the app-owned C ABI bridge."
       - name: Verify PS2 artifact before building IPA
         run: python3 scripts/verify-ps2-artifact.py build/ps2-nojit
       - name: Prepare native PS2 libraries and runtime resources for Xcode
