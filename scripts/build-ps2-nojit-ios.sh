@@ -625,13 +625,27 @@ lipo "$UPSTREAM_APP/$APP_EXECUTABLE" -verify_arch arm64
 mkdir -p "$ARTIFACT_DIR/upstream-reference"
 ditto "$UPSTREAM_APP" "$ARTIFACT_DIR/upstream-reference/iPSX2.app"
 UPSTREAM_RESOURCES="$(find "$UPSTREAM_APP" -maxdepth 3 -type d -name Resources -print -quit)"
-if [[ -z "$UPSTREAM_RESOURCES" || ! -d "$UPSTREAM_RESOURCES" ]]; then
-  echo "Upstream iPSX2 app bundle has no Resources directory."
-  find "$UPSTREAM_APP" -maxdepth 3 -type f -print | head -100
-  exit 1
-fi
 mkdir -p "$ARTIFACT_DIR/resources"
-ditto "$UPSTREAM_RESOURCES" "$ARTIFACT_DIR/resources"
+if [[ -n "$UPSTREAM_RESOURCES" && -d "$UPSTREAM_RESOURCES" ]]; then
+  # Some iOS Xcode configurations place bundle resources directly at the
+  # .app root instead of creating a Resources/ directory.
+  RESOURCE_ROOT="$UPSTREAM_RESOURCES"
+else
+  echo "Upstream iPSX2 app has no Resources directory; checking its bundle root."
+  RESOURCE_ROOT="$UPSTREAM_APP"
+fi
+for resource in GameIndex.yaml game_controller_db.txt cover-placeholder.png patches.zip; do
+  if [[ ! -s "$RESOURCE_ROOT/$resource" ]]; then
+    echo "Required PCSX2 runtime resource is missing from app bundle: $resource"
+    exit 1
+  fi
+  cp "$RESOURCE_ROOT/$resource" "$ARTIFACT_DIR/resources/$resource"
+done
+for directory in sounds fullscreenui fonts icons; do
+  if [[ -d "$RESOURCE_ROOT/$directory" ]]; then
+    ditto "$RESOURCE_ROOT/$directory" "$ARTIFACT_DIR/resources/$directory"
+  fi
+done
 for resource in GameIndex.yaml game_controller_db.txt cover-placeholder.png; do
   if [[ ! -s "$ARTIFACT_DIR/resources/$resource" ]]; then
     echo "Required PCSX2 runtime resource is missing: $resource"
