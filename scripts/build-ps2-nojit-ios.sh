@@ -238,7 +238,6 @@ if(NOT TARGET POCKETSTATION_PS2_HOST_ADAPTER)
         pocketstation-host/HostRuntime.cpp
         pocketstation-host/HostBootstrap.cpp
         pocketstation-host/HostCallbacks.cpp
-        pocketstation-host/PS2Bridge.cpp
         pocketstation-host/PS2BridgeCHeaderSmoke.c
         pocketstation-host/PS2IOSMetalHost.mm
         pocketstation-host/PS2MetalViewBridge.mm
