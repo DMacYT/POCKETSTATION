@@ -51,6 +51,11 @@ final class GameLibrary: ObservableObject {
             "sms": "Sega Master System",
             "sg": "SG-1000",
             "cue": "PlayStation",
+            // Disc formats shared by several consoles default to PS2, the current
+            // primary disc-import target. PS1/PSP users can select their platform manually.
+            "iso": "PlayStation 2",
+            "chd": "PlayStation 2",
+            "m3u": "PlayStation 2",
             "vpk": "PlayStation Vita",
             "pkg": "PlayStation Vita",
             "cso": "PSP",
@@ -88,7 +93,8 @@ final class GameLibrary: ObservableObject {
                 "nes": "NES", "smc": "SNES", "sfc": "SNES",
                 "md": "Sega Mega Drive", "gen": "Sega Mega Drive",
                 "gg": "Game Gear", "sms": "Sega Master System", "sg": "SG-1000",
-                "cue": "PlayStation", "vpk": "PlayStation Vita", "pkg": "PlayStation Vita", "cso": "PSP",
+                "cue": "PlayStation", "iso": "PlayStation 2", "chd": "PlayStation 2", "m3u": "PlayStation 2",
+                "vpk": "PlayStation Vita", "pkg": "PlayStation Vita", "cso": "PSP",
                 "nds": "Nintendo DS", "dsi": "Nintendo DS", "ids": "Nintendo DS",
                 "n64": "Nintendo 64", "z64": "Nintendo 64", "v64": "Nintendo 64",
                 "a26": "Atari 2600", "pce": "PC Engine", "lnx": "Atari Lynx"
