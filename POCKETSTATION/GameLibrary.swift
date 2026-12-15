@@ -134,6 +134,15 @@ final class GameLibrary: ObservableObject {
     }
 
     func importFiles(_ urls: [URL], system: String) {
+        let unsupportedArchives = urls.filter {
+            ["7z", "rar", "tar", "gz"].contains($0.pathExtension.lowercased())
+        }
+        if !unsupportedArchives.isEmpty {
+            let names = unsupportedArchives.prefix(2).map { $0.lastPathComponent }.joined(separator: ", ")
+            importFeedback = "Это архив, а не ROM: \(names). POCKETSTATION пока не распаковывает 7Z/RAR. Сначала распакуй архив и выбери файл игры .ISO или .CHD (либо полный набор .CUE/.BIN)."
+            return
+        }
+
         let initialCount = games.count
         // ZIP archives are unpacked into a private per-import folder. Only files
         // supported by the selected emulator are extracted and indexed.
