@@ -291,6 +291,9 @@ endif()
 if(NOT TARGET POCKETSTATION_PS2_LINK_SMOKE)
     add_executable(POCKETSTATION_PS2_LINK_SMOKE pocketstation-host/PS2LinkSmoke.cpp pocketstation-host/PS2Bridge.cpp)
     target_link_libraries(POCKETSTATION_PS2_LINK_SMOKE PRIVATE POCKETSTATION_PS2_HOST_ADAPTER)
+    # The bridge uses guarded C ABI calls and must be compiled with exceptions enabled,
+    # even though the upstream PCSX2 core itself is built with -fno-exceptions.
+    target_compile_options(POCKETSTATION_PS2_LINK_SMOKE PRIVATE -fexceptions)
     target_include_directories(POCKETSTATION_PS2_LINK_SMOKE PRIVATE
         pocketstation-host
         ${CMAKE_SOURCE_DIR}
