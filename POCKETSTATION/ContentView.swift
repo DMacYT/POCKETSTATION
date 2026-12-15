@@ -143,14 +143,36 @@ struct ContentView: View {
     }
 
     private var header: some View {
-        HStack {
-            VStack(alignment: .leading, spacing: 1) {
-                Text("POCKET").font(.system(size: 11, weight: .black)).tracking(4).foregroundStyle(.white)
-                Text("STATION").font(.system(size: 34, weight: .heavy, design: .rounded)).tracking(1)
+        HStack(alignment: .center, spacing: 14) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text("POCKETSTATION")
+                    .font(.system(size: 22, weight: .black, design: .rounded))
+                    .tracking(0.7)
+                    .foregroundStyle(.white)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                Text("RETRO GAME LIBRARY")
+                    .font(.system(size: 8, weight: .bold))
+                    .tracking(2.2)
+                    .foregroundStyle(.secondary)
             }
-            Spacer()
-            Button { if autoImport { importSystem = "Автоопределение"; importing = true } else { choosingSystem = true } } label: { Image(systemName: "plus").font(.title3.bold()).foregroundStyle(.white).frame(width: 45, height: 45).background(accent, in: RoundedRectangle(cornerRadius: 14)) }
-        }.padding(.horizontal, 22).padding(.top, 13).padding(.bottom, 17)
+            Spacer(minLength: 8)
+            Button {
+                if autoImport { importSystem = "Автоопределение"; importing = true }
+                else { choosingSystem = true }
+            } label: {
+                Image(systemName: "plus")
+                    .font(.system(size: 17, weight: .bold))
+                    .foregroundStyle(.white)
+                    .frame(width: 42, height: 42)
+                    .background(accent, in: RoundedRectangle(cornerRadius: 13))
+                    .overlay(RoundedRectangle(cornerRadius: 13).stroke(.white.opacity(0.16), lineWidth: 1))
+            }
+            .accessibilityLabel("Добавить игру")
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, 10)
+        .padding(.bottom, 13)
     }
 
     private var libraryView: some View {
@@ -317,7 +339,8 @@ struct GameGridCard: View {
             Text(game.title).font(.system(size: 12, weight: .bold)).lineLimit(2).multilineTextAlignment(.leading)
             Text(game.system.uppercased()).font(.system(size: 8, weight: .bold)).tracking(0.8).foregroundStyle(.secondary)
         }.padding(10).frame(maxWidth: .infinity, alignment: .leading)
-            .background(.white.opacity(0.055), in: RoundedRectangle(cornerRadius: 16))
+            .background(Color(red: 0.085, green: 0.095, blue: 0.12), in: RoundedRectangle(cornerRadius: 16))
+            .overlay(RoundedRectangle(cornerRadius: 16).stroke(.white.opacity(0.085), lineWidth: 1))
     }
 }
 
@@ -335,7 +358,9 @@ struct GameRow: View {
             Spacer()
             if game.isFavorite { Image(systemName: "star.fill").foregroundStyle(.yellow).font(.system(size: 11)) }
             Image(systemName: "chevron.right").font(.system(size: 11, weight: .bold)).foregroundStyle(.tertiary)
-        }.padding(14).background(.white.opacity(0.055), in: RoundedRectangle(cornerRadius: 16))
+        }.padding(12)
+            .background(Color(red: 0.085, green: 0.095, blue: 0.12), in: RoundedRectangle(cornerRadius: 16))
+            .overlay(RoundedRectangle(cornerRadius: 16).stroke(.white.opacity(0.085), lineWidth: 1))
     }
 }
 
