@@ -291,7 +291,15 @@ endif()
 if(NOT TARGET POCKETSTATION_PS2_LINK_SMOKE)
     add_executable(POCKETSTATION_PS2_LINK_SMOKE pocketstation-host/PS2LinkSmoke.cpp pocketstation-host/PS2Bridge.cpp)
     target_link_libraries(POCKETSTATION_PS2_LINK_SMOKE PRIVATE POCKETSTATION_PS2_HOST_ADAPTER)
-    target_include_directories(POCKETSTATION_PS2_LINK_SMOKE PRIVATE pocketstation-host)
+    target_include_directories(POCKETSTATION_PS2_LINK_SMOKE PRIVATE
+        pocketstation-host
+        ${CMAKE_SOURCE_DIR}
+        ${CMAKE_SOURCE_DIR}/common
+        ${CMAKE_SOURCE_DIR}/pcsx2
+        ${CMAKE_SOURCE_DIR}/3rdparty/SDL3/include
+        ${CMAKE_SOURCE_DIR}/3rdparty/fmt/include
+        ${CMAKE_SOURCE_DIR}/3rdparty/simpleini/include
+    )
     set_target_properties(POCKETSTATION_PS2_LINK_SMOKE PROPERTIES
         CXX_STANDARD 20
         CXX_STANDARD_REQUIRED YES
