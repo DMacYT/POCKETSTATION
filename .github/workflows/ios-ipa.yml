@@ -10,11 +10,8 @@ on:
 permissions:
   contents: read
 
-# Avoid duplicate macOS builds when several commits are pushed in quick succession.
 concurrency:
-  # One iOS build per branch: newer commits supersede stale queued builds.
   group: pocketstation-ios-ipa-${{ github.ref }}
-  # Never kill a native PCSX2 build mid-compile; queue the next commit instead.
   cancel-in-progress: false
 
 jobs:
@@ -115,12 +112,10 @@ jobs:
           git clone https://github.com/libretro/libretro-super.git build/libretro-super
           cd build/libretro-super
           ./libretro-fetch.sh fceumm snes9x genesis_plus_gx pcsx_rearmed melondsds stella2014 handy
-          # libpng's legacy Apple check tries to include the removed classic Mac fp.h on iOS.
           find . -path '*/custom/dependencies/libpng/pngpriv.h' -exec sed -i '' 's/defined(TARGET_OS_MAC)/defined(TARGET_OS_MAC) \&\& !defined(__APPLE__)/' {} +
           sed -i '' -e 's/ -marm//g' -e 's/ -mno-thumb//g' libretro-config.sh
           find . -type f \( -name 'Makefile' -o -name 'Makefile.libretro' \) -print0 | xargs -0 sed -i '' -e 's/-mno-thumb//g' -e 's/-marm//g'
           ./libretro-build-ios-arm64.sh fceumm snes9x genesis_plus_gx pcsx_rearmed melondsds stella2014 handy || true
-          # melonDS builds the correctly named iOS dylib without the helper's _ios suffix.
           MELONDS_CORE="$(find libretro-melondsds -type f -name 'melondsds_libretro.dylib' -print -quit)"
           if [ -n "$MELONDS_CORE" ]; then
             cp "$MELONDS_CORE" dist/ios-arm64/melondsds_libretro_ios.dylib
@@ -190,7 +185,6 @@ jobs:
           set -euxo pipefail
           APP="build/DerivedData/Build/Products/Release-iphoneos/POCKETSTATION.app"
           test -s "$APP/POCKETSTATION"
-          # Stage PS2 resources explicitly at Bundle.main.resourceURL/PS2.
           SOURCE="POCKETSTATION/Resources/PS2"
           test -s "$SOURCE/GameIndex.yaml"
           mkdir -p "$APP/PS2"
@@ -205,12 +199,15 @@ jobs:
               exit 1
             fi
           done
-          xcrun nm -gU "$APP/POCKETSTATION" > build/POCKETSTATION-EXPORTED-SYMBOLS.txt
+          # nm's -gU mode reports only globally visible defined symbols. The
+          # bridge can be linked with hidden visibility, so inspect all symbol
+          # classes instead; the -u linker root above keeps the entry point alive.
+          xcrun nm -a "$APP/POCKETSTATION" > build/POCKETSTATION-ALL-SYMBOLS.txt
           echo "Matching PS2 C ABI symbols:"
-          grep -F "_ps2_host_initialize" build/POCKETSTATION-EXPORTED-SYMBOLS.txt || true
-          if ! grep -Fq "_ps2_host_initialize" build/POCKETSTATION-EXPORTED-SYMBOLS.txt; then
-            echo "::error::PS2 native C ABI symbol is not linked into the app executable"
-            tail -100 build/POCKETSTATION-EXPORTED-SYMBOLS.txt
+          grep -F "_ps2_host_initialize" build/POCKETSTATION-ALL-SYMBOLS.txt || true
+          if ! grep -Fq "_ps2_host_initialize" build/POCKETSTATION-ALL-SYMBOLS.txt; then
+            echo "::error::PS2 native C ABI symbol is missing from the linked app executable"
+            tail -100 build/POCKETSTATION-ALL-SYMBOLS.txt
             exit 1
           fi
           echo "PS2 native C ABI is linked into the POCKETSTATION executable."
@@ -219,8 +216,6 @@ jobs:
           APP="build/DerivedData/Build/Products/Release-iphoneos/POCKETSTATION.app"
           mkdir -p "$APP/Frameworks"
           for CORE in mgba_libretro_ios fceumm_libretro_ios snes9x_libretro_ios genesis_plus_gx_libretro_ios pcsx_rearmed_libretro_ios melondsds_libretro_ios ppsspp_libretro_ios stella2014_libretro_ios handy_libretro_ios; do
-            # XcodeGen may preserve the Cores resource directory in the app bundle.
-            # Find each core regardless of whether it was copied to the bundle root or Cores/.
             CORE_SOURCE="$(find "$APP" -path "$APP/Frameworks" -prune -o -type f -name "$CORE.dylib" -print -quit)"
             if [ -z "$CORE_SOURCE" ]; then
               echo "Core resource missing from app bundle: $CORE.dylib"
