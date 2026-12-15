@@ -31,6 +31,7 @@ targets:
         excludes:
           - Cores/**
           - Resources/**
+          - PS2MetalViewBridge.mm
       - path: POCKETSTATION/Cores
         buildPhase: resources
       - path: POCKETSTATION/Resources/PS2
