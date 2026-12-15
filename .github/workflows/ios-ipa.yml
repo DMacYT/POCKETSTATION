@@ -178,19 +178,32 @@ jobs:
             build
       - name: Verify native PS2 linkage and bundled runtime resources
         run: |
+          set -euxo pipefail
           APP="build/DerivedData/Build/Products/Release-iphoneos/POCKETSTATION.app"
           test -s "$APP/POCKETSTATION"
-          # XcodeGen folder references are not consistently copied as a nested
-          # PS2 directory by all Xcode versions. Stage the runtime resources
-          # explicitly at the exact Bundle.main.resourceURL/PS2 path used by Swift.
-          test -s POCKETSTATION/Resources/PS2/GameIndex.yaml
+          # Stage PS2 resources explicitly at Bundle.main.resourceURL/PS2.
+          SOURCE="POCKETSTATION/Resources/PS2"
+          test -s "$SOURCE/GameIndex.yaml"
           mkdir -p "$APP/PS2"
-          ditto POCKETSTATION/Resources/PS2 "$APP/PS2"
+          cp -R "$SOURCE/." "$APP/PS2/"
+          echo "Source PS2 resources:"
+          find "$SOURCE" -maxdepth 2 -type f -print
+          echo "Bundled PS2 resources:"
+          find "$APP/PS2" -maxdepth 2 -type f -print
           for RESOURCE in GameIndex.yaml patches.zip game_controller_db.txt cover-placeholder.png; do
-            test -s "$APP/PS2/$RESOURCE" || { echo "Missing bundled PS2 resource: $RESOURCE"; exit 1; }
+            if [ ! -s "$APP/PS2/$RESOURCE" ]; then
+              echo "::error::Missing bundled PS2 resource: $RESOURCE"
+              exit 1
+            fi
           done
           xcrun nm -gU "$APP/POCKETSTATION" > build/POCKETSTATION-EXPORTED-SYMBOLS.txt
-          grep -Fq "_ps2_host_initialize" build/POCKETSTATION-EXPORTED-SYMBOLS.txt
+          echo "Matching PS2 C ABI symbols:"
+          grep -F "_ps2_host_initialize" build/POCKETSTATION-EXPORTED-SYMBOLS.txt || true
+          if ! grep -Fq "_ps2_host_initialize" build/POCKETSTATION-EXPORTED-SYMBOLS.txt; then
+            echo "::error::PS2 native C ABI symbol is not linked into the app executable"
+            tail -100 build/POCKETSTATION-EXPORTED-SYMBOLS.txt
+            exit 1
+          fi
           echo "PS2 native C ABI is linked into the POCKETSTATION executable."
       - name: Place and verify embedded mGBA framework binary
         run: |
