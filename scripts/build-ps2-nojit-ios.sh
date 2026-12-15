@@ -516,7 +516,14 @@ for symbol in "${required_bridge_symbols[@]}"; do
     exit 1
   fi
 done
-printf '%s\n' "${required_bridge_symbols[@]}" > "$ARTIFACT_DIR/PS2-PUBLIC-ABI-SYMBOLS.txt"
+public_abi_symbols=(
+  ps2_host_initialize_platform ps2_host_pump_events ps2_host_touch_button
+  ps2_host_touch_axis ps2_host_shutdown_platform ps2_host_initialize
+  ps2_host_prepare_runtime ps2_host_select_bios ps2_host_start_game
+  ps2_host_request_stop ps2_host_join ps2_host_state
+  ps2_host_set_callbacks ps2_host_clear_callbacks
+)
+printf '%s\n' "${public_abi_symbols[@]}" > "$ARTIFACT_DIR/PS2-PUBLIC-ABI-SYMBOLS.txt"
 {
   echo "POCKETSTATION VM coordinator: COMPILED against pinned PCSX2 headers"
   echo "Archive: libPOCKETSTATION_PS2_HOST_ADAPTER.a"
