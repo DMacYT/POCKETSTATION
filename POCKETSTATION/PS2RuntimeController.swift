@@ -276,11 +276,42 @@ private struct PS2GameScreen: View {
                 }
                 .foregroundStyle(.white)
 
-                PS2MetalHostView()
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(Color.black)
-                    .clipShape(RoundedRectangle(cornerRadius: 10))
-                    .overlay(RoundedRectangle(cornerRadius: 10).stroke(.white.opacity(0.12), lineWidth: 1))
+                ZStack {
+                    RoundedRectangle(cornerRadius: 14)
+                        .fill(
+                            LinearGradient(
+                                colors: [
+                                    Color(red: 0.10, green: 0.12, blue: 0.17),
+                                    Color(red: 0.035, green: 0.045, blue: 0.065)
+                                ],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                        )
+                    if !controller.isRunning {
+                        VStack(spacing: 10) {
+                            Image(systemName: "opticaldisc.fill")
+                                .font(.system(size: 38, weight: .light))
+                                .foregroundStyle(.white.opacity(0.78))
+                            Text("PLAYSTATION 2")
+                                .font(.system(size: 13, weight: .black, design: .rounded))
+                                .tracking(2.4)
+                                .foregroundStyle(.white)
+                            Text(controller.status)
+                                .font(.system(size: 11, weight: .medium))
+                                .foregroundStyle(.white.opacity(0.62))
+                                .multilineTextAlignment(.center)
+                                .lineLimit(3)
+                                .padding(.horizontal, 22)
+                        }
+                        .padding(20)
+                    }
+                    PS2MetalHostView()
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .clipShape(RoundedRectangle(cornerRadius: 14))
+                .overlay(RoundedRectangle(cornerRadius: 14).stroke(.white.opacity(0.12), lineWidth: 1))
 
                 Text(controller.status)
                     .font(.system(size: 10))
