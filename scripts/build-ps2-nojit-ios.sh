@@ -58,6 +58,28 @@ for field in ("report_message", "confirm_message", "request_vm_shutdown", "reque
     if field not in services_hpp:
         raise SystemExit("PS2 Host services table audit failed: missing " + field)
 
+# iOS cannot use the upstream raw-PCAP backend (libpcap/Npcap). The PCSX2
+# DEV9 factory still instantiates PCAPAdapter for PCAP enum values even when
+# libpcap was not found, which leaves an unresolved constructor at final link.
+# Remove only those two backend cases from this iOS-only source build; the
+# portable Sockets backend remains available for emulated networking.
+dev9_net = root / "src/cpp/pcsx2/DEV9/net.cpp"
+net_text = dev9_net.read_text()
+pcap_factory = """\t\tcase Pcsx2Config::DEV9Options::NetApi::PCAP_Bridged:
+\t\tcase Pcsx2Config::DEV9Options::NetApi::PCAP_Switched:
+\t\t\tna = static_cast<NetAdapter*>(new PCAPAdapter());
+\t\t\tbreak;
+"""
+if net_text.count(pcap_factory) != 1:
+    raise SystemExit("iOS DEV9 PCAP patch failed: expected exactly one PCAP adapter factory block")
+net_text = net_text.replace(pcap_factory,
+    "\t\t// POCKETSTATION iOS: raw PCAP is unavailable; use the Sockets backend instead.\\n", 1)
+dev9_net.write_text(net_text)
+if "new PCAPAdapter()" in net_text:
+    raise SystemExit("iOS DEV9 PCAP patch audit failed: PCAPAdapter is still instantiated")
+if "NetApi::Sockets" not in net_text:
+    raise SystemExit("iOS DEV9 PCAP patch audit failed: portable Sockets backend disappeared")
+
 # SDL's iOS event pump is main-thread-only. Keep controller state mutation on
 # PCSX2's VM thread by consuming the already-pumped queue with SDL_PeepEvents.
 sdl_input = root / "src/cpp/pcsx2/Input/SDLInputSource.cpp"
