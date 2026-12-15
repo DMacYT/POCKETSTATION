@@ -32,6 +32,11 @@ targets:
           - Cores/**
           - Resources/**
           - PS2MetalViewBridge.mm
+      # Compile the Swift-facing C ABI translation unit directly into the app.
+      # The remaining PCSX2 host adapter stays in its ordered static archive;
+      # compiling this one object here guarantees Swift's bridging-header calls
+      # resolve to a concrete app object even under Release dead stripping.
+      - path: native/ps2/PS2Bridge.cpp
       - path: POCKETSTATION/Cores
         buildPhase: resources
       - path: POCKETSTATION/Resources/PS2
