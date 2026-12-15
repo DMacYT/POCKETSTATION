@@ -54,6 +54,9 @@ for _, path, mode in entries:
     else:
         link_tokens.append(f'"{path}"')
 link_tokens.extend(flags)
+# Keep the Swift-facing C ABI entry point alive through Release dead stripping.
+# -force_load extracts archive members, while -u makes this symbol a linker root.
+link_tokens.extend(("-Wl,-u,_ps2_host_initialize",))
 output.parent.mkdir(parents=True, exist_ok=True)
 output.write_text(
     "// Generated from the verified PS2 final-link command. Do not edit by hand.\n"
