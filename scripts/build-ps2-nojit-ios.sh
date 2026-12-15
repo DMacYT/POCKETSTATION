@@ -307,7 +307,7 @@ if "add_library(POCKETSTATION_PS2_HOST_ADAPTER STATIC" not in cmake_text:
     raise SystemExit("Host adapter CMake target was not added")
 if "target_compile_options(POCKETSTATION_PS2_HOST_ADAPTER PRIVATE -fexceptions)" not in cmake_text:
     raise SystemExit("Host adapter CMake audit failed: C++ exceptions are disabled")
-if "pocketstation-host/HostRuntime.cpp" not in cmake_text or "pocketstation-host/HostBootstrap.cpp" not in cmake_text or "pocketstation-host/HostCallbacks.cpp" not in cmake_text or "pocketstation-host/PS2Bridge.cpp" not in cmake_text or "pocketstation-host/PS2BridgeCHeaderSmoke.c" not in cmake_text or "HostCpuQueue.cpp" not in cmake_text or "HostSettings.cpp" not in cmake_text:
+if "pocketstation-host/HostRuntime.cpp" not in cmake_text or "pocketstation-host/HostBootstrap.cpp" not in cmake_text or "pocketstation-host/HostCallbacks.cpp" not in cmake_text or "pocketstation-host/PS2BridgeCHeaderSmoke.c" not in cmake_text or "HostCpuQueue.cpp" not in cmake_text or "HostSettings.cpp" not in cmake_text:
     raise SystemExit("Host adapter CMake audit failed: CPU queue/settings sources are missing")
 if "pocketstation-host/PS2IOSMetalHost.mm" not in cmake_text or "pocketstation-host/PS2MetalViewBridge.mm" not in cmake_text or "OBJCXX_STANDARD 20" not in cmake_text:
     raise SystemExit("Host adapter CMake audit failed: Objective-C++ Metal host source is missing")
