@@ -180,6 +180,12 @@ jobs:
         run: |
           APP="build/DerivedData/Build/Products/Release-iphoneos/POCKETSTATION.app"
           test -s "$APP/POCKETSTATION"
+          # XcodeGen folder references are not consistently copied as a nested
+          # PS2 directory by all Xcode versions. Stage the runtime resources
+          # explicitly at the exact Bundle.main.resourceURL/PS2 path used by Swift.
+          test -s POCKETSTATION/Resources/PS2/GameIndex.yaml
+          mkdir -p "$APP/PS2"
+          ditto POCKETSTATION/Resources/PS2 "$APP/PS2"
           for RESOURCE in GameIndex.yaml patches.zip game_controller_db.txt cover-placeholder.png; do
             test -s "$APP/PS2/$RESOURCE" || { echo "Missing bundled PS2 resource: $RESOURCE"; exit 1; }
           done
