@@ -96,7 +96,10 @@ for line in (root / "SHA256SUMS.txt").read_text().splitlines():
         raise SystemExit(f"SHA-256 mismatch: {target}")
     checksummed.add(target.resolve())
 
+# SHA256SUMS.txt is the checksum index itself and must not checksum itself.
 for path in required:
+    if path.name == "SHA256SUMS.txt":
+        continue
     if path.resolve() not in checksummed:
         raise SystemExit(f"Required PS2 artifact is absent from SHA256SUMS.txt: {path.name}")
 
