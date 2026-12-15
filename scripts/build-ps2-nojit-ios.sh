@@ -499,8 +499,9 @@ mkdir -p "$ARTIFACT_DIR/include"
 cp "$PWD/native/ps2/PS2Bridge.h" "$ARTIFACT_DIR/include/PS2Bridge.h"
 cp "$PWD/native/ps2/PS2IOSMetalHost.h" "$ARTIFACT_DIR/include/PS2IOSMetalHost.h"
 
-# A successful static-library build is not enough: verify that every public
-# lifecycle entry point is actually exported from the adapter archive.
+# Verify the platform-host exports in the adapter archive. The Swift-facing
+# lifecycle bridge is compiled directly into the app and link-smoke target, not
+# force-loaded from this archive (which would create duplicate definitions).
 xcrun nm -gU "$ARTIFACT_DIR/libPOCKETSTATION_PS2_HOST_ADAPTER.a" > "$ARTIFACT_DIR/PS2-ADAPTER-EXPORTED-SYMBOLS.txt"
 required_bridge_symbols=(
   ps2_host_initialize_platform
@@ -508,15 +509,6 @@ required_bridge_symbols=(
   ps2_host_touch_button
   ps2_host_touch_axis
   ps2_host_shutdown_platform
-  ps2_host_initialize
-  ps2_host_prepare_runtime
-  ps2_host_select_bios
-  ps2_host_start_game
-  ps2_host_request_stop
-  ps2_host_join
-  ps2_host_state
-  ps2_host_set_callbacks
-  ps2_host_clear_callbacks
 )
 for symbol in "${required_bridge_symbols[@]}"; do
   if ! grep -Eq "[[:space:]]_?${symbol}$" "$ARTIFACT_DIR/PS2-ADAPTER-EXPORTED-SYMBOLS.txt"; then
@@ -528,7 +520,8 @@ printf '%s\n' "${required_bridge_symbols[@]}" > "$ARTIFACT_DIR/PS2-PUBLIC-ABI-SY
 {
   echo "POCKETSTATION VM coordinator: COMPILED against pinned PCSX2 headers"
   echo "Archive: libPOCKETSTATION_PS2_HOST_ADAPTER.a"
-  echo "Integration: consumed by IPA workflow through exact ordered static-link manifest and generated Xcode xcconfig"
+  echo "C ABI ownership: platform SDL/Metal functions live in this archive; VM lifecycle bridge is app-compiled"
+  echo "Integration: host adapter archive is linked in exact dependency order; Swift-facing PS2Bridge.cpp is compiled directly into the app target"
   echo "Included host support: CPU-thread pump/queue, sandbox and BIOS/ISO bootstrap, no-JIT settings, app callback bridge, SDL3 audio/gamepad, main-thread event pump and AVAudioSession initialization"
   echo "Included Metal host: POCKETSTATION-owned CAMetalLayer UIView factory, UIKit-safe render-window acquisition and GS lifecycle callbacks"
   echo "Included app bridge: SwiftUI UIViewRepresentable + UIKit CAMetalLayer view factory in the POCKETSTATION app target"
