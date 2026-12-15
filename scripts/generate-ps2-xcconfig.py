@@ -31,6 +31,13 @@ for line in dependencies.read_text().splitlines():
         relative = f"$(SRCROOT)/build/ps2-nojit/lib/{name}"
     if not candidate.is_file() or candidate.stat().st_size == 0:
         raise SystemExit(f"PS2 linker dependency is missing: {candidate}")
+    # Swift's bridging-header calls must always pull the C ABI object files
+    # from this archive. A normal static archive is lazily extracted, and
+    # Release dead-stripping can otherwise leave the bridge absent when the
+    # Swift optimizer folds a call path. Force-load only our small host adapter;
+    # keep the large PCSX2/dependency archives in their verified link order.
+    if name == "libPOCKETSTATION_PS2_HOST_ADAPTER.a":
+        mode = "-force_load"
     entries.append((name, relative, mode))
 
 required = {"libPCSX2.a", "libPOCKETSTATION_PS2_HOST_ADAPTER.a"}
