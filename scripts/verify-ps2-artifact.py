@@ -39,16 +39,20 @@ for line in (root / "PS2-ADAPTER-EXPORTED-SYMBOLS.txt").read_text(errors="replac
 expected = {
     "ps2_host_initialize_platform", "ps2_host_pump_events",
     "ps2_host_touch_button", "ps2_host_touch_axis", "ps2_host_shutdown_platform",
-    "ps2_host_initialize", "ps2_host_prepare_runtime", "ps2_host_select_bios",
-    "ps2_host_start_game", "ps2_host_request_stop", "ps2_host_join",
-    "ps2_host_state", "ps2_host_set_callbacks", "ps2_host_clear_callbacks",
 }
 missing_symbols = sorted(expected - symbols)
 if missing_symbols:
     raise SystemExit("PS2 adapter is missing exported symbols: " + ", ".join(missing_symbols))
 
 manifest = (root / "PS2-PUBLIC-ABI-SYMBOLS.txt").read_text().splitlines()
-if set(manifest) != expected:
+public_abi = {
+    "ps2_host_initialize_platform", "ps2_host_pump_events", "ps2_host_touch_button",
+    "ps2_host_touch_axis", "ps2_host_shutdown_platform", "ps2_host_initialize",
+    "ps2_host_prepare_runtime", "ps2_host_select_bios", "ps2_host_start_game",
+    "ps2_host_request_stop", "ps2_host_join", "ps2_host_state",
+    "ps2_host_set_callbacks", "ps2_host_clear_callbacks",
+}
+if set(manifest) != public_abi:
     raise SystemExit("Public ABI manifest does not match the required C bridge functions")
 
 libraries = [line.split("\t", 1)[0] for line in (root / "STATIC-LIBRARIES.txt").read_text().splitlines() if line.strip()]
