@@ -289,7 +289,7 @@ endif()
 # entry point and the Metal view factory. This catches unresolved host symbols
 # that a successful static-archive build cannot detect. It is never packaged.
 if(NOT TARGET POCKETSTATION_PS2_LINK_SMOKE)
-    add_executable(POCKETSTATION_PS2_LINK_SMOKE pocketstation-host/PS2LinkSmoke.cpp)
+    add_executable(POCKETSTATION_PS2_LINK_SMOKE pocketstation-host/PS2LinkSmoke.cpp pocketstation-host/PS2Bridge.cpp)
     target_link_libraries(POCKETSTATION_PS2_LINK_SMOKE PRIVATE POCKETSTATION_PS2_HOST_ADAPTER)
     target_include_directories(POCKETSTATION_PS2_LINK_SMOKE PRIVATE pocketstation-host)
     set_target_properties(POCKETSTATION_PS2_LINK_SMOKE PROPERTIES
